@@ -1,0 +1,229 @@
+{
+ "neoforge": "21.1.269",
+ "mods": [
+  {
+   "slug": "create",
+   "titre": "Create",
+   "version": "6.0.10+mc1.21.1",
+   "env": {
+    "client": "optional",
+    "server": "required"
+   },
+   "file": "create-1.21.1-6.0.10.jar",
+   "url": "https://cdn.modrinth.com/data/LNytGWDc/versions/UjX6dr61/create-1.21.1-6.0.10.jar",
+   "size": 19123767,
+   "hashes": {
+    "sha1": "0e97e49837bed766e6f28a4c95b04885d6acc353",
+    "sha512": "11cc8fc049d2f67f6548c7abfada6b82a3adb5c7ca410a742de04bbca76e03862c518721b88d806f6e6d768a4d68531fdb903a85859b25d1484d550cc7bafd4b"
+   }
+  },
+  {
+   "slug": "jei",
+   "titre": "Just Enough Items (JEI)",
+   "version": "19.76.1.484",
+   "env": {
+    "client": "optional",
+    "server": "optional"
+   },
+   "file": "jei-1.21.1-neoforge-19.76.1.484.jar",
+   "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/Eynzc0hl/jei-1.21.1-neoforge-19.76.1.484.jar",
+   "size": 7104181,
+   "hashes": {
+    "sha1": "fddcd847175d82282d6f406c9efa3ff1a95b71de",
+    "sha512": "ba1534370217b888f4cec4381139029745ff99339fe8b0a787c10d9aa1544d178fa621766a26b01a4ea6503a249e1a3ae20275de5787aa107dff4ac007d9a9e8"
+   }
+  },
+  {
+   "slug": "jade",
+   "titre": "Jade 🔍",
+   "version": "15.10.6+neoforge",
+   "env": {
+    "client": "optional",
+    "server": "optional"
+   },
+   "file": "Jade-1.21.1-NeoForge-15.10.6.jar",
+   "url": "https://cdn.modrinth.com/data/nvQzSEkH/versions/eYz2YBGT/Jade-1.21.1-NeoForge-15.10.6.jar",
+   "size": 726853,
+   "hashes": {
+    "sha1": "88ee316e68900080b017f60c12162e2731924cf8",
+    "sha512": "dad9755dce8d85d914fc4df2baa0211f13e5839a71c1925fdd01f69081a95e30a2934e6273f8b01f0169adebe7a9dae57a8d904de0c4cb36dc17369bb474f0f2"
+   }
+  },
+  {
+   "slug": "appleskin",
+   "titre": "AppleSkin",
+   "version": "3.0.9+mc1.21",
+   "env": {
+    "client": "optional",
+    "server": "optional"
+   },
+   "file": "appleskin-neoforge-mc1.21-3.0.9.jar",
+   "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/uAKA6Laj/appleskin-neoforge-mc1.21-3.0.9.jar",
+   "size": 75804,
+   "hashes": {
+    "sha1": "81cf0e668f991f83ac8820c386fbd6c9c3602246",
+    "sha512": "f4ea46273e407334b63e262e2555c9a8204f7b5e60f23f272fbaa83ad9e88800e0ee186aca840710df2dbe0a18b37758695fef2ae1a902c10b3706e3de772937"
+   }
+  },
+  {
+   "slug": "mouse-tweaks",
+   "titre": "Mouse Tweaks",
+   "version": "1.21-2.26.1-neoforge",
+   "env": {
+    "client": "required",
+    "server": "unsupported"
+   },
+   "file": "MouseTweaks-neoforge-mc1.21-2.26.1.jar",
+   "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/9I21YYxf/MouseTweaks-neoforge-mc1.21-2.26.1.jar",
+   "size": 73938,
+   "hashes": {
+    "sha1": "6dae57f4f50f7808d2ed9a18f6cd1c0d4640c6bc",
+    "sha512": "f95c0cc881211ee0442434976775e07aae40b4a2ba4e3a85455bc57ca9d3c991e239cd98374a8abd442dc9c378dcd9001e2caa1bf69991d424b5652dd7f3483b"
+   }
+  },
+  {
+   "slug": "farmers-delight",
+   "titre": "Farmer's Delight",
+   "version": "1.21.1-1.3.4",
+   "env": {
+    "client": "required",
+    "server": "required"
+   },
+   "file": "FarmersDelight-1.21.1-1.3.4.jar",
+   "url": "https://cdn.modrinth.com/data/R2OftAxM/versions/XTVZDOol/FarmersDelight-1.21.1-1.3.4.jar",
+   "size": 3160490,
+   "hashes": {
+    "sha1": "27675ddfcb8cc37e6ea1ab6c15051c7949d94657",
+    "sha512": "1f6f8796469f747cff36f477b4f589a3d69613882399f9ee7f86db36c7bca9aa4828731f43db15dc6c7f5a4c1bbe3d4092a232e8cef010b09cec0581848fda90"
+   }
+  },
+  {
+   "slug": "createaddition",
+   "titre": "Create Crafts & Additions",
+   "version": "neoforge-1.21.1-1.7.2",
+   "env": {
+    "client": "required",
+    "server": "required"
+   },
+   "file": "createaddition-1.7.2.jar",
+   "url": "https://cdn.modrinth.com/data/kU1G12Nn/versions/hsjVajlP/createaddition-1.7.2.jar",
+   "size": 1772844,
+   "hashes": {
+    "sha1": "8e7158d3144b1ee97e58092fe006675b0e09f6d8",
+    "sha512": "f3a3ddb5600189da818fc71ea659d17f0d1097c5ad664433eed400b3ecc67d0f9305b348e5b7c5fd872d7a6e51330c7158b3181e77192c576c205a74dd0298ff"
+   }
+  },
+  {
+   "slug": "sodium",
+   "titre": "Sodium",
+   "version": "mc1.21.1-0.8.15-neoforge",
+   "env": {
+    "client": "required",
+    "server": "unsupported"
+   },
+   "file": "sodium-neoforge-0.8.15+mc1.21.1.jar",
+   "url": "https://cdn.modrinth.com/data/AANobbMI/versions/npJ9iftz/sodium-neoforge-0.8.15%2Bmc1.21.1.jar",
+   "size": 1298426,
+   "hashes": {
+    "sha1": "68c5a80d9b4d9a11ff585862cc2ad4b5d44f1d2e",
+    "sha512": "6908e26136de93527135ac8985e2db6908a44f4d6177caae384a435a9cc1ca5f8f9bea8caa074ccee683284c5ee3512d30129011ae990eebacdab7a5ef8715a4"
+   }
+  },
+  {
+   "slug": "lithium",
+   "titre": "Lithium",
+   "version": "mc1.21.1-0.15.4-neoforge",
+   "env": {
+    "client": "optional",
+    "server": "optional"
+   },
+   "file": "lithium-neoforge-0.15.4+mc1.21.1.jar",
+   "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/DDUrRVCA/lithium-neoforge-0.15.4%2Bmc1.21.1.jar",
+   "size": 774220,
+   "hashes": {
+    "sha1": "97212e45c963730bbfc7c44780df99317814c21b",
+    "sha512": "2735da2088b88a8bdcd4ad02a2b6fffbfd3925557cefd4fa54b5477dfb9e582ea7f521300c060f57dff1325dd21bff276b7333363ad3371ed6893e3de9eca9cd"
+   }
+  },
+  {
+   "slug": "ferrite-core",
+   "titre": "FerriteCore",
+   "version": "7.0.3-neoforge",
+   "env": {
+    "client": "optional",
+    "server": "optional"
+   },
+   "file": "ferritecore-7.0.3-neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/uXXizFIs/versions/x7kQWVju/ferritecore-7.0.3-neoforge.jar",
+   "size": 121559,
+   "hashes": {
+    "sha1": "9563692efb708b6b568df27a01ec52f6311928ef",
+    "sha512": "19af89a2075bb10a63884fa853ebf84b02c79dc3242430ecdad056fd764fdcde367a7303276b329df01b0736e2ef264c5d80c7dc92c6aebd244f556a230bb417"
+   }
+  },
+  {
+   "slug": "modernfix",
+   "titre": "ModernFix",
+   "version": "5.29.2+mc1.21.1",
+   "env": {
+    "client": "optional",
+    "server": "optional"
+   },
+   "file": "modernfix-neoforge-5.29.2+mc1.21.1.jar",
+   "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/sKWZJdbL/modernfix-neoforge-5.29.2%2Bmc1.21.1.jar",
+   "size": 633044,
+   "hashes": {
+    "sha1": "c67a981224ddb21df19b08a62e7c30352f1a87da",
+    "sha512": "5772379ce63ce857cde1ae6d3d37cb4630604193a660d7f49e2e1bb9e01d4fe70e3233bf9c091a7aa65a747c55cc58b479748fd068723cfe6336e5ad12bd86f1"
+   }
+  },
+  {
+   "slug": "entityculling",
+   "titre": "Entity Culling",
+   "version": "1.12.3",
+   "env": {
+    "client": "required",
+    "server": "unsupported"
+   },
+   "file": "entityculling-neoforge-1.12.3-mc1.21.1.jar",
+   "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/pp9lpd91/entityculling-neoforge-1.12.3-mc1.21.1.jar",
+   "size": 1526850,
+   "hashes": {
+    "sha1": "70b0e98f8f44c7b2d00d9249a2c88b07ae2cf604",
+    "sha512": "4cf3d3ff4ff604d40ad8695dbcda02c1bf1663a0674747f34182c2d7a06f3bcafd47719a9a434b0166f9035163037d7bac27ba5ab99003c84e5cb911d08e5e2f"
+   }
+  },
+  {
+   "slug": "xaeros-minimap",
+   "titre": "Xaero's Minimap",
+   "version": "neoforge-1.21.1-26.6.0",
+   "env": {
+    "client": "required",
+    "server": "optional"
+   },
+   "file": "xaerominimap-neoforge-1.21.1-26.6.0.jar",
+   "url": "https://cdn.modrinth.com/data/1bokaNcj/versions/irjR7dHk/xaerominimap-neoforge-1.21.1-26.6.0.jar",
+   "size": 2186351,
+   "hashes": {
+    "sha1": "551e8e2aa3498b506cc949a74606cdc0380e5e00",
+    "sha512": "d56b93ddb921285624b491d6a85aba23748bec9974867399c881c257eb25a746df92a735473adf3a6875e0928a56ff78245d5238eb9207b0e45c3fec20c896dc"
+   }
+  },
+  {
+   "slug": "mezzconfig",
+   "titre": "MezzConfig",
+   "version": "0.7.6",
+   "env": {
+    "client": "optional",
+    "server": "optional"
+   },
+   "file": "mezz_config-1.21.1-neoforge-0.7.6-standalone.jar",
+   "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/SRjy4ICI/mezz_config-1.21.1-neoforge-0.7.6-standalone.jar",
+   "size": 347841,
+   "hashes": {
+    "sha1": "1253984011719f6b2f34836b68c0fd0bfbba96dd",
+    "sha512": "66c19ab4325f1e1291ec9e1c8b3c8b66c6f8deac45084eba4d2b8a4b9d1e22e4365da68963e489cf66a6fc9a8c8858b2eb09ef0ab8c18bd9ccd5d507dbd10396"
+   }
+  }
+ ]
+}

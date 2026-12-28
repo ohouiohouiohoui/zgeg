@@ -1,0 +1,6 @@
+{
+  "minecraft": "1.21.1",
+  "loader": "neoforge",
+  "loader_version_prefix": "21.1.",
+  "required": ["create", "jei", "jade", "appleskin", "mouse-tweaks", "farmers-delight", "createaddition", "sodium", "lithium", "ferrite-core", "modernfix", "entityculling", "xaeros-minimap"]
+}
