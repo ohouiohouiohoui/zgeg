@@ -29,8 +29,11 @@ import org.lwjgl.glfw.GLFW;
 public class Ecran {
     /** Joueur, puis place dans l'écran en demis : x, y, largeur, hauteur. */
     enum Place {
-        ENTIER("Écran entier", 0, 0, 0, 2, 2), GAUCHE("Moitié gauche", 1, 0, 0, 1, 2), DROITE("Moitié droite", 2, 1, 0, 1, 2), HAUT("Moitié haute", 1, 0, 0, 2, 1), BAS("Moitié basse", 2, 0, 1, 2, 1),
+        ENTIER("Écran entier", 0, 0, 0, 2, 2), GAUCHE("Moitié gauche", 1, 0, 0, 1, 2), DROITE("Moitié droite", 2, 1, 0, 1, 2),
+        ECRAN_1("Écran 1", 1, 0, 0, 2, 2), ECRAN_2("Écran 2", 2, 0, 0, 2, 2), HAUT("Moitié haute", 1, 0, 0, 2, 1), BAS("Moitié basse", 2, 0, 1, 2, 1),
         HAUT_GAUCHE("Quart haut gauche", 1, 0, 0, 1, 1), HAUT_DROITE("Quart haut droit", 2, 1, 0, 1, 1), BAS_GAUCHE("Quart bas gauche", 3, 0, 1, 1, 1), BAS_DROITE("Quart bas droit", 4, 1, 1, 1, 1);
+        /** Un écran entier par joueur. */
+        boolean seul() { return this == ECRAN_1 || this == ECRAN_2; }
         final String nom; final int joueur, x, y, l, h;
         Place(String nom, int joueur, int x, int y, int l, int h) { this.nom = nom; this.joueur = joueur; this.x = x; this.y = y; this.l = l; this.h = h; }
     }
@@ -69,6 +72,7 @@ public class Ecran {
             Place[] l = Place.values();
             if (!partage()) retenir(m);
             place = (e.getModifiers() & GLFW.GLFW_MOD_SHIFT) != 0 ? Place.ENTIER : l[(place.ordinal() + 1) % l.length];
+            while (place.seul() && ecrans() < 2) place = l[place.ordinal() + 1];
             try { Files.writeString(fichier(), place.name()); } catch (IOException x) { throw new RuntimeException(x); }
             rejoint = false;
             placer(m);
@@ -77,6 +81,8 @@ public class Ecran {
     }
 
     static void message(String titre, String texte) { SystemToast.addOrUpdate(Minecraft.getInstance().getToasts(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, Component.literal(titre), Component.literal(texte)); }
+
+    static int ecrans() { var b = GLFW.glfwGetMonitors(); return b == null ? 0 : b.limit(); }
 
     /** La fenêtre d'origine, pour y revenir. */
     static void retenir(Minecraft m) {
@@ -99,11 +105,17 @@ public class Ecran {
             GLFW.glfwSetWindowSize(w, avant[2], avant[3]);
             avant = null;
         } else {
-            GLFW.glfwGetMonitorWorkarea(f.findBestMonitor().getMonitor(), x, y, l, h);
+            Place p = place.seul() && ecrans() < 2 ? (place == Place.ECRAN_1 ? Place.GAUCHE : Place.DROITE) : place;   // second écran débranché
+            if (p.seul()) {
+                long e = GLFW.glfwGetMonitors().get(p.joueur - 1);           // l'écran principal d'abord
+                GLFW.glfwGetMonitorPos(e, x, y);
+                l[0] = GLFW.glfwGetVideoMode(e).width();
+                h[0] = GLFW.glfwGetVideoMode(e).height();
+            } else GLFW.glfwGetMonitorWorkarea(f.findBestMonitor().getMonitor(), x, y, l, h);
             GLFW.glfwRestoreWindow(w);
             GLFW.glfwSetWindowAttrib(w, GLFW.GLFW_DECORATED, GLFW.GLFW_FALSE);
-            GLFW.glfwSetWindowPos(w, x[0] + place.x * l[0] / 2, y[0] + place.y * h[0] / 2);
-            GLFW.glfwSetWindowSize(w, place.l * l[0] / 2, place.h * h[0] / 2);
+            GLFW.glfwSetWindowPos(w, x[0] + p.x * l[0] / 2, y[0] + p.y * h[0] / 2);
+            GLFW.glfwSetWindowSize(w, p.l * l[0] / 2, p.h * h[0] / 2);
         }
         if (DYNAMIC_FPS) Fluide.regler(!partage());
         if (CONTROLIFY) Manette.regler(partage());

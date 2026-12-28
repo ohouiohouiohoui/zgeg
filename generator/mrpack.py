@@ -40,14 +40,14 @@ def lock(ajout=False):
 
 
 def complet(index, jar):
-    """Tous les mods sont dedans. Joueur 1 à gauche de l'écran, joueur 2 à droite."""
+    """Tous les mods sont dedans. Un écran par joueur, ou la moitié gauche et la moitié droite s'il n'y en a qu'un."""
     cache = ROOT / 'dist/complet/mods'; cache.mkdir(parents=True, exist_ok=True); files = {f'overrides/mods/{jar}': (ROOT / 'dist' / jar).read_bytes()}
     for f in index['files']:
         c = cache / f['path'].split('/')[-1]
         if not c.exists(): c.write_bytes(get(f['downloads'][0]))
         if hashlib.sha512(c.read_bytes()).hexdigest() != f['hashes']['sha512']: raise SystemExit(f'empreinte fausse : {c}')
         files['overrides/' + f['path']] = c.read_bytes()
-    for nom, titre, plus in ((f'joueur-{i}', f'Archipel (joueur {i})', {'overrides/config/archipel-ecran.txt': place}) for i, place in ((1, b'GAUCHE'), (2, b'DROITE'))):
+    for nom, titre, plus in ((f'joueur-{i}', f'Archipel (joueur {i})', {'overrides/config/archipel-ecran.txt': place}) for i, place in ((1, b'ECRAN_1'), (2, b'ECRAN_2'))):
         build.zip_to(ROOT / f'dist/complet/Archipel-{build.VERSION}-{nom}.mrpack', {**files, **plus, 'modrinth.index.json': json.dumps({**index, 'name': titre, 'files': []}, indent=1, ensure_ascii=False).encode()})
 
 

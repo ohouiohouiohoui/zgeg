@@ -125,5 +125,5 @@ Avant, 11 cultures ou élevages arrivaient aux âges 2 et 3, puis presque plus r
 
 ## Manettes et écran partagé (1.7)
 
-- **Essayé en jeu** : deux clients sur le même écran avec deux manettes simulées par SDL. Chacune ne commande que son joueur, même quand sa fenêtre n'a pas le clavier. Livre, marché, `F7`, `F8`, une seule manette, monde fermé puis rouvert.
+- **Essayé en jeu** : deux clients sur le même écran avec deux manettes simulées par SDL. Chacune ne commande que son joueur, même quand sa fenêtre n'a pas le clavier. Un seul écran partagé, puis un écran par joueur. Livre, marché, `F7`, `F8`, une seule manette, monde fermé puis rouvert.
 - **Pas essayé** : de vraies manettes, Windows, et la vérification des deux comptes Minecraft.
