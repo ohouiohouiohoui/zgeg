@@ -14,7 +14,7 @@ elle gagne du terrain sur la mer jusqu'à former un cercle complet autour de ton
 
 ## Installer
 
-1. Télécharge [`dist/Archipel-1.3.0.mrpack`](dist/Archipel-1.3.0.mrpack).
+1. Télécharge [`dist/Archipel-1.3.1.mrpack`](dist/Archipel-1.3.1.mrpack).
 2. Ouvre-le avec **Modrinth App** ou **Prism Launcher** (Ajouter une instance → Importer).
 3. Crée un nouveau monde en laissant le type de monde **Par défaut** : c'est l'archipel. Attends quelques secondes que les îles se construisent.
 
@@ -31,6 +31,7 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Les mondes existants ne sont p
 - **Quai de la ville** : livrer là-bas (tapis, train, bateau…) paie +50 %.
 - **Sous-sol** : l'île de départ contient au moins deux fois les minerais nécessaires à toutes les quêtes et aux machines, blocs du Nether compris.
 - **Limite** : un courant te ramène si tu dépasses le quai de la ville (84 blocs). La ville se regarde grandir depuis l'eau.
+- **Fluidité** : Sodium, Lithium, FerriteCore, ModernFix, EntityCulling, ImmediatelyFast, BadOptimizations, Clumps et Dynamic FPS sont inclus.
 - **Horizon** : une grande muraille ronde à 24 tours se dresse une quarantaine de blocs derrière la ville et ferme la carte. Pour la voir depuis l'île, règle la distance d'affichage sur 16 chunks ou plus.
 - **Manuel de l'ingénieur** : 25 objectifs qui apprennent Create et rapportent des couronnes.
 - **Après l'âge 8** : contrats infinis, +25 % à chaque fois.
@@ -47,5 +48,6 @@ L'équilibrage (quêtes, boosts, butins) est dans `generator/content.py`, les pl
 ```
 python3 -m generator.mrpack            # régénère le mod et le .mrpack
 python3 -m generator.mrpack --lock     # idem, en mettant à jour les mods depuis Modrinth
+python3 -m generator.mrpack --ajout    # idem, en ajoutant seulement les mods nouveaux de modpack.json
 python3 -m generator.build --images    # images des âges (nécessite Pillow)
 ```

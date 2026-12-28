@@ -1,4 +1,5 @@
-"""python3 -m generator.mrpack [--lock]  ->  dist/Archipel-<v>.mrpack
+"""python3 -m generator.mrpack [--lock | --ajout]  ->  dist/Archipel-<v>.mrpack
+--ajout : ne fige que les mods de modpack.json encore absents, sans toucher aux versions déjà testées.
 --lock : interroge Modrinth et fige versions + empreintes dans mods.lock.json."""
 import json, sys, urllib.parse, urllib.request
 from . import build
@@ -13,13 +14,15 @@ def get(path, **q):
         return r.read()
 
 
-def lock():
-    cfg = json.loads((ROOT / 'modpack.json').read_text()); mods, todo, seen = [], [(s, None) for s in cfg['required']], set()
+def lock(ajout=False):
+    old = json.loads((ROOT / 'mods.lock.json').read_text()) if ajout else {'mods': []}
+    cfg = json.loads((ROOT / 'modpack.json').read_text()); mods = old['mods']; known = {m['slug'] for m in mods}; todo, seen = [(s, None) for s in cfg['required'] if s not in known], set()
     while todo:
         slug, vid = todo.pop(0)
         proj = json.loads(get(f'project/{slug}'))
         if proj['id'] in seen: continue
         seen.add(proj['id'])
+        if proj['slug'] in known: continue
         vs = [json.loads(get(f'version/{vid}'))] if vid else json.loads(get(f'project/{slug}/version', loaders=json.dumps([cfg['loader']]), game_versions=json.dumps([cfg['minecraft']])))
         if not vs: print('!! aucune version compatible :', slug); continue
         v = next((v for v in vs if v['version_type'] == 'release'), vs[0]); f = next((f for f in v['files'] if f['primary']), v['files'][0])
@@ -27,14 +30,16 @@ def lock():
                      'file': f['filename'], 'url': f['url'], 'size': f['size'], 'hashes': {k: f['hashes'][k] for k in ('sha1', 'sha512')}})
         print(f"{proj['slug']:28} {v['version_number']}")
         todo += [(d['project_id'], d.get('version_id')) for d in v['dependencies'] if d['dependency_type'] == 'required' and d['project_id']]
-    meta = get('https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge')
-    nf = [v for v in json.loads(meta)['versions'] if v.startswith(cfg['loader_version_prefix']) and '-' not in v]
-    nf = max(nf, key=lambda v: int(v.split('.')[2])); print('neoforge', nf)
+    if ajout: nf = old['neoforge']
+    else:
+        meta = get('https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge')
+        nf = [v for v in json.loads(meta)['versions'] if v.startswith(cfg['loader_version_prefix']) and '-' not in v]
+        nf = max(nf, key=lambda v: int(v.split('.')[2])); print('neoforge', nf)
     (ROOT / 'mods.lock.json').write_text(json.dumps({'neoforge': nf, 'mods': mods}, indent=1, ensure_ascii=False))
 
 
 def main():
-    if '--lock' in sys.argv: lock()
+    if '--lock' in sys.argv or '--ajout' in sys.argv: lock('--ajout' in sys.argv)
     p, _ = build.main()
     lk = json.loads((ROOT / 'mods.lock.json').read_text()); env = lambda v: 'unsupported' if v == 'unsupported' else 'required'
     index = {'formatVersion': 1, 'game': 'minecraft', 'versionId': build.VERSION, 'name': 'Archipel', 'summary': 'Create, une île, et une ville à faire traverser les âges.',

@@ -208,6 +208,70 @@
     "sha1": "1253984011719f6b2f34836b68c0fd0bfbba96dd",
     "sha512": "66c19ab4325f1e1291ec9e1c8b3c8b66c6f8deac45084eba4d2b8a4b9d1e22e4365da68963e489cf66a6fc9a8c8858b2eb09ef0ab8c18bd9ccd5d507dbd10396"
    }
+  },
+  {
+   "slug": "immediatelyfast",
+   "titre": "ImmediatelyFast",
+   "version": "1.6.16+1.21.1-neoforge",
+   "env": {
+    "client": "required",
+    "server": "unsupported"
+   },
+   "file": "ImmediatelyFast-NeoForge-1.6.16+1.21.1.jar",
+   "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/I578nxbz/ImmediatelyFast-NeoForge-1.6.16%2B1.21.1.jar",
+   "size": 367825,
+   "hashes": {
+    "sha1": "a65c7290cfee7d3fab908130b1b4a40e90c1aa29",
+    "sha512": "549abcd0ea1847757fa1572e4c3b93ee93ab99555549b5fb9f9b79c44667e368a2aada6b7462b92f698ad7e67bc1321f30bc47554a134273baab3bccf0c35abf"
+   }
+  },
+  {
+   "slug": "badoptimizations",
+   "titre": "BadOptimizations",
+   "version": "3.0.1",
+   "env": {
+    "client": "required",
+    "server": "unsupported"
+   },
+   "file": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+   "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/vMfAKInY/BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+   "size": 122050,
+   "hashes": {
+    "sha1": "80bcb46057b0f7b8c0e4995f5408d894af994257",
+    "sha512": "f11583b69e1749893d234f48a3ef29791f87f106b484241f8ef512dc2d93e85234950f93d281b427bcfeb1de7edd5d3122eac3e6de8a64682b45283f510de904"
+   }
+  },
+  {
+   "slug": "clumps",
+   "titre": "Clumps",
+   "version": "19.0.0.1",
+   "env": {
+    "client": "optional",
+    "server": "optional"
+   },
+   "file": "Clumps-neoforge-1.21.1-19.0.0.1.jar",
+   "url": "https://cdn.modrinth.com/data/Wnxd13zP/versions/jo7lDoK4/Clumps-neoforge-1.21.1-19.0.0.1.jar",
+   "size": 18382,
+   "hashes": {
+    "sha1": "fa2576297c7bd12b28aa7070e8141792bd66da4c",
+    "sha512": "314d8d8e640d73041f27e0f3f2cad7aad8b4c77dbd7fb31700ef7760362261f77085eed5289555c725d99c3f47a114e7290cd608f39c9f0f12ef74958463bdcc"
+   }
+  },
+  {
+   "slug": "dynamic-fps",
+   "titre": "Dynamic FPS",
+   "version": "3.11.4",
+   "env": {
+    "client": "required",
+    "server": "unsupported"
+   },
+   "file": "dynamic-fps-3.11.4+minecraft-1.21.0-neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/T238FZpQ/dynamic-fps-3.11.4%2Bminecraft-1.21.0-neoforge.jar",
+   "size": 220193,
+   "hashes": {
+    "sha1": "35b17e95b2b65930116ccc83e0cc358ac1bfcf9e",
+    "sha512": "8eb18a280b265e598540306275b51a165836f4b14c6c703b6ced11fcac50bfab439e4deb69e222f62614a9f15fa0ef58e5bd84e20e37ae57755d9c2f8b134057"
+   }
   }
  ]
 }
