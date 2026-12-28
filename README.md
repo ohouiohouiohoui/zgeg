@@ -14,7 +14,7 @@ elle gagne du terrain sur la mer jusqu'à former un cercle complet autour de ton
 
 ## Installer
 
-1. Télécharge [`dist/Archipel-1.2.0.mrpack`](dist/Archipel-1.2.0.mrpack).
+1. Télécharge [`dist/Archipel-1.3.0.mrpack`](dist/Archipel-1.3.0.mrpack).
 2. Ouvre-le avec **Modrinth App** ou **Prism Launcher** (Ajouter une instance → Importer).
 3. Crée un nouveau monde en laissant le type de monde **Par défaut** : c'est l'archipel. Attends quelques secondes que les îles se construisent.
 
@@ -26,10 +26,12 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Les mondes existants ne sont p
 - **Le quai** : le tonneau à l'est avale chaque seconde les aliments. Un entonnoir Create suffit à l'alimenter. Plus une recette est longue, mieux elle paie. Le reste n'est pas accepté : filtre tes tapis.
 - **Quêtes** : la commande en cours est à droite de l'écran, l'ensemble dans les progrès (touche `L`). 5 quêtes par âge. La ville avance à chaque quart de commande livré : 4 étapes de chantier par quête, 20 par âge.
 - **Nouveaux plats** : une fois Farmer's Delight et les gourmandises de Create automatisés, ils deviennent les ingrédients de 18 plats inédits (triple burger, maki, pizza, lasagnes, macaron, opéra, repas orbital, banquet stellaire…), presque tous en assemblage séquencé. Les recettes sont dans JEI.
+- **Une fin exigeante** : à l'âge futuriste, la ville mange chaque minute 1 à 2 % de la commande en cours. Chaque quart atteint est acquis. Produis vite, ou stocke avant de livrer. Détails dans l'[audit](docs/audit.md).
 - **Boutique** : clic droit sur un comptoir. Agrandir l'île, commerce, terres fertiles, mine automatique, main-d'œuvre, négociation, impôts, colis mystère.
 - **Quai de la ville** : livrer là-bas (tapis, train, bateau…) paie +50 %.
 - **Sous-sol** : l'île de départ contient au moins deux fois les minerais nécessaires à toutes les quêtes et aux machines, blocs du Nether compris.
 - **Limite** : un courant te ramène si tu dépasses le quai de la ville (84 blocs). La ville se regarde grandir depuis l'eau.
+- **Horizon** : une grande muraille ronde à 24 tours se dresse une quarantaine de blocs derrière la ville et ferme la carte. Pour la voir depuis l'île, règle la distance d'affichage sur 16 chunks ou plus.
 - **Manuel de l'ingénieur** : 25 objectifs qui apprennent Create et rapportent des couronnes.
 - **Après l'âge 8** : contrats infinis, +25 % à chaque fois.
 - `/trigger ile` ramène sur l'île. Le jeu est coopératif : couronnes et boosts sont partagés.
@@ -40,7 +42,7 @@ Un monde créé avec une version précédente n'est pas converti : crée un nouv
 
 L'équilibrage (quêtes, boosts, butins) est dans `generator/content.py`, les plats, recettes et textures dans `generator/cuisine.py`, les bâtiments dans `generator/prefabs.py` (références et règles de dégradé : [`docs/references`](docs/references/README.md)), la géographie procédurale dans `generator/city.py`, la liste des mods dans `modpack.json`.
 
-La construction échoue si la difficulté moyenne des plats n'augmente pas à chaque âge, ou si le sous-sol ne peut pas contenir les minerais requis.
+`python3 -m generator.audit` mesure la progression. La construction échoue si une quête est bloquante ou trop facile, ou si le sous-sol ne peut pas contenir les minerais requis.
 
 ```
 python3 -m generator.mrpack            # régénère le mod et le .mrpack

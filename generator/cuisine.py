@@ -83,10 +83,10 @@ RECIPES = {
  # Futur
  A+'perle_saveur': R('mix', 4, [C+'chocolate_glazed_berries', A+'macaron', M+'glowstone_dust', ('~create:chocolate', 250), ('~create:honey', 250)], heat=2),
  A+'trame_proteique': R('mix', 2, [(F+'cooked_rice', 2), A+'fromage', F+'minced_beef', ('~milk', 250)], heat=2),
- A+'steak_synthese_cru': R('chain', 1, [A+'trame_proteique', '+'+A+'perle_saveur', '~milk:100', '+'+A+'trame_proteique', 'presse'], loops=3),
+ A+'steak_synthese_cru': R('chain', 1, [A+'trame_proteique', '+'+A+'perle_saveur', '~milk:100', '+'+A+'trame_proteique', 'presse'], loops=4),
  A+'steak_synthese': R('haunt', 1, [A+'steak_synthese_cru']),
  A+'cube_nutritif': R('compact', 4, [(A+'conserve_ragout', 2), A+'pizza', A+'steak_synthese', A+'perle_saveur'], heat=2),
- A+'repas_orbital': R('chain', 1, [C+'golden_sheet', '+'+A+'steak_synthese', '+'+A+'cube_nutritif', '~create:tea:100', '+'+A+'macaron', 'presse'], loops=2),
+ A+'repas_orbital': R('chain', 1, [C+'golden_sheet', '+'+A+'steak_synthese', '+'+A+'cube_nutritif', '~create:tea:100', '+'+A+'macaron', 'presse'], loops=3),
  A+'banquet_stellaire': R('grid', 1, ['PCOCP', 'BGMGS', 'ORNRO', 'TGMGH', 'PCOCP'], key={'P': A+'perle_saveur', 'C': M+'bread', 'O': A+'repas_orbital', 'B': M+'pumpkin_pie', 'S': F+'ratatouille', 'G': A+'gamelle',
         'M': A+'menu_gastronomique', 'R': A+'cube_nutritif', 'N': M+'cake', 'T': F+'shepherds_pie_block', 'H': F+'honey_glazed_ham_block'}),
 }
@@ -108,7 +108,7 @@ KNOWN = {
  F+'chocolate_pie': R('craft', 1, [F+'pie_crust', (M+'cocoa_beans', 3), ('~milk', 750), (M+'sugar', 2)]),
  M+'cake': R('craft', 1, [(M+'wheat', 3), (M+'sugar', 2), M+'egg', ('~milk', 750)]), F+'cake_slice': R('cut', 7, [M+'cake']),
  F+'smoked_ham': R('cook', 1, [F+'ham']), F+'honey_glazed_ham_block': R('craft', 1, [(M+'sweet_berries', 4), ('~create:honey', 250), F+'smoked_ham', (F+'cooked_rice', 2), M+'bowl']),
- '~createaddition:seed_oil': R('compact', 100, [(M+'wheat_seeds', 4)]), C+'golden_sheet': R('press', 1, [M+'gold_ingot']), C+'iron_sheet': R('press', 1, [M+'iron_ingot']),
+ '~createaddition:seed_oil': R('compact', 100, [M+'wheat_seeds']), C+'golden_sheet': R('press', 1, [M+'gold_ingot']), C+'iron_sheet': R('press', 1, [M+'iron_ingot']),
 }
 RAW = {M+'wheat': 2, M+'dried_kelp': 1, M+'carrot': 1, M+'potato': 1, M+'beetroot': 2, F+'tomato': 2, F+'onion': 2, F+'cabbage': 3, F+'rice': 2, M+'apple': 3, M+'sweet_berries': 1, M+'sugar_cane': 1, M+'cocoa_beans': 2, M+'egg': 4,
        M+'pumpkin': 3, M+'brown_mushroom': 3, M+'cod': 4, M+'beef': 6, M+'chicken': 5, M+'mutton': 5, M+'porkchop': 6, F+'ham': 14, M+'wheat_seeds': 0, M+'bowl': 1, M+'gold_ingot': 12, M+'iron_ingot': 6, M+'glowstone_dust': 6, '~water': 0}
@@ -201,6 +201,8 @@ def files(p):
                 else: f, a = s.rsplit(':', 1); q = ('filling', ingr((f, int(a))))
                 seq.append({'type': 'create:' + q[0], 'ingredients': [{'item': t}] + q[1], 'results': [{'id': t}], **({'processing_time': 50} if s == 'coupe' else {})})
             p.js(path, {'type': 'create:sequenced_assembly', 'ingredient': {'item': r['ing'][0]}, 'transitional_item': {'id': t}, 'sequence': seq, 'loops': r['loops'], 'results': [{'id': i, **({'count': n} if n > 1 else {})}]})
+    # le Nether n'est pas nécessaire : un brûleur s'allume avec de la lave et de la glowstone du sous-sol
+    p.js('archipel/recipe/bruleur', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': [{'item': C+'empty_blaze_burner'}, {'item': M+'lava_bucket'}, {'item': M+'glowstone_dust'}, {'item': M+'glowstone_dust'}], 'result': {'id': C+'blaze_burner', 'count': 1}})
     lang = {'itemGroup.archipel': 'Archipel : la grande cuisine'}; rows = []
     for i, (nm, food, sat, shape, a, b) in PLATS.items():
         ids = [(i, nm, food, sat, 'plat')] + ([(i + '_en_cours', nm + ' (en préparation)', 0, 0, 'chaine')] if i in CHAINES else [])

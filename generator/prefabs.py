@@ -1034,7 +1034,7 @@ def pods(w, d, r):
 
 def arcology(w, d, r):
     """Arcologie : terrasses-jardins décalées, façades inclinées, cascades et noyau lumineux."""
-    g = Grid(); g.box(0, 0, 0, w - 1, 0, d - 1, 'white_concrete'); n = r.randint(5, 8); a = r.choice(NEON); x0, z0, x1, z1 = 0, 0, w - 1, d - 1; sh = [(0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 0, 1), (0, 0, 1, 0)]; r.shuffle(sh)
+    g = Grid(); g.box(0, 0, 0, w - 1, 0, d - 1, 'white_concrete'); n = r.randint(6, 10); a = r.choice(NEON); x0, z0, x1, z1 = 0, 0, w - 1, d - 1; sh = [(0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 0, 1), (0, 0, 1, 0)]; r.shuffle(sh)
     for k in range(n):
         y = 1 + 5 * k; B = Grid(); body(g, x0 + 1, y, z0 + 1, x1 - 1, y + 3, z1 - 1, 'light_blue_stained_glass' if k % 2 else 'gray_stained_glass'); g.box(x0, y + 4, z0, x1, y + 4, z1, 'smooth_quartz')
         for f in faces(g, x0 + 1, z0 + 1, x1 - 1, z1 - 1):
@@ -1173,7 +1173,7 @@ def neon(w, d, r, h=None):
 
 def corolle(w, d, r):
     """Tour-champignon solarpunk : fût rond du brun au blanc, couronnes plantées, corolles et dôme de verre."""
-    g = Grid(); g.box(0, 0, 0, w - 1, 0, d - 1, 'white_concrete'); c, e = w // 2, d // 2; q = min(w, d) // 2; n = r.choice(['cyan', 'light_blue', 'lime', 'pink']); H = r.randint(22, 34); P = ['deepslate_bricks', 'mud_bricks', 'bricks', 'granite', 'terracotta', 'white_terracotta', 'calcite', 'smooth_quartz']; s = r.uniform(0, 9)
+    g = Grid(); g.box(0, 0, 0, w - 1, 0, d - 1, 'white_concrete'); c, e = w // 2, d // 2; q = min(w, d) // 2; n = r.choice(['cyan', 'light_blue', 'lime', 'pink']); H = r.randint(28, 44); P = ['deepslate_bricks', 'mud_bricks', 'bricks', 'granite', 'terracotta', 'white_terracotta', 'calcite', 'smooth_quartz']; s = r.uniform(0, 9)
     for y in range(1, H + 1):
         t = y / H; rr = (q - 1.6) * (1 - .45 * math.sin(math.pi * min(1, t * 1.15)))
         for x in range(w):
@@ -1196,6 +1196,48 @@ def corolle(w, d, r):
     return g
 
 
+def aiguille(w, d, r, h=None):
+    """Tour fine de comblement : angles rabattus, meneaux clairs, jardins aux paliers, couronne lumineuse."""
+    g = Grid(); g.box(0, 0, 0, w - 1, 0, d - 1, 'light_gray_concrete'); h = h or r.randint(20, 34); n = r.choice(NEON); dark = r.random() < .3
+    wall, glass, slab = ('polished_deepslate', 'gray_stained_glass', 'polished_blackstone') if dark else ('smooth_quartz', 'light_blue_stained_glass', 'white_concrete')
+    cuts = sorted({round(h * t) for t in (.45, .78)}) if min(w, d) >= 7 else [round(h * .7)]; q = 0
+    for y in range(1, h + 1):
+        if y in cuts and min(w, d) - 2 * (q + 1) >= 3:                       # retrait planté
+            for x in range(q, w - q):
+                for z in range(q, d - q):
+                    if x in (q, w - 1 - q) or z in (q, d - 1 - q): g.put(x, y, z, 'moss_block'); g.put(x, y + 1, z, r.choice(['azalea', 'flowering_azalea', 'fern', 'cherry_leaves[persistent=true]'])) if r.random() < .75 else None
+            q += 1
+        x0, x1, z0, z1 = q, w - 1 - q, q, d - 1 - q
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                ex, ez = x in (x0, x1), z in (z0, z1)
+                if ex and ez: g.put(x, y, z, wall) if y < 4 or y % 5 == 0 else None
+                elif ex or ez:
+                    u = z - z0 if ex else x - x0; g.put(x, y, z, slab if y % 5 == 0 else wall if u % 2 else glass)
+                elif y % 5 == 0: g.put(x, y, z, 'sea_lantern' if (x, z) == (w // 2, d // 2) else slab)
+    for x, z in ((q, q), (w - 1 - q, q), (q, d - 1 - q), (w - 1 - q, d - 1 - q)): g.box(x, h + 1, z, x, h + 2, z, 'end_rod[facing=up]')
+    g.box(q, h + 1, q, w - 1 - q, h + 1, d - 1 - q, slab); g.box(q + 1, h + 1, q + 1, w - 2 - q, h + 1, d - 2 - q, f'{n}_concrete'); g.put(w // 2, h + 2, d // 2, 'sea_lantern'); g.box(w // 2, h + 3, d // 2, w // 2, h + 5, d // 2, 'lightning_rod[facing=up]')
+    g.box(w // 2, 1, d - 1, w // 2, 2, d - 1, None); g.put(w // 2, 3, d - 1, 'sea_lantern')
+    return g
+
+
+def ruche(w, d, r):
+    """Petit habitat empilé : modules décalés d'un cran, balcons plantés, enseigne lumineuse."""
+    g = Grid(); g.box(0, 0, 0, w - 1, 0, d - 1, 'light_gray_concrete'); y = 1; n = r.sample(NEON, 2)
+    for k in range(r.randint(3, 6)):
+        a, b = r.choice([(0, 1), (1, 0), (0, 0), (1, 1)]); x0, z0, x1, z1 = a, b, w - 2 + a, d - 2 + b
+        g.box(x0, y, z0, x1, y + 3, z1, 'smooth_quartz' if k % 2 else 'white_concrete'); g.box(x0 + 1, y + 1, z0 + 1, x1 - 1, y + 2, z1 - 1, None)
+        for u in range(x0 + 1, x1): g.box(u, y + 1, z1, u, y + 2, z1, 'light_blue_stained_glass'); g.box(u, y + 1, z0, u, y + 2, z0, 'light_blue_stained_glass')
+        for u in range(z0 + 1, z1): g.box(x0, y + 1, u, x0, y + 2, u, 'light_blue_stained_glass' if u % 2 else f'{n[k % 2]}_concrete'); g.box(x1, y + 1, u, x1, y + 2, u, 'light_blue_stained_glass' if u % 2 else f'{n[k % 2]}_concrete')
+        g.put(w // 2, y + 3, d // 2, 'sea_lantern'); y += 4
+        for u in range(w):
+            if (z1 + 1 < d) and r.random() < .5: g.put(u, y - 1, d - 1, 'smooth_quartz_slab[type=top]')
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1): g.put(x, y, z, 'moss_block'); g.put(x, y + 1, z, r.choice(['azalea', 'flowering_azalea', 'fern', 'short_grass', 'cherry_leaves[persistent=true]'])) if r.random() < .6 else None
+    g.box(w // 2, 1, d - 2, w // 2, 2, d - 1, None)
+    return g
+
+
 # (grands terrains, petits terrains) par âge
 B, T_ = market(['orange', 'red', 'yellow'], 'acacia'), market(['red', 'purple', 'light_blue'], 'birch', 'smooth_sandstone')
 STYLES = [
@@ -1206,9 +1248,10 @@ STYLES = [
     ([palazzo, canal, domed, palazzo, jardin, canal], [palazzo, canal, canal, palazzo]),
     ([factory, tenement, gasometer, tenement, halle, factory], [tenement, tenement, halle, tenement]),
     ([tower, scar, flats, twins, park, tower, modules, scar], [flats, scar, tower, park, modules]),
-    ([spire, biodome, neon, pods, corolle, arcology, hoverpad, neon], [pods, spire, corolle, biodome, neon, arcology]),
+    ([spire, neon, pods, corolle, arcology, spire, arcology, hoverpad, neon, corolle, biodome, spire], [pods, spire, corolle, neon, arcology, spire, biodome]),
 ]
-TALL = (tower, spire, scar, twins, neon)
+TALL = (tower, spire, scar, twins, neon, aiguille)
+COMBLEMENT = [aiguille, aiguille, aiguille, ruche, pods, spire]                # entre les grands immeubles de la ville futuriste
 RAW = (grove, park, jardin)                                                 # rien à patiner
 
 

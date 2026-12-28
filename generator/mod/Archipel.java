@@ -12,6 +12,8 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -40,5 +42,8 @@ public class Archipel {
                 .icon(() -> new ItemStack(shown.get(shown.size() - 1).get()))
                 .displayItems((params, out) -> shown.forEach(i -> out.accept(i.get()))).build());
         tabs.register(bus);
+        DeferredRegister<Feature<?>> features = DeferredRegister.create(Registries.FEATURE, "archipel");
+        features.register("muraille", () -> new Muraille(NoneFeatureConfiguration.CODEC));
+        features.register(bus);
     }
 }

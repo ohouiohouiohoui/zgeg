@@ -1,6 +1,6 @@
 """Génère le contenu du mod « archipel » (datapack 1.21.1 emballé en mod sans code)."""
 import json, math, random
-from . import city, cuisine, content as K
+from . import audit, city, cuisine, content as K
 from .voxel import structure_bytes
 
 G = 63                 # altitude du sol des îles (la mer s'arrête à y=62)
@@ -94,6 +94,10 @@ def world(p):
             'minecraft:the_nether': {'type': 'minecraft:the_nether', 'generator': {'type': 'minecraft:noise', 'settings': 'minecraft:nether', 'biome_source': {'type': 'minecraft:multi_noise', 'preset': 'minecraft:nether'}}},
             'minecraft:the_end': {'type': 'minecraft:the_end', 'generator': {'type': 'minecraft:noise', 'settings': 'minecraft:end', 'biome_source': {'type': 'minecraft:the_end'}}}}
     p.js('minecraft/worldgen/world_preset/normal', {'dimensions': dims})   # monde par défaut = archipel
+    # grande muraille circulaire derrière la ville (generator/mod/Muraille.java)
+    p.js('archipel/worldgen/configured_feature/muraille', {'type': 'archipel:muraille', 'config': {}})
+    p.js('archipel/worldgen/placed_feature/muraille', {'feature': 'archipel:muraille', 'placement': []})
+    p.js('archipel/neoforge/biome_modifier/muraille', {'type': 'neoforge:add_features', 'biomes': 'minecraft:ocean', 'features': 'archipel:muraille', 'step': 'top_layer_modification'})
 
 
 # --- limites : l'île et la mer autour, jusqu'au bout du quai de la ville ---
@@ -162,7 +166,7 @@ def player_island(p):
 ORES = {'coal': ('coal_ore', 'deepslate_coal_ore', 1, 5, 44), 'iron': ('iron_ore', 'deepslate_iron_ore', 1, -20, 44), 'copper': ('copper_ore', 'deepslate_copper_ore', 3.5, 0, 44), 'zinc': ('create:zinc_ore', 'create:deepslate_zinc_ore', 1, -10, 40),
         'andesite': ('andesite', 'andesite', 1, -8, 44), 'gold': ('gold_ore', 'deepslate_gold_ore', 1, -45, 20), 'redstone': ('redstone_ore', 'deepslate_redstone_ore', 4.5, -56, 10), 'lapis': ('lapis_ore', 'deepslate_lapis_ore', 6.5, -40, 20),
         'diamond': ('diamond_ore', 'deepslate_diamond_ore', 1, -56, -20), 'emerald': ('emerald_ore', 'deepslate_emerald_ore', 1, -56, 0), 'quartz': ('nether_quartz_ore', 'nether_quartz_ore', 1, -56, -12), 'glowstone': ('glowstone', 'glowstone', 3, -56, -8),
-        'netherrack': ('netherrack', 'netherrack', 1, -56, -12), 'soul_sand': ('soul_sand', 'soul_sand', 1, -56, -12), 'obsidian': ('obsidian', 'obsidian', 1, -56, -30)}
+        'netherrack': ('netherrack', 'netherrack', 1, -56, -12), 'soul_sand': ('soul_sand', 'soul_sand', 1, -56, -12), 'obsidian': ('obsidian', 'obsidian', 1, -56, -30), 'lava': ('lava', 'lava', 1, -56, -24)}
 
 
 def subsoil(p):
@@ -328,8 +332,17 @@ def engine(p):
     p.js('archipel/tags/block/remplacable', {'values': ['minecraft:' + b for b in 'air cave_air water seagrass tall_seagrass kelp kelp_plant bubble_column'.split()]})
     p.js('archipel/tags/block/plage', {'values': ['#archipel:remplacable', 'minecraft:sand']})
     p.fn('minute', ['scoreboard players set #min arc 0', *[f'execute if score #b4 arc matches {l} run loot insert {MINE[0]} {MINE[1]} {MINE[2]} loot archipel:mine/n{l}' for l in range(1, 9)],
-        # impôts : (étape + 1) × niveau × 6
-        'scoreboard players operation #imp arc = #stage arc', 'scoreboard players add #imp arc 1', 'scoreboard players operation #imp arc *= #b7 arc', 'scoreboard players operation #imp arc *= #5 arc', 'scoreboard players operation #coins arc += #imp arc'])
+        # impôts : (étape + 1) × niveau × 5
+        'scoreboard players operation #imp arc = #stage arc', 'scoreboard players add #imp arc 1', 'scoreboard players operation #imp arc *= #b7 arc', 'scoreboard players operation #imp arc *= #5 arc', 'scoreboard players operation #coins arc += #imp arc', 'execute if entity @a if score #stage arc matches 35.. run function archipel:quete/appetit'])
+    # appétit de la ville : la commande fond chaque minute, jamais en dessous du dernier quart atteint
+    p.fn('quete/appetit', [*[f'execute if score #stage arc matches {s}{".." if s == max(K.APPETIT) else ""} run scoreboard players set #faim arc {v}' for s, v in K.APPETIT.items()], 'scoreboard players set #mange arc 0',
+        *[f'execute if score #n{k} arc matches 1.. if score #p{k} arc < #n{k} arc run function archipel:quete/appetit{k}' for k in (1, 2, 3)],
+        'execute if score #mange arc matches 1.. run title @a actionbar ["",{"text":"La ville a mangé ","color":"yellow"},{"score":{"name":"#mange","objective":"arc"},"color":"gold"},{"text":" plats","color":"yellow"}]'])
+    for k in (1, 2, 3):
+        P, N = f'#p{k} arc', f'#n{k} arc'
+        p.fn(f'quete/appetit{k}', ['# perte = max(1, n × faim / 100)', f'scoreboard players operation #v arc = {N}', 'scoreboard players operation #v arc *= #faim arc', 'scoreboard players operation #v arc /= #100 arc', 'execute if score #v arc matches ..0 run scoreboard players set #v arc 1',
+            '# palier = quart atteint, arrondi au-dessus', f'scoreboard players operation #q arc = {P}', 'scoreboard players operation #q arc *= #4 arc', f'scoreboard players operation #q arc /= {N}', f'scoreboard players operation #q arc *= {N}', 'scoreboard players add #q arc 3', 'scoreboard players operation #q arc /= #4 arc',
+            f'scoreboard players operation #mange arc += {P}', f'scoreboard players operation {P} -= #v arc', f'scoreboard players operation {P} > #q arc', f'scoreboard players operation #mange arc -= {P}'])
     # quais
     p.fn('quai/scan', ['$execute unless data block $(x) $(y) $(z) Items[0] run return 0', '$data modify storage archipel:tmp items set from block $(x) $(y) $(z) Items', '$data modify storage archipel:tmp cur set value {x:$(x),y:$(y),z:$(z)}', '$scoreboard players set #bonus arc $(bonus)',
         '# multiplicateur = bonus du quai × (100 + 20 × commerce) / 100', 'scoreboard players operation #mult arc = #b2 arc', 'scoreboard players operation #mult arc *= #20 arc', 'scoreboard players add #mult arc 100', 'scoreboard players operation #mult arc *= #bonus arc', 'scoreboard players operation #mult arc /= #100 arc', 'function archipel:quai/suivant'])
@@ -425,7 +438,7 @@ def data(p):
         p.js(f'archipel/advancement/age{a+1}/root', {'display': disp(f'{a+1}. {city.AGES[a]}', 'Cinq commandes à livrer pour faire évoluer la ville.', 'minecraft:' + icons[a], background=f'minecraft:textures/block/{bg[a]}.png', show_toast=False), 'criteria': IMP})
         for k in range(5):
             t, s, icon, items = K.QUESTS[5*a+k]
-            d = s + '\n' + '\n'.join(f'• {n} × {q}' for n, _, q in items) + f'\n→ {K.REWARDS[5*a+k]} couronnes'
+            d = s + '\n' + '\n'.join(f'• {n} × {q}' for n, _, q in items) + (f'\nLa ville en mange {K.APPETIT[5*a+k]} % par minute.' if 5*a+k in K.APPETIT else '') + f'\n→ {K.REWARDS[5*a+k]} couronnes'
             p.js(f'archipel/advancement/age{a+1}/q{k+1}', {'parent': f'archipel:age{a+1}/' + (f'q{k}' if k else 'root'), 'display': disp(t, d, icon, 'challenge' if k == 4 else 'goal'), 'criteria': IMP})
     p.js('archipel/advancement/technique/root', {'display': disp('Manuel de l’ingénieur', 'Apprends Create pas à pas et gagne des couronnes.', 'minecraft:crafting_table', background='minecraft:textures/block/andesite.png', show_toast=False), 'criteria': IMP})
     for i, par, t, d, icon, c in K.TECH:
@@ -441,15 +454,16 @@ def data(p):
 def mod_class(p):
     """Compile le petit mod Java si le serveur NeoForge local est présent, sinon reprend la dernière classe compilée."""
     import glob, os, subprocess, tempfile
-    here = os.path.join(os.path.dirname(__file__), 'mod'); jars = glob.glob('server/libraries/**/*.jar', recursive=True) + glob.glob('server/mods/create-*.jar'); src = os.path.join(here, 'Archipel.java'); out = os.path.join(here, 'Archipel.class')
-    if len(jars) > 1 and (not os.path.exists(out) or os.path.getmtime(src) > os.path.getmtime(out)):
+    here = os.path.join(os.path.dirname(__file__), 'mod'); jars = glob.glob('server/libraries/**/*.jar', recursive=True) + glob.glob('server/mods/create-*.jar'); names = ['Archipel', 'Muraille']; src = [os.path.join(here, n + '.java') for n in names]
+    if len(jars) > 1 and any(not os.path.exists(f[:-4] + 'class') or os.path.getmtime(f) > os.path.getmtime(f[:-4] + 'class') for f in src):
         with tempfile.TemporaryDirectory() as t:
-            subprocess.run(['javac', '-proc:none', '-nowarn', '-d', t, '-cp', ':'.join(jars), src], check=True); os.replace(os.path.join(t, 'archipel/Archipel.class'), out)
-    p.raw('archipel/Archipel.class', open(out, 'rb').read())
+            subprocess.run(['javac', '-proc:none', '-nowarn', '-d', t, '-cp', ':'.join(jars), *src], check=True)
+            for n in names: os.replace(os.path.join(t, f'archipel/{n}.class'), os.path.join(here, n + '.class'))
+    for n in names: p.raw(f'archipel/{n}.class', open(os.path.join(here, n + '.class'), 'rb').read())
 
 
 def build(version):
-    cuisine.curve(K.QUESTS)                              # la difficulté doit monter à chaque âge
+    audit.check()                                        # progression faisable, de plus en plus dure
     p = Pack(); world(p); states, stats = the_city(p); player_island(p); subsoil(p); engine(p); data(p); cuisine.files(p); mod_class(p)
     p.raw('pack.mcmeta', json.dumps({'pack': {'pack_format': 48, 'description': 'Archipel'}}))
     p.raw('META-INF/MANIFEST.MF', 'Manifest-Version: 1.0\n')
