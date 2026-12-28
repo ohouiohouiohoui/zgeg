@@ -14,11 +14,11 @@ elle gagne du terrain sur la mer jusqu'à former un cercle complet autour de ton
 
 ## Installer
 
-1. Télécharge [`dist/Archipel-1.4.0.mrpack`](dist/Archipel-1.4.0.mrpack).
+1. Télécharge [`dist/Archipel-1.5.0.mrpack`](dist/Archipel-1.5.0.mrpack).
 2. Ouvre-le avec **Modrinth App** ou **Prism Launcher** (Ajouter une instance → Importer).
 3. Crée un nouveau monde en laissant le type de monde **Par défaut** : c'est l'archipel. Attends quelques secondes que les îles se construisent.
 
-Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Les mondes existants ne sont pas convertis.
+Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée en 1.4 continue en 1.5 : l'étal et l'arbre s'ajoutent sans toucher à tes constructions.
 
 ## Jouer
 
@@ -29,6 +29,12 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Les mondes existants ne sont p
 - **Une fin exigeante** : à l'âge futuriste, la ville mange chaque minute 1 à 2 % de la commande en cours. Chaque quart atteint est acquis. Produis vite, ou stocke avant de livrer. Détails dans l'[audit](docs/audit.md).
 - **Une famille d'ingrédients par âge** : du blé au chorus, chaque âge demande de nouvelles fermes. Le grainetier, à l'est de la boutique, en vend toutes les graines et les bêtes contre du blé.
 - **Boutique** : clic droit sur un comptoir. Nouveaux îlots (reliés par un pont, sans jamais toucher à tes constructions), commerce, terres fertiles, mine automatique, main-d'œuvre, négociation, impôts, colis mystère.
+- **Marché** : clic droit sur le marchand, près du quai. Minerais, alliages, rouages, machines, logistique et fluides de Create, sans rien fabriquer. Clic : un lot ; Maj + clic : une pile. Le catalogue s'étoffe à chaque âge.
+- **Départ rapide** : un kit Create (roue à eau, arbres, rouages, meule, entonnoirs) et un arbre automatique qui pousse, se coupe et range son bois toutes les 20 secondes.
+- **Paliers** : un plat vendu en grand nombre se vend ×2, ×4 puis ×8.
+- **Livre de recettes** : chaque plat vendu pour la première fois rapporte +1 % sur toutes les ventes, pour toujours (onglet dans les progrès).
+- **Commandes express** : toutes les 10 minutes, 8 minutes pour livrer un petit lot contre une prime.
+- **Pouvoirs** : un par âge, permanent, de la course rapide jusqu'au vol. L'île du port change aussi de style à chaque âge.
 - **Quai de la ville** : livrer là-bas (tapis, train, bateau…) paie +50 %.
 - **Sous-sol** : l'île de départ contient au moins deux fois les minerais nécessaires à toutes les quêtes et aux machines, blocs du Nether compris.
 - **Limite** : un courant te ramène si tu dépasses le quai de la ville (84 blocs). La ville se regarde grandir depuis l'eau.
@@ -38,7 +44,7 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Les mondes existants ne sont p
 - **Après l'âge 8** : contrats infinis, +25 % à chaque fois.
 - `/trigger ile` ramène sur l'île. Le jeu est coopératif : couronnes et boosts sont partagés.
 
-Un monde créé avec une version précédente n'est pas converti : crée un nouveau monde.
+Un monde créé avant la 1.4 n'est pas converti : crée un nouveau monde.
 
 ## Modifier
 

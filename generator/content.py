@@ -81,7 +81,7 @@ POP = [round(5 * (400000 ** (i / 40))) for i in range(41)]
 # Le quai n'accepte que ce qui se mange. Prix = ingrédients + travail de chaque machine traversée (cuisine.cost).
 PRICES = {i: max(1, round(cuisine.cost(i))) for i in [*cuisine.RAW, *cuisine.KNOWN, *cuisine.RECIPES]
           if i[0] != '~' and i not in {M+x for x in 'wheat_seeds bowl gold_ingot iron_ingot glowstone_dust beef chicken mutton porkchop cod egg sugar_cane cactus bamboo nether_wart melon red_mushroom brown_mushroom'.split()} | {C+'golden_sheet', C+'iron_sheet', A+'boite_vide', A+'conserve_ouverte', F+'ham', F+'pumpkin_slice'}}
-PRICES |= {i: 7 for i in MEAT} | {M+'melon_slice': 1, M+'mushroom_stew': 8, M+'golden_carrot': 40, F+'grilled_salmon': 16, F+'chicken_soup': 14, F+'noodle_soup': 20, F+'fried_rice': 14,
+PRICES |= {i: 7 for i in MEAT} | {M+'melon_slice': 1, M+'mushroom_stew': 8, M+'golden_carrot': 24, F+'grilled_salmon': 16, F+'chicken_soup': 14, F+'noodle_soup': 20, F+'fried_rice': 14,
            F+'stuffed_pumpkin_block': 24, F+'steak_and_potatoes': 18, F+'mutton_wrap': 16, F+'chicken_sandwich': 16, F+'sweet_berry_cheesecake': 30, F+'rice_roll_medley_block': 40, F+'cod_roll': 6, F+'salmon_roll': 6}
 
 def geo(base, k, n): return [round(base * k ** i / 10) * 10 for i in range(n)]
@@ -158,6 +158,76 @@ TECH = [
  ('surchauffe', 'etoile', 'Surchauffe', 'Un gâteau de Blaze surchauffe le brûleur : les saveurs cristallisent.', A+'perle_saveur', 5000),
 ]
 
+# Livre de recettes et paliers de production : chaque plat vendu pour la première fois rapporte +1 % sur toutes les ventes ;
+# un plat vendu S, 8·S puis 64·S fois se vend ×2, ×4 puis ×8. S = la plus grosse commande de ce plat, et au moins 1 500 couronnes de ventes.
+SANS_PALIER = {F+x for x in 'wheat_dough cabbage_leaf pie_crust beef_patty minced_beef raw_pasta bacon cake_slice salmon_roll grilled_salmon rice_roll_medley_block'.split()} | {C+x for x in 'dough wheat_flour'.split()} | {M+x for x in 'sugar melon_slice cooked_salmon cooked_rabbit'.split()} \
+    | {A+x for x in 'batonnets tourte_crue pate_etalee pizza_crue lasagnes_crues creme_patissiere pate_macaron coque trame_proteique steak_synthese_cru'.split()}
+
+
+def livre():
+    """{plat: seuil du premier palier}, du plat le moins cher au plus cher."""
+    from .cuisine import RAW
+    out = {}
+    for i, p in sorted(PRICES.items(), key=lambda x: x[1]):
+        if i in RAW or i in SANS_PALIER: continue
+        out[i] = max([rond(1500 / p)] + [n for q in QUESTS for _, ids, n in q[3] if i in ids])
+    return out
+
+
+# Kit offert une fois à chaque joueur, pour lancer une première machine sans rien fabriquer.
+KIT = [(C+'water_wheel', 1), (C+'shaft', 8), (C+'cogwheel', 4), (C+'millstone', 1), (C+'andesite_funnel', 2), (M+'water_bucket', 1)]
+
+# Un pouvoir permanent par âge : (nom, effet affiché, icône)
+POUVOIRS = [('Pied léger', 'Tu cours 20 % plus vite.', M+'leather_boots'), ('Pas de géant', 'Tu montes un bloc sans sauter.', M+'copper_block'), ('Table ouverte', 'Tu n’as plus jamais faim sur ton île.', M+'golden_apple'), ('Bras longs', 'Tu poses et casses 3 blocs plus loin.', M+'stick'),
+ ('Main de maître', 'Tu mines deux fois plus vite.', M+'diamond_pickaxe'), ('Éclairage public', 'Tu vois la nuit comme en plein jour.', M+'lantern'), ('Livraison prioritaire', 'Les commandes express paient double.', M+'clock'), ('Antigravité', 'Tu voles : saute deux fois.', M+'elytra')]
+
+# Style de l'île du port à chaque âge : sol, mur, toit, poteau, place, allée, clôture, lumière
+STYLES = [('spruce_planks', 'stripped_spruce_wood', 'dark_oak_slab', 'stripped_dark_oak_log', 'smooth_stone', 'dirt_path', 'spruce_fence', 'lantern'),
+ ('acacia_planks', 'mud_bricks', 'acacia_slab', 'stripped_acacia_log', 'packed_mud', 'coarse_dirt', 'acacia_fence', 'lantern'),
+ ('smooth_sandstone', 'smooth_quartz', 'waxed_cut_copper_slab', 'quartz_pillar', 'cut_sandstone', 'sandstone', 'sandstone_wall', 'lantern'),
+ ('stone_bricks', 'white_terracotta', 'spruce_slab', 'dark_oak_log', 'mossy_stone_bricks', 'cobblestone', 'cobblestone_wall', 'soul_lantern'),
+ ('polished_granite', 'calcite', 'brick_slab', 'bricks', 'polished_diorite', 'polished_andesite', 'brick_wall', 'lantern'),
+ ('deepslate_tiles', 'bricks', 'deepslate_tile_slab', 'create:industrial_iron_block', 'create:cut_andesite_bricks', 'stone_bricks', 'iron_bars', 'soul_lantern'),
+ ('light_gray_concrete', 'white_concrete', 'smooth_quartz_slab', 'gray_concrete', 'smooth_stone', 'gray_concrete', 'light_gray_stained_glass_pane', 'lantern'),
+ ('white_concrete', 'cyan_stained_glass', 'dark_prismarine_slab', 'sea_lantern', 'dark_prismarine', 'light_blue_concrete', 'cyan_stained_glass_pane', 'end_rod')]
+
+# Commandes express : toutes les 10 minutes, 8 minutes pour livrer un vingtième d'une commande récente.
+XP_ATTENTE, XP_DUREE = 600, 480
+
+
+def express(i):
+    """(nom, plats acceptés, quantité, prime) de la commande express tirée de la quête i."""
+    nom, ids, n = QUESTS[i][3][i % len(QUESTS[i][3])]; p = min(PRICES[x] for x in ids); q = max(1 if p > 50 else 4, round(n / 20))
+    return nom, ids, q, rond(REWARDS[i] / 10 + 2 * p * q)
+
+
+# Marché : (rayon, icône, marge, [(objet, lot, valeur à l'unité, âge de mise en vente)])
+# La valeur vient des recettes : matériaux bruts comptés en couronnes (fer 10, cuivre 5, zinc 8, or 25…). La marge paie le minage ou l'assemblage évité.
+# Les prix montent de 40 % par âge, quand les revenus font ×2 à ×3 : acheter reste un choix, mais pèse de moins en moins.
+INFLATION = 1.4
+MARCHE = [
+ ('Minerais', M+'iron_ingot', 1.5, [(M+'andesite', 32, 1, 1), (M+'coal', 16, 4, 1), (M+'copper_ingot', 16, 5, 1), (M+'iron_ingot', 16, 10, 1), (C+'zinc_ingot', 16, 8, 1), (M+'redstone', 16, 5, 2), (M+'lapis_lazuli', 16, 8, 2), (M+'gold_ingot', 16, 25, 3), (M+'quartz', 16, 12, 4), (M+'glowstone_dust', 16, 6, 4),
+   (M+'obsidian', 4, 30, 4), (M+'netherrack', 32, 2, 4), (M+'soul_sand', 8, 15, 5), (M+'lava_bucket', 1, 45, 5), (M+'emerald', 1, 120, 5), (M+'diamond', 1, 250, 5)]),
+ ('Alliages et pièces', C+'andesite_alloy', 2, [(C+'andesite_alloy', 16, 3, 1), (C+'iron_sheet', 16, 10.5, 3), (C+'copper_sheet', 16, 5.5, 3), (C+'golden_sheet', 16, 25.5, 4), (C+'brass_ingot', 16, 8, 5), (C+'brass_sheet', 16, 8.5, 5), (C+'rose_quartz', 4, 53, 5), (C+'electron_tube', 4, 26, 5), (C+'precision_mechanism', 1, 170, 6), (C+'sturdy_sheet', 4, 40, 6),
+   (C+'andesite_casing', 8, 7.5, 1), (C+'copper_casing', 8, 9.5, 4), (C+'brass_casing', 8, 11.5, 5), (C+'railway_casing', 2, 52, 6)]),
+ ('Énergie et rouages', C+'cogwheel', 2.5, [(C+'shaft', 16, 1, 1), (C+'cogwheel', 8, 3, 1), (C+'large_cogwheel', 8, 4, 1), (C+'hand_crank', 1, 6, 1), (C+'water_wheel', 1, 9.5, 1), (C+'large_water_wheel', 1, 18, 2), (C+'gearbox', 1, 28, 1), (C+'vertical_gearbox', 1, 28, 1), (C+'clutch', 1, 14, 2), (C+'gearshift', 1, 18, 2), (C+'encased_chain_drive', 4, 11.5, 2), (C+'adjustable_chain_gearshift', 1, 36, 5),
+   (C+'windmill_bearing', 1, 12, 2), (C+'white_sail', 8, 6.5, 2), (C+'speedometer', 1, 53, 3), (C+'stressometer', 1, 53, 3), (C+'steam_engine', 1, 60, 6), (C+'sequenced_gearshift', 1, 41, 5), (C+'rotation_speed_controller', 1, 182, 6), (C+'goggles', 1, 32, 1), (C+'wrench', 1, 60, 1)]),
+ ('Machines', C+'mechanical_press', 2.5, [(C+'millstone', 1, 14, 1), (C+'basin', 1, 14, 2), (C+'depot', 1, 11, 2), (C+'mechanical_mixer', 1, 71, 3), (C+'mechanical_press', 1, 99, 4), (C+'mechanical_saw', 1, 50, 4), (C+'encased_fan', 1, 54, 3), (C+'mechanical_crafter', 3, 14, 4), (C+'mechanical_harvester', 1, 40, 3), (C+'mechanical_plough', 1, 47, 3), (C+'mechanical_drill', 1, 26, 3), (C+'mechanical_bearing', 1, 12, 3), (C+'mechanical_piston', 1, 12, 3), (C+'rope_pulley', 1, 27, 3), (C+'linear_chassis', 4, 6.5, 3), (C+'radial_chassis', 4, 6.5, 3), (C+'super_glue', 1, 32, 3),
+   (C+'deployer', 1, 65, 5), (C+'spout', 1, 20, 5), (C+'item_drain', 1, 14, 5), (C+'empty_blaze_burner', 1, 45, 4), (C+'blaze_burner', 1, 100, 5), (C+'crushing_wheel', 2, 45, 6), (C+'mechanical_arm', 1, 207, 6), (C+'weighted_ejector', 1, 42, 4)]),
+ ('Logistique', C+'belt_connector', 2.5, [(C+'belt_connector', 4, 6.5, 1), (C+'andesite_funnel', 2, 6, 2), (C+'andesite_tunnel', 2, 6, 2), (C+'chute', 4, 8, 2), (C+'item_vault', 1, 30, 3), (C+'portable_storage_interface', 1, 16, 3), (C+'filter', 1, 11, 3), (C+'brass_funnel', 2, 16.5, 5), (C+'brass_tunnel', 2, 20.5, 5), (C+'smart_chute', 1, 40, 5), (C+'content_observer', 1, 64, 5), (C+'stockpile_switch', 1, 69, 5), (C+'attribute_filter', 1, 20, 5),
+   (C+'packager', 1, 63, 5), (C+'package_frogport', 1, 43, 5), (C+'stock_link', 1, 67, 6), (C+'stock_ticker', 1, 94, 6), (C+'redstone_requester', 1, 83, 6), (C+'display_link', 1, 50, 5), (C+'track', 16, 5, 6), (C+'track_station', 1, 60, 6), (C+'controls', 1, 224, 6)]),
+ ('Fluides', C+'fluid_tank', 2.5, [(C+'fluid_pipe', 8, 4.5, 5), (C+'mechanical_pump', 1, 10, 5), (C+'fluid_tank', 1, 19.5, 5), (C+'fluid_valve', 1, 15.5, 5), (C+'smart_fluid_pipe', 1, 36, 5), (C+'hose_pulley', 1, 45, 5), (C+'portable_fluid_interface', 1, 18, 5)]),
+]
+
+
+def rond(x):
+    """Arrondi à deux chiffres significatifs, pour des étiquettes lisibles."""
+    k = 10 ** max(0, len(str(int(x))) - 2); return max(1, int(round(x / k) * k))
+
+
+def prix_marche(marge, lot, valeur, age): return rond(marge * lot * valeur * INFLATION ** (age - 1))
+
+
 GUIDE = [
  '§lARCHIPEL§r\n\nTu as une île. En face, une tribu vient de s’installer, et elle a faim.\n\nCuisine pour elle, et regarde-la traverser les âges… jusqu’au futur.',
  '§lVendre§r\n\nLe tonneau du §6quai§r (à l’est) avale chaque seconde tout ce qui se mange.\n\nPlus un plat est long à préparer, plus il rapporte de §6couronnes§r.\n\nUn entonnoir Create suffit à l’alimenter !',
@@ -167,6 +237,11 @@ GUIDE = [
  '§lManquer de rien§r\n\n• Lait : riz + eau au mélangeur\n• Miel : sucre + eau, chauffés\n• Haché : farine + riz cuit + betterave, chauffés\n\nPlus besoin d’élevage géant.',
  '§lL’appétit§r\n\nÀ l’§6âge futuriste§r, la ville mange pendant que tu cuisines : 1 à 2 % de la commande disparaissent chaque minute.\n\nChaque §6quart§r atteint est acquis.\n\nProduis vite, ou stocke avant de livrer.',
  '§lLe grainetier§r\n\nÀ l’est de la boutique, il échange ton blé contre des graines, des pousses et des bêtes.\n\nÀ chaque âge, il propose une §6nouvelle famille§r d’ingrédients : à toi de bâtir la ferme !',
+ '§lBien démarrer§r\n\nTu as déjà une roue à eau, des arbres, des rouages, une meule et des entonnoirs : de quoi moudre ton blé.\n\nL’§6arbre automatique§r, au sud de la place, pousse et se coupe tout seul. Prends le bois dans son tonneau.',
+ '§lLe marché§r\n\nLe §6marchand§r, près du quai, vend minerais, pièces et machines Create, sans les fabriquer.\n\nClic : un lot. Maj + clic : une pile.\n\nDe nouveaux objets à chaque âge. Les prix aussi suivent l’âge.',
+ '§lExpress et paliers§r\n\n§6Commande express§r : une barre rouge en haut. Livre à temps, la prime tombe.\n\n§6Paliers§r : vends beaucoup d’un même plat, son prix passe ×2, ×4 puis ×8.',
+ '§lLivre de recettes§r\n\nChaque plat vendu pour la première fois : §6+1 %§r sur toutes tes ventes, pour toujours.\n\nTouche §9L§r, onglet du livre : les plats et leurs paliers.',
+ '§lTes pouvoirs§r\n\n' + '\n'.join(f'§6{a}.§r {n}' for a, (n, _, _) in enumerate(POUVOIRS, 1)) + '\n\nUn par âge atteint, à vie. L’île du port change aussi de style.',
  '§lÀ cultiver (1)§r\n\n'+'\n'.join(f'§6Âge {i+1}§r : {x[0]}' for i, x in enumerate(SAISONS[:4])),
  '§lÀ cultiver (2)§r\n\n'+'\n'.join(f'§6Âge {i+5}§r : {x[0]}' for i, x in enumerate(SAISONS[4:])),
  '§lBien cultiver§r\n\n• §6Cacao§r : sur un tronc d’arbre de la jungle.\n• §6Riz§r : dans l’eau, sur de la terre.\n• §6Chou§r : coupe-le au couteau.\n• §6Verrue§r : sur du sable des âmes.\n• §6Chorus§r : sur de la pierre de l’End.',

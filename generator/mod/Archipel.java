@@ -16,6 +16,7 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** Enregistre les plats décrits dans plats.txt (écrit par generator/cuisine.py). */
@@ -45,5 +46,6 @@ public class Archipel {
         DeferredRegister<Feature<?>> features = DeferredRegister.create(Registries.FEATURE, "archipel");
         features.register("muraille", () -> new Muraille(NoneFeatureConfiguration.CODEC));
         features.register(bus);
+        NeoForge.EVENT_BUS.addListener(Marche::clic);
     }
 }

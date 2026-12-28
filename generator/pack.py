@@ -10,6 +10,8 @@ ILOTS = [(75, 50, 14), (285, 51, 15), (150, 52, 16), (215, 54, 19)]      # (angl
 QUAY = (30, G + 1, 0)                                   # tonneau du quai du joueur
 RELAY = [(CX - 65, G + 1, -2), (CX - 65, G + 1, 2)]     # tonneaux du quai de la ville (+50 %)
 MINE = (14, G + 1, -13)
+ARBRE = (6, 6)                                          # arbre automatique
+ETAL = (16, 5)                                          # étal du marchand
 SHOP_Z, SHOP_X = -13, [-12, -9, -6, -3, 0, 3, 6, 9]
 J = lambda o: json.dumps(o, ensure_ascii=False)
 esc = lambda o: J(o).replace('\\n', '\\\\n')          # \\n à l'intérieur d'une chaîne SNBT
@@ -157,7 +159,6 @@ def player_island(p):
     bouees = []
     for a, d, R in ILOTS: t = math.radians(a); bouees.append((round(44 * math.cos(t)), round(44 * math.sin(t)), round(((a + 90) % 360) / 22.5) % 16))
     for n, (x, z, rot) in enumerate(bouees, 1): deco += [f'setblock {x} {G-1} {z} spruce_log', sign(x, G, z, rot, [f'Îlot {n}', 'à faire surgir', 'depuis', 'la boutique'])]
-    p.fn('init/deco', deco + ['function archipel:init/grainetier'])
     # grainetier : interface de commerce du jeu, échanges illimités ; il revient s'il disparaît
     for a in range(1, 9):
         L = [t for _, f in reversed(K.SAISONS[:a]) for t in f]                      # les nouveautés en tête de liste
@@ -167,18 +168,34 @@ def player_island(p):
         'execute if score #v arc matches 0 run scoreboard players set #troc arc 0',
         f'execute if score #v arc matches 0 run summon villager {gx+.5} {G+1} {gz+.5} {{Tags:["arc","arc.graines"],NoAI:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b,Rotation:[0f,0f],CustomName:\'"Grainetier"\',CustomNameVisible:1b,VillagerData:{{type:"minecraft:plains",profession:"minecraft:farmer",level:5}},Xp:250,Offers:{{Recipes:[]}}}}',
         *[f'execute if score #stage arc matches {5*a-5}..{5*a-1 if a < 8 else ""} unless score #troc arc matches {a} run function archipel:init/troc{a}' for a in range(1, 9)]])
+    PONTS.clear()
+    # marché : étal rayé au bord du chemin du quai ; l'écran est dans generator/mod/Marche.java
+    mx, mz = ETAL; deco.append(f'fill {mx-2} {G+1} {mz-2} {mx+2} {G+5} {mz+2} air')
+    etal = [f'fill {mx-2} {G} {mz-1} {mx+2} {G} {mz+2} spruce_planks replace #archipel:terrain']
+    etal += [f'fill {x} {G+1} {z} {x} {G+3} {z} spruce_fence' for x in (mx - 2, mx + 2) for z in (mz - 1, mz + 2)] + [f'fill {x} {G+4} {mz-2} {x} {G+4} {mz+2} {"white" if x % 2 else "red"}_wool' for x in range(mx - 2, mx + 3)]
+    etal += [f'setblock {mx-1} {G+1} {mz-1} barrel[facing=up]', f'setblock {mx+1} {G+1} {mz-1} barrel[facing=up]', f'setblock {mx-1} {G+1} {mz+2} create:andesite_casing', f'setblock {mx} {G+1} {mz+2} create:brass_casing', f'setblock {mx+1} {G+1} {mz+2} create:copper_casing',
+             f'setblock {mx+1} {G+2} {mz+2} create:cogwheel[axis=y]', f'setblock {mx-1} {G+2} {mz+2} raw_iron_block', f'setblock {mx} {G+3} {mz-1} lantern[hanging=true]', sign(mx - 1, G + 2, mz - 1, 8, ['Marché', 'Minerais', 'et machines', 'Create'])]
+    # monde d'avant la 1.5 : l'étal ne prend que les cases vides
+    p.fn('init/etal', [l if l.startswith('fill') and 'replace' in l else l + (' replace #archipel:remplacable' if l.startswith('fill') else ' keep') for l in etal] + ['scoreboard players set #etal arc 1', 'scoreboard players set #style arc 1'])
+    p.js('archipel/tags/block/terrain', {'values': ['#archipel:remplacable', '#archipel:terre', 'minecraft:dirt_path']})
+    p.fn('init/marchand', [f'execute unless loaded {mx} {G} {mz} run return 0', 'execute unless score #etal arc matches 1 run function archipel:init/etal', 'execute if entity @e[type=wandering_trader,tag=arc.marche] run return 0',
+        f'summon wandering_trader {mx+.5} {G+1} {mz+.5} {{Tags:["arc","arc.marche"],NoAI:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b,DespawnDelay:0,Rotation:[180f,0f],CustomName:\'"Marchand"\',CustomNameVisible:1b,Offers:{{Recipes:[]}}}}'])
+    p.raw('marche.txt', ''.join(f'# {ic} {nom}\n' + ''.join(f'{i} {lot} {age} ' + ' '.join(str(K.prix_marche(mg, lot, v, a)) for a in range(1, 9)) + '\n' for i, lot, v, age in of) for nom, ic, mg, of in K.MARCHE))
+    ax, az = ARBRE; deco.append(f'fill {ax-1} {G+1} {az-2} {ax+1} {G+7} {az+1} air')
+    p.fn('init/deco', deco + ['function archipel:init/grainetier', 'function archipel:init/marchand'])
     # îlots : des terres neuves au large. Seules l'eau et l'air sont remplacés, jamais une construction.
     for l in range(1, 5):
-        cx, cz, dist = ilot(l); a, d, R = ILOTS[l - 1]; s = ilot_spots(l, 9); bx, bz, _ = bouees[l - 1]; free = 'replace #archipel:remplacable'
+        cx, cz, dist = ilot(l); a, d, R = ILOTS[l - 1]; s = ilot_spots(l, 9); bx, bz, _ = bouees[l - 1]; PONTS[l] = []; free = 'replace #archipel:remplacable'
         area = [(x, z) for x in range((cx - R - 9) >> 4, ((cx + R + 9) >> 4) + 1) for z in range((cz - R - 9) >> 4, ((cz + R + 9) >> 4) + 1)]
         out = [f'forceload add {x*16} {z*16}' for x, z in area] + [f'execute unless loaded {x*16+8} {G} {z*16+8} run return run schedule function archipel:ile/ext{l} 5t' for x, z in area]
         out += [f'execute if block {bx} {G} {bz} oak_sign run setblock {bx} {G} {bz} air', f'execute if block {bx} {G-1} {bz} spruce_log run setblock {bx} {G-1} {bz} water']
         out += terrain(dist, R + 9, cx, cz) + [f'fillbiome {x*16} {G-3} {z*16} {x*16+15} {G+92} {z*16+15} minecraft:plains' for x, z in area]
         ux, uz = cx / math.hypot(cx, cz), cz / math.hypot(cx, cz); pont = sorted({(round(ux * t / 2 - uz * k / 2), round(uz * t / 2 + ux * k / 2)) for t in range(2 * (RAYON - 3), 2 * (d - R + 2)) for k in range(-3, 4)})
         out += [f'fill {x} {G} {z} {x} {G} {z} spruce_planks {free}' for x, z in pont if player_dist(x, z) < .5 and dist(x - cx, z - cz) < .5]
+        PONTS[l] += [((x, G, z), (x, G, z), 0) for x, z in pont if player_dist(x, z) < .5 and dist(x - cx, z - cz) < .5]
         for t in (RAYON + 1, d - R): 
             for k in (-2.6, 2.6):
-                x, z = round(ux * t - uz * k), round(uz * t + ux * k); out += [f'fill {x} {G-3} {z} {x} {G} {z} spruce_log {free}', f'setblock {x} {G+1} {z} spruce_fence keep', f'setblock {x} {G+2} {z} lantern keep']
+                x, z = round(ux * t - uz * k), round(uz * t + ux * k); out += [f'fill {x} {G-3} {z} {x} {G} {z} spruce_log {free}', f'setblock {x} {G+1} {z} spruce_fence keep', f'setblock {x} {G+2} {z} lantern keep']; PONTS[l] += [((x, G + 1, z),) * 2 + (6,), ((x, G + 2, z),) * 2 + (7,)]
         if l == 1:
             out += [f'place feature minecraft:{r.choice(["oak","birch","spruce","fancy_oak"])} {x} {G+1} {z}' for x, z in s[:7]] + [f'setblock {x} {G+1} {z} hay_block keep' for x, z in s[7:]]
         elif l == 2:
@@ -194,6 +211,7 @@ def player_island(p):
                 if i < 3: out += [f'fill {x-1} {G-1} {z-1} {x+1} {G} {z+1} stone replace #archipel:terre', f'execute if block {x} {G} {z} stone run setblock {x} {G} {z} lava']
                 elif i < 6: out += [f'fill {x} {G+1} {z} {x} {G+2} {z} budding_amethyst replace air', f'fill {x+1} {G+1} {z} {x+1} {G+1} {z} calcite replace air']
                 else: out.append(f'place feature minecraft:cherry {x} {G+1} {z}')
+        out.append('scoreboard players set #style arc 1')          # le pont prend le style de l'âge en cours
         out += [f'particle minecraft:cloud {cx} {G+2} {cz} {R//2} 1 {R//2} 0.05 200 force @a', f'playsound minecraft:entity.generic.explode master @a {cx} {G} {cz} 4 0.6', 'schedule function archipel:init/nettoyer 3s']
         p.fn(f'ile/ext{l}', out)
 
@@ -358,8 +376,11 @@ def engine(p):
         for n, ids, _ in it:
             for i in ids: assert i in K.PRICES, i
     p.fn('load', ['scoreboard objectives add arc dummy', 'scoreboard objectives add arc.hud dummy "Archipel"', 'scoreboard objectives add ile trigger',
-        'scoreboard objectives setdisplay sidebar arc.hud', *[f'scoreboard players set #{n} arc {n}' for n in (4, 5, 20, 25, 50, 100, 150)],
+        'scoreboard objectives setdisplay sidebar arc.hud', *[f'scoreboard players set #{n} arc {n}' for n in (2, 4, 5, 8, 20, 25, 50, 100, 150)],
         'data modify storage archipel:db prices set value {' + ','.join(f'"{k}":{v}' for k, v in K.PRICES.items()) + '}',
+        'data modify storage archipel:db seuils set value {' + ','.join(f'"{k}":{v}' for k, v in K.livre().items()) + '}', 'data modify storage archipel:db livre set value {' + ','.join(f'"{k}":{n}' for n, k in enumerate(K.livre())) + '}',
+        'scoreboard objectives add arc.v dummy', 'scoreboard objectives add arc.p dummy', *[f'scoreboard players add #{v} arc 0' for v in 'livre xt xw xq xg etal'.split()], 'execute unless score #style arc matches 1.. run scoreboard players set #style arc 1',
+        'bossbar add archipel:express "Commande express"', f'bossbar set archipel:express max {K.XP_DUREE}', 'bossbar set archipel:express color red', 'bossbar set archipel:express players',
         *[f'data modify storage archipel:db costs.b{i+1} set value {json.dumps(b[3])}' for i, b in enumerate(K.BOOSTS)],
         'bossbar add archipel:quete "Archipel"', 'bossbar set archipel:quete max 100', 'bossbar set archipel:quete color yellow', 'bossbar set archipel:quete style notched_10',
         'execute unless score #init arc matches 1 run function archipel:init/debut', 'execute if score #pret arc matches 1 run function archipel:quete/afficher', 'execute if score #pret arc matches 1 run function archipel:boutique/rafraichir'])
@@ -397,7 +418,7 @@ def engine(p):
         f'execute if score #b5 arc matches 1 run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] speed 3 0 true', f'execute if score #b5 arc matches 1.. run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] haste 3 0 true',
         f'execute if score #b5 arc matches 2.. run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] speed 3 1 true', f'execute if score #b5 arc matches 3 run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] haste 3 1 true',
         f'execute as @e[type=#archipel:monstres,{RING}] unless entity @s[x=-78,y=-64,z=-78,dx=156,dy=400,dz=156] run tp @s ~ -300 ~',
-        'scoreboard players add #min arc 1', 'execute if score #min arc matches 60.. run function archipel:minute', 'function archipel:hud/maj', 'function archipel:chantier/objectif', 'function archipel:boutique/rafraichir',
+        'scoreboard players add #min arc 1', 'execute if score #min arc matches 60.. run function archipel:minute', 'function archipel:express/seconde', 'function archipel:arbre/seconde', 'execute as @a[tag=arc.vu,tag=!arc.attente,tag=!arc.kit] run function archipel:joueur/kit', 'execute if score #style arc < #age arc run function archipel:style/maj', 'execute as @a run function archipel:pouvoir/joueur', 'function archipel:hud/maj', 'function archipel:chantier/objectif', 'function archipel:boutique/rafraichir',
         *[f'execute if score #bati arc matches {20*a}..{20*a+19} run function archipel:hab/{f}{a}' for a in range(1, 9) for f in ('vie', 'bruit')]])
     p.js('archipel/tags/entity_type/monstres', {'values': ['minecraft:' + c for c in CREATURES]})
     p.js('archipel/tags/block/remplacable', {'values': ['minecraft:' + b for b in 'air cave_air water seagrass tall_seagrass kelp kelp_plant bubble_column'.split()]})
@@ -405,7 +426,8 @@ def engine(p):
     p.js('archipel/tags/block/plage', {'values': ['#archipel:remplacable', 'minecraft:sand']})
     p.fn('minute', ['scoreboard players set #min arc 0', *[f'execute if score #b4 arc matches {l} run loot insert {MINE[0]} {MINE[1]} {MINE[2]} loot archipel:mine/n{l}' for l in range(1, 9)],
         # impôts : (étape + 1) × niveau × 5
-        'scoreboard players operation #imp arc = #stage arc', 'scoreboard players add #imp arc 1', 'scoreboard players operation #imp arc *= #b7 arc', 'scoreboard players operation #imp arc *= #5 arc', 'scoreboard players operation #coins arc += #imp arc', 'execute if entity @a if score #stage arc matches 35.. run function archipel:quete/appetit', 'function archipel:init/grainetier'])
+        'scoreboard players operation #imp arc = #stage arc', 'scoreboard players add #imp arc 1', 'scoreboard players operation #imp arc *= #b7 arc', 'scoreboard players operation #imp arc *= #5 arc', 'scoreboard players operation #coins arc += #imp arc', 'execute if entity @a if score #stage arc matches 35.. run function archipel:quete/appetit', 'function archipel:init/grainetier', 'function archipel:init/marchand'])
+    style(p); arbre(p)
     # appétit de la ville : la commande fond chaque minute, jamais en dessous du dernier quart atteint
     p.fn('quete/appetit', [*[f'execute if score #stage arc matches {s}{".." if s == max(K.APPETIT) else ""} run scoreboard players set #faim arc {v}' for s, v in K.APPETIT.items()], 'scoreboard players set #mange arc 0',
         *[f'execute if score #n{k} arc matches 1.. if score #p{k} arc < #n{k} arc run function archipel:quete/appetit{k}' for k in (1, 2, 3)],
@@ -417,14 +439,18 @@ def engine(p):
             f'scoreboard players operation #mange arc += {P}', f'scoreboard players operation {P} -= #v arc', f'scoreboard players operation {P} > #q arc', f'scoreboard players operation #mange arc -= {P}'])
     # quais
     p.fn('quai/scan', ['$execute unless data block $(x) $(y) $(z) Items[0] run return 0', '$data modify storage archipel:tmp items set from block $(x) $(y) $(z) Items', '$data modify storage archipel:tmp cur set value {x:$(x),y:$(y),z:$(z)}', '$scoreboard players set #bonus arc $(bonus)',
-        '# multiplicateur = bonus du quai × (100 + 20 × commerce) / 100', 'scoreboard players operation #mult arc = #b2 arc', 'scoreboard players operation #mult arc *= #20 arc', 'scoreboard players add #mult arc 100', 'scoreboard players operation #mult arc *= #bonus arc', 'scoreboard players operation #mult arc /= #100 arc', 'function archipel:quai/suivant'])
+        '# multiplicateur = bonus du quai × (100 + 20 × commerce) / 100', 'scoreboard players operation #mult arc = #b2 arc', 'scoreboard players operation #mult arc *= #20 arc', 'scoreboard players add #mult arc 100', 'scoreboard players operation #mult arc *= #bonus arc', 'scoreboard players operation #mult arc /= #100 arc', 'scoreboard players operation #bonus arc *= #livre arc', 'scoreboard players operation #bonus arc /= #100 arc', 'scoreboard players operation #mult arc += #bonus arc', 'function archipel:quai/suivant'])
     p.fn('quai/suivant', ['data modify storage archipel:tmp cur.id set from storage archipel:tmp items[0].id', 'data modify storage archipel:tmp cur.slot set from storage archipel:tmp items[0].Slot',
         'execute store result score #n arc run data get storage archipel:tmp items[0].count', 'function archipel:quai/objet with storage archipel:tmp cur',
         'data remove storage archipel:tmp items[0]', 'execute if data storage archipel:tmp items[0] run function archipel:quai/suivant'])
     p.fn('quai/objet', ['scoreboard players set #prix arc 0', '$execute store result score #prix arc run data get storage archipel:db prices."$(id)"', 'execute if score #prix arc matches 0 run return 0',
         '$item replace block $(x) $(y) $(z) container.$(slot) with minecraft:air', 'scoreboard players set #i arc 0', '$execute store result score #i arc run data get storage archipel:tmp besoin."$(id)"',
         *[f'execute if score #i arc matches {i} run scoreboard players operation #p{i} arc += #n arc' for i in (1, 2, 3)],
-        'scoreboard players operation #prix arc *= #n arc', 'scoreboard players operation #prix arc *= #mult arc', 'scoreboard players operation #prix arc /= #100 arc', 'scoreboard players operation #coins arc += #prix arc'])
+        'scoreboard players set #s arc 0', '$execute store result score #s arc run data get storage archipel:db seuils."$(id)"', 'scoreboard players set #pal arc 1', 'execute if score #s arc matches 1.. run function archipel:quai/palier with storage archipel:tmp cur',
+        '# prix × quantité × palier × multiplicateur / 100, en deux temps pour ne jamais dépasser 2^31', 'scoreboard players operation #prix arc *= #n arc', 'scoreboard players operation #prix arc *= #pal arc', 'scoreboard players operation #r arc = #prix arc', 'scoreboard players operation #r arc %= #100 arc', 'scoreboard players operation #r arc *= #mult arc', 'scoreboard players operation #r arc /= #100 arc',
+        'scoreboard players operation #prix arc /= #100 arc', 'scoreboard players operation #prix arc *= #mult arc', 'scoreboard players operation #prix arc += #r arc', 'scoreboard players operation #coins arc += #prix arc', 'execute if score #coins arc matches ..-1 run scoreboard players set #coins arc 2000000000',
+        'execute if score #xt arc matches ..0 run return 0', 'scoreboard players set #i arc 0', '$execute store result score #i arc run data get storage archipel:express plats."$(id)"', 'execute if score #i arc matches 1 run function archipel:express/livre'])
+    elan(p)
     # quêtes
     q_text = lambda i, t: ([{'text': f'{city.AGES[i // 5]}, quête {i % 5 + 1}/5\n', 'color': 'gray'}] if i < 40 else [{'text': 'Mégalopole\n', 'color': 'gray'}])
     for i, (t, story, icon, items) in enumerate(quests):
@@ -456,7 +482,7 @@ def engine(p):
     p.fn('quete/contrat', ['scoreboard players add #contrats arc 1', 'scoreboard players operation #bon arc = #pop arc', 'scoreboard players operation #bon arc /= #20 arc', 'execute if score #pop arc matches ..1500000000 run scoreboard players operation #pop arc += #bon arc',
         'function archipel:chantier/feux', 'title @a actionbar {"text":"Contrat rempli","color":"green"}', 'function archipel:quete/demarrer'])
     p.fn('quete/annonce', '$function archipel:quete/fin$(i)')
-    sync = ['tag @s add arc.sync', 'advancement grant @s only archipel:age1/root']
+    sync = ['tag @s add arc.sync', 'advancement grant @s only archipel:age1/root', 'advancement grant @s only archipel:livre/root']
     for i in range(1, 41):
         a, k = divmod(i - 1, 5); t = K.QUESTS[i-1][0]; adv = f'archipel:age{a+1}/q{k+1}'
         b = [f'advancement grant @a only {adv}', f'title @a actionbar {J({"text": f"+{K.REWARDS[i-1]} couronnes", "color": "gold"})}']
@@ -464,9 +490,10 @@ def engine(p):
         if k == 4:
             nxt = city.AGES[a+1] if a < 7 else 'Mégalopole infinie'
             b += ['title @a times 10 70 20', f'title @a subtitle {J({"text": "La ville s’agrandit" if a < 7 else "Le cercle est refermé", "color": "gray"})}', f'title @a title {J(nxt)}', f'function archipel:cadeau/age{a+1}']
-            p.fn(f'cadeau/age{a+1}', [f'give @a {g.replace("*", " ")}' for g in K.GIFTS[a]] + ['tellraw @a ' + J(['', {'text': 'La ville t’offre : ', 'color': 'gold'}, *[c for n, g in enumerate(K.GIFTS[a]) for c in (([{'text': ', ', 'color': 'gray'}] if n else []) + [{'translate': item_key(g.split('*')[0])}, {'text': ' ×' + g.split('*')[1], 'color': 'yellow'}])]]), 'tellraw @a ' + (J({'text': f'Nouvelles fermes à bâtir : {K.SAISONS[a+1][0]}. Le grainetier en vend les graines.', 'color': 'green'}) if a < 7 else J({'text': 'La ville est accomplie. Les contrats infinis commencent !', 'color': 'green'})), 'function archipel:init/grainetier'])
+            p.fn(f'cadeau/age{a+1}', [f'give @a {g.replace("*", " ")}' for g in K.GIFTS[a]] + ['tellraw @a ' + J(['', {'text': 'La ville t’offre : ', 'color': 'gold'}, *[c for n, g in enumerate(K.GIFTS[a]) for c in (([{'text': ', ', 'color': 'gray'}] if n else []) + [{'translate': item_key(g.split('*')[0])}, {'text': ' ×' + g.split('*')[1], 'color': 'yellow'}])]]), 'tellraw @a ' + (J({'text': f'Nouvelles fermes à bâtir : {K.SAISONS[a+1][0]}. Le grainetier en vend les graines.', 'color': 'green'}) if a < 7 else J({'text': 'La ville est accomplie. Les contrats infinis commencent !', 'color': 'green'})), *(['tellraw @a ' + J(['', {'text': f'Nouveau pouvoir : {K.POUVOIRS[a+1][0]}. ', 'color': 'light_purple'}, {'text': K.POUVOIRS[a+1][1], 'color': 'gray'}])] if a < 7 else []), 'function archipel:init/grainetier'])
             if a < 7: b.append(f'advancement grant @a only archipel:age{a+2}/root'); sync.append(f'execute if score #stage arc matches {i}.. run advancement grant @s only archipel:age{a+2}/root')
         p.fn(f'quete/fin{i}', b)
+    for n, i in enumerate(K.livre()): sync.append(f'execute if score #{i} arc.v matches 1.. run advancement grant @s only archipel:livre/r{n}')
     p.fn('quete/synchro', sync)
     # affichage
     p.fn('hud/maj', ['scoreboard players set #pct arc 0', 'scoreboard players set #k arc 0', *[f'execute if score #n{k} arc matches 1.. run function archipel:hud/ligne{k}' for k in (1, 2, 3)],
@@ -500,6 +527,85 @@ def engine(p):
             p.fn(f'boutique/e{i}{mx}', ('$' if '$(' in J(lv) else '') + f"data modify entity @e[type=text_display,tag=arc.l{i},limit=1] text set value '{J(['', {'text': t + chr(10), 'color': 'white'}, {'text': desc + chr(10), 'color': 'gray'}, *lv])}'".replace('\\n', '\\\\n'))
 
 
+nb = lambda n: f'{n:,}'.replace(',', ' ')
+PONTS = {}
+
+
+def elan(p):
+    """Paliers de production, livre de recettes, commandes express."""
+    p.fn('quai/palier', ['$data modify storage archipel:tmp cur.r set from storage archipel:db livre."$(id)"', '$execute unless score #$(id) arc.v matches 1.. run function archipel:quai/decouverte with storage archipel:tmp cur',
+        '$scoreboard players add #$(id) arc.p 0', '$scoreboard players operation #$(id) arc.v += #n arc', '$scoreboard players operation #u arc = #$(id) arc.v',
+        *[l for m in (2, 4, 8) for l in (f'execute if score #u arc >= #s arc run scoreboard players set #pal arc {m}', 'scoreboard players operation #s arc *= #8 arc')],
+        '$execute if score #pal arc matches 2.. if score #pal arc > #$(id) arc.p run function archipel:quai/monte with storage archipel:tmp cur'])
+    p.fn('quai/decouverte', ['scoreboard players add #livre arc 1', '$scoreboard players set #$(id) arc.v 0', 'advancement grant @a only archipel:livre/root', '$advancement grant @a only archipel:livre/r$(r)', '$function archipel:livre/r$(r)'])
+    p.fn('quai/monte', ['$scoreboard players operation #$(id) arc.p = #pal arc', '$function archipel:livre/p$(r)', 'execute as @a at @s run playsound minecraft:block.note_block.chime master @s ~ ~ ~ 1 1.2'])
+    nom = lambda i: {'translate': item_key(i), 'color': 'yellow'}; sc = lambda n: {'score': {'name': n, 'objective': 'arc'}, 'color': 'gold'}; L = K.livre()
+    for n, i in enumerate(L):
+        p.fn(f'livre/r{n}', 'tellraw @a ' + J(['', {'text': 'Nouvelle recette : ', 'color': 'green'}, nom(i), {'text': ' (', 'color': 'gray'}, sc('#livre'), {'text': f'/{len(L)}). Ventes +', 'color': 'gray'}, sc('#livre'), {'text': ' %', 'color': 'gray'}]))
+        p.fn(f'livre/p{n}', 'tellraw @a ' + J(['', {'text': 'Palier atteint : ', 'color': 'gold'}, nom(i), {'text': ' se vend maintenant ×', 'color': 'gray'}, sc('#pal')]))
+    # express
+    p.fn('express/seconde', ['execute unless entity @a run return 0', 'execute if score #xt arc matches 1.. run return run function archipel:express/decompte', 'execute if score #stage arc matches ..1 run return 0',
+        'scoreboard players add #xw arc 1', f'execute if score #xw arc matches {K.XP_ATTENTE}.. run function archipel:express/lancer'])
+    p.fn('express/lancer', ['scoreboard players set #xw arc 0', 'execute store result score #r arc run random value 1..8', 'scoreboard players operation #xi arc = #stage arc', 'scoreboard players operation #xi arc -= #r arc', 'execute if score #xi arc matches ..-1 run scoreboard players set #xi arc 0',
+        'execute store result storage archipel:express i int 1 run scoreboard players get #xi arc', 'function archipel:express/charger with storage archipel:express',
+        '# pouvoir de l’âge 7 : prime doublée', 'execute if score #age arc matches 7.. run scoreboard players operation #xg arc *= #2 arc', f'scoreboard players set #xt arc {K.XP_DUREE}', f'bossbar set archipel:express value {K.XP_DUREE}', 'bossbar set archipel:express players @a', 'function archipel:express/titre',
+        'execute as @a at @s run playsound minecraft:block.bell.use master @s ~ ~ ~ 1 1', 'title @a actionbar {"text":"Commande express !","color":"red"}'])
+    p.fn('express/charger', '$function archipel:express/c$(i)')
+    for i in range(40):
+        t, ids, q, g = K.express(i)
+        p.fn(f'express/c{i}', [f'scoreboard players set #xq arc {q}', f'scoreboard players set #xg arc {g}', 'data modify storage archipel:express plats set value {' + ','.join(f'"{x}":1' for x in ids) + '}', f'data modify storage archipel:express nom set value "{t}"'])
+    p.fn('express/titre', ['execute store result storage archipel:express q int 1 run scoreboard players get #xq arc', 'execute store result storage archipel:express g int 1 run scoreboard players get #xg arc', 'function archipel:express/titre2 with storage archipel:express'])
+    p.fn('express/titre2', '$bossbar set archipel:express name ' + J(['', {'text': 'Express : ', 'color': 'white'}, {'text': '$(nom) ×$(q)', 'color': 'yellow'}, {'text': ' → $(g) couronnes', 'color': 'gold'}]))
+    p.fn('express/decompte', ['scoreboard players remove #xt arc 1', 'execute store result bossbar archipel:express value run scoreboard players get #xt arc', 'bossbar set archipel:express players @a',
+        'execute if score #xt arc matches 0 run bossbar set archipel:express players', 'execute if score #xt arc matches 0 run title @a actionbar {"text":"Commande express manquée","color":"gray"}'])
+    p.fn('express/livre', ['scoreboard players operation #xq arc -= #n arc', 'execute if score #xq arc matches 1.. run return run function archipel:express/titre', 'scoreboard players set #xt arc 0', 'scoreboard players operation #coins arc += #xg arc', 'bossbar set archipel:express players',
+        'tellraw @a ' + J(['', {'text': 'Commande express livrée : +', 'color': 'green'}, sc('#xg'), {'text': ' couronnes', 'color': 'green'}]), 'execute as @a at @s run playsound minecraft:entity.player.levelup master @s ~ ~ ~ 1 1.2'])
+    # pouvoirs : réappliqués chaque seconde, ils survivent à la mort et aux nouveaux joueurs
+    at = lambda age, a, v, op='add_value': f'execute if score #age arc matches {age}.. run attribute @s {a} modifier add archipel:pouvoir{age} {v} {op}'
+    zone = f'execute if score #age arc matches %d.. if entity @s[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] run effect give @s %s true'
+    p.fn('pouvoir/joueur', [at(1, 'minecraft:generic.movement_speed', .2, 'add_multiplied_base'), at(2, 'minecraft:generic.step_height', .5), zone % (3, 'saturation 1 0'), at(4, 'minecraft:player.block_interaction_range', 3),
+        at(5, 'minecraft:player.block_break_speed', 1), zone % (6, 'night_vision 20 0'), at(8, 'neoforge:creative_flight', 1)])
+
+
+def arbre(p):
+    """Arbre automatique : toutes les 20 s il pousse, reste une seconde, tombe, et son bois va dans le tonneau.
+    Un plant seul de chêne noir ne pousse jamais de lui-même : seule cette horloge le fait grandir."""
+    x, z = ARBRE; y = G + 1; bar = f'{x} {y} {z-2}'
+    tronc = [(x, y + i, z) for i in range(5)]
+    feu = [(x + i, y + h, z + k) for h in (3, 4) for i in (-1, 0, 1) for k in (-1, 0, 1) if i or k] + [(x, y + 5, z)] + [(x + i, y + 5, z + k) for i, k in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    libre = 'replace #archipel:remplacable'; pos = lambda c: '%d %d %d' % c
+    p.fn('arbre/seconde', [f'execute unless loaded {x} {G} {z} run return 0', 'execute unless entity @a run return 0', 'execute unless score #arbre arc matches 1.. run function archipel:arbre/poser',
+        'scoreboard players add #arbre arc 1', 'execute if score #arbre arc matches 20 run function archipel:arbre/pousser', 'execute if score #arbre arc matches 21.. run function archipel:arbre/couper'])
+    p.fn('arbre/poser', [f'fill {x} {G} {z} {x} {G} {z} rooted_dirt replace #archipel:terrain', f'setblock {bar} barrel[facing=up]{{CustomName:\'"Arbre automatique"\'}} keep', f'setblock {x+1} {y} {z} stonecutter[facing=east] keep',
+        sign(x - 1, y, z - 2, 8, ['Arbre', 'automatique', 'Bois dans', 'le tonneau']) + ' keep', f'setblock {pos(tronc[0])} dark_oak_sapling keep', 'scoreboard players set #arbre arc 1'])
+    p.fn('arbre/pousser', [f'execute unless block {pos(tronc[0])} dark_oak_sapling run return 0', f'setblock {pos(tronc[0])} dark_oak_log', *[f'fill {pos(c)} {pos(c)} dark_oak_log {libre}' for c in tronc[1:]], *[f'fill {pos(c)} {pos(c)} dark_oak_leaves[persistent=true] {libre}' for c in feu],
+        f'particle happy_villager {x} {y+3} {z} 1 1.5 1 0 25', f'playsound minecraft:item.bone_meal.use block @a {x} {y} {z} 0.7 1'])
+    p.fn('arbre/couper', ['scoreboard players set #arbre arc 1', f'execute if block {pos(tronc[0])} dark_oak_log run function archipel:arbre/tomber', f'setblock {pos(tronc[0])} dark_oak_sapling keep'])
+    p.fn('arbre/tomber', [f'fill {pos(c)} {pos(c)} air replace dark_oak_log' for c in tronc] + [f'fill {pos(c)} {pos(c)} air replace dark_oak_leaves[persistent=true]' for c in feu]
+        + [f'execute if block {bar} barrel run loot insert {bar} loot archipel:arbre', f'particle block{{block_state:"minecraft:dark_oak_log"}} {x} {y+2} {z} 0.3 1.5 0.3 0 60', f'particle block{{block_state:"minecraft:dark_oak_leaves"}} {x} {y+4} {z} 1 0.6 1 0 80', f'playsound minecraft:entity.zombie.attack_wooden_door block @a {x} {y} {z} 0.25 1.3', f'playsound minecraft:block.wood.break block @a {x} {y} {z} 1 0.8'])
+    p.js('archipel/loot_table/arbre', {'type': 'minecraft:chest', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:dark_oak_log', 'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 5, 'max': 8}}]}]}]})
+    p.fn('joueur/kit', ['tag @s add arc.kit'] + [f'give @s {i} {n}' for i, n in K.KIT] + ['tellraw @s ' + J(['', {'text': 'Kit de départ : ', 'color': 'gold'}, {'text': 'une roue à eau, des arbres, des rouages, une meule et des entonnoirs Create.', 'color': 'gray'}])])
+
+
+def style(p):
+    """L'île du port change de matériaux à chaque âge. Seuls les blocs posés par le jeu, encore en place, sont remplacés."""
+    SOL, MUR, TOIT, POT, PLACE, ALLEE, CLOT, LUM = range(8); mx, mz = ETAL; b = lambda x, y, z, X, Y, Z, r: ((x, G + y, z), (X, G + Y, Z), r)
+    zones = [b(-2, 0, -2, 2, 0, 2, PLACE), b(3, 0, -1, 24, 0, 1, ALLEE), b(-1, 0, -9, 1, 0, -3, ALLEE), b(24, 0, -2, 32, 0, 2, SOL), b(-14, 0, -16, 16, 0, -10, SOL), b(-14, 5, -17, 16, 5, -10, TOIT), b(-14, 1, -16, 16, 4, -16, MUR), b(mx - 2, 0, mz - 1, mx + 2, 0, mz + 2, SOL)]
+    zones += [b(x, 1, -10, x, 4, -10, POT) for x in (-14, -5, 5, 16)] + [b(x, 4, -11, x, 4, -11, LUM) for x in (-14, -5, 5, 16)] + [b(x, y, z, x, y, z, r) for x in (26, 32) for z in (-2, 2) for y, r in ((1, CLOT), (2, LUM))]
+    zones += [b(x, 1, z, x, 3, z, CLOT) for x in (mx - 2, mx + 2) for z in (mz - 1, mz + 2)] + [b(mx, 3, mz - 1, mx, 3, mz - 1, LUM)]
+    pend = {(x, G + 4, -11) for x in (-14, -5, 5, 16)} | {(mx, G + 3, mz - 1)}
+    for z in PONTS.values(): zones += z
+    for a in range(1, 8):
+        out = []
+        for lo, hi, r in zones:
+            old, new = K.STYLES[a-1][r], K.STYLES[a][r]
+            if old == new: continue
+            if r == LUM and lo in pend: new += '[facing=down]' if new == 'end_rod' else '[hanging=true]'
+            out.append('fill %d %d %d ' % lo + '%d %d %d ' % hi + f'{new} replace {old}')
+        p.fn(f'style/a{a+1}', out)
+    p.fn('style/maj', [f'execute unless loaded {x} {G} {z} run return 0' for x, z in ((-14, -16), (32, 2), (16, 7))] + [f'execute if score #style arc matches ..{a-1} if score #age arc matches {a}.. run function archipel:style/a{a}' for a in range(2, 9)] + ['scoreboard players operation #style arc = #age arc'])
+
+
 # --- progrès, butins -------------------------------------------------------
 def data(p):
     IMP = {'x': {'trigger': 'minecraft:impossible'}}
@@ -507,11 +613,16 @@ def data(p):
     bg = ['dirt', 'mud_bricks', 'sandstone_bottom', 'cobblestone', 'bricks', 'polished_deepslate', 'gray_concrete', 'cyan_concrete']
     icons = ['campfire', 'copper_ingot', 'quartz_pillar', 'iron_sword', 'bookshelf', 'blast_furnace', 'glass', 'beacon']
     for a in range(8):
-        p.js(f'archipel/advancement/age{a+1}/root', {'display': disp(f'{a+1}. {city.AGES[a]}', f'Cinq commandes à livrer pour faire évoluer la ville.\nNouvelles fermes : {K.SAISONS[a][0]}.', 'minecraft:' + icons[a], background=f'minecraft:textures/block/{bg[a]}.png', show_toast=False), 'criteria': IMP})
+        p.js(f'archipel/advancement/age{a+1}/root', {'display': disp(f'{a+1}. {city.AGES[a]}', f'Cinq commandes à livrer pour faire évoluer la ville.\nNouvelles fermes : {K.SAISONS[a][0]}.\nPouvoir : {K.POUVOIRS[a][1]}', 'minecraft:' + icons[a], background=f'minecraft:textures/block/{bg[a]}.png', show_toast=False), 'criteria': IMP})
         for k in range(5):
             t, s, icon, items = K.QUESTS[5*a+k]
             d = s + '\n' + '\n'.join(f'• {n} × {q}' for n, _, q in items) + (f'\nLa ville en mange {K.APPETIT[5*a+k]} % par minute.' if 5*a+k in K.APPETIT else '') + f'\n→ {K.REWARDS[5*a+k]} couronnes'
             p.js(f'archipel/advancement/age{a+1}/q{k+1}', {'parent': f'archipel:age{a+1}/' + (f'q{k}' if k else 'root'), 'display': disp(t, d, icon, 'challenge' if k == 4 else 'goal'), 'criteria': IMP})
+    p.js('archipel/advancement/livre/root', {'display': disp('Livre de recettes', 'Chaque plat vendu pour la première fois rapporte +1 % sur toutes les ventes.', 'farmersdelight:cooking_pot', background='minecraft:textures/block/dark_oak_planks.png', show_toast=False), 'criteria': IMP})
+    for n, (i, s) in enumerate(K.livre().items()):
+        d = f'{K.PRICES[i]} couronnes pièce\nVentes pour ×2 : {nb(s)}\nPour ×4 : {nb(8*s)}\nPour ×8 : {nb(64*s)}'
+        o = disp('', d, i); o['title'] = {'translate': item_key(i)}
+        p.js(f'archipel/advancement/livre/r{n}', {'parent': f'archipel:livre/' + (f'r{n-1}' if n % 9 else 'root'), 'display': o, 'criteria': IMP})
     p.js('archipel/advancement/technique/root', {'display': disp('Manuel de l’ingénieur', 'Apprends Create pas à pas et gagne des couronnes.', 'minecraft:crafting_table', background='minecraft:textures/block/andesite.png', show_toast=False), 'criteria': IMP})
     for i, par, t, d, icon, c in K.TECH:
         p.js(f'archipel/advancement/technique/{i}', {'parent': f'archipel:technique/{par or "root"}', 'display': disp(t, f'{d}\n→ {c} couronnes', icon), 'criteria': {'x': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': icon}]}}}, 'rewards': {'function': f'archipel:prime/{c}'}})
@@ -527,7 +638,7 @@ def data(p):
 def mod_class(p):
     """Compile le petit mod Java si le serveur NeoForge local est présent, sinon reprend la dernière classe compilée."""
     import glob, os, subprocess, tempfile
-    here = os.path.join(os.path.dirname(__file__), 'mod'); jars = glob.glob('server/libraries/**/*.jar', recursive=True) + glob.glob('server/mods/create-*.jar'); names = ['Archipel', 'Muraille']; src = [os.path.join(here, n + '.java') for n in names]
+    here = os.path.join(os.path.dirname(__file__), 'mod'); jars = glob.glob('server/libraries/**/*.jar', recursive=True) + glob.glob('server/mods/create-*.jar'); names = ['Archipel', 'Muraille', 'Marche', 'Marche$Offre', 'Marche$Rayon']; src = [os.path.join(here, n + '.java') for n in names if '$' not in n]
     if len(jars) > 1 and any(not os.path.exists(f[:-4] + 'class') or os.path.getmtime(f) > os.path.getmtime(f[:-4] + 'class') for f in src):
         with tempfile.TemporaryDirectory() as t:
             subprocess.run(['javac', '-proc:none', '-nowarn', '-d', t, '-cp', ':'.join(jars), *src], check=True)

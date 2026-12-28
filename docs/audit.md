@@ -106,3 +106,11 @@ Avant, 11 cultures ou élevages arrivaient aux âges 2 et 3, puis presque plus r
 | 8.3 Le cube nutritif | 77 | 19.10 | 110 | 754 | 1 %/min |
 | 8.4 Le peuple des étoiles | 123 | 28.28 | 178 | 957 | 2 %/min |
 | 8.5 Le banquet stellaire | 159 | 43.64 | 277 | 1498 | 2 %/min |
+
+## Marché, paliers et express (1.5)
+
+- Le prix du marché part du coût réel des recettes (fer 10, cuivre 5, zinc 8, or 25…), multiplié par 1,5 pour les minerais, 2 pour les pièces et 2,5 pour les machines, puis par 1,4 à chaque âge. Un lot coûte au plus 16 % de ce que rapporte l'âge où il apparaît, et cette part baisse ensuite.
+- Rien de ce qui se vend au marché ne se revend au quai. La carotte dorée passe de 40 à 24 couronnes pour qu'on ne puisse pas s'enrichir en achetant de l'or.
+- Premier palier d'un plat : sa plus grosse commande, et au moins 1 500 couronnes de ventes. Les suivants : 8 et 64 fois plus.
+- Prime express : 10 % de la récompense de la quête d'origine, plus deux fois la valeur du lot.
+- Les couronnes n'avancent jamais une quête à elles seules : il faut toujours produire les plats. La construction échoue si l'une de ces règles n'est plus respectée.

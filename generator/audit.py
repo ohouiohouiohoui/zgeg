@@ -72,9 +72,35 @@ def acces():
     return out
 
 
+def marche():
+    """Le marché dépanne sans remplacer la mine ni l'atelier : un lot coûte une part raisonnable de ce que rapporte l'âge."""
+    gain = [sum(K.REWARDS[5 * a:5 * a + 5]) + sum(K.PRICES[i[1][0]] * i[2] for q in K.QUESTS[5 * a:5 * a + 5] for i in q[3]) for a in range(8)]; out = []
+    for nom, _, marge, offres in K.MARCHE:
+        assert len(offres) <= 45
+        for i, lot, val, age in offres:
+            assert i not in K.PRICES, ('revendable au quai', i)
+            part = [K.prix_marche(marge, lot, val, a) / gain[a - 1] for a in range(age, 9)]; out.append((nom, i, lot, age, K.prix_marche(marge, lot, val, age), part[0]))
+            assert part[0] <= .25, ('hors de prix', i, part[0])
+            assert all(x > y for x, y in zip(part, part[1:])), ('de plus en plus cher', i, part)
+    vendu = {o[0]: o[3] for r in K.MARCHE for o in r[3]}
+    for n, g in enumerate(K.GIFTS):                                          # un cadeau n'est jamais vendu avant d'être offert
+        for x in g: assert vendu.get(x.split('*')[0], 9) >= n + 2 or x.split('*')[0] in COURANT, ('cadeau déjà en vente', x)
+    return out
+
+
+COURANT = {C+x for x in 'andesite_alloy goggles belt_connector andesite_funnel water_wheel basin depot mechanical_crafter deployer spout blaze_burner brass_casing zinc_ingot encased_fan steam_engine mechanical_arm precision_mechanism brass_funnel'.split()} | {M+'soul_sand', M+'glowstone_dust', M+'lava_bucket'}
+
+
+def elan():
+    """Paliers, livre et express accélèrent sans écraser les quêtes."""
+    s = K.livre(); assert len(s) >= 60 and all(K.PRICES[i] * n >= 1400 for i, n in s.items())
+    for i, (_, _, _, items) in enumerate(K.QUESTS):
+        _, _, q, g = K.express(i); assert g <= .6 * K.REWARDS[i], ('express trop payée', i, g); assert q <= max(4, .06 * max(x[2] for x in items))
+
+
 def check():
     """Refuse un pack bloquant, trop facile ou infaisable."""
-    acces(); Q.curve(K.QUESTS); R = report(); mean = lambda k: [sum(r[k] for r in R[5*a:5*a+5]) / 5 for a in range(8)]; m = mean('machine')
+    acces(); marche(); elan(); Q.curve(K.QUESTS); R = report(); mean = lambda k: [sum(r[k] for r in R[5*a:5*a+5]) / 5 for a in range(8)]; m = mean('machine')
     assert not any(r['late'] for r in R), ('ingrédient introuvable', [(r['name'], r['late']) for r in R if r['late']])
     assert all(x < y for x, y in zip(m, m[1:])), ('travail non croissant', m)
     last = [r['machine'] for r in R[35:]]; assert last == sorted(last) and last[-1] >= 3 * max(r['machine'] for r in R[:35]), ('fin trop facile', last)
