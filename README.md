@@ -14,7 +14,7 @@ elle gagne du terrain sur la mer jusqu'à former un cercle complet autour de ton
 
 ## Installer
 
-1. Télécharge [`dist/Archipel-1.5.1.mrpack`](dist/Archipel-1.5.1.mrpack).
+1. Télécharge [`dist/Archipel-1.5.2.mrpack`](dist/Archipel-1.5.2.mrpack).
 2. Ouvre-le avec **Modrinth App** ou **Prism Launcher** (Ajouter une instance → Importer).
 3. Crée un nouveau monde en laissant le type de monde **Par défaut** : c'est l'archipel. Attends quelques secondes que les îles se construisent.
 
@@ -42,6 +42,7 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée en 1.4 c
 - **Horizon** : une grande muraille ronde à 24 tours se dresse une quarantaine de blocs derrière la ville et ferme la carte. Pour la voir depuis l'île, règle la distance d'affichage sur 16 chunks ou plus.
 - **Manuel de l'ingénieur** : 25 objectifs qui apprennent Create et rapportent des couronnes.
 - **Après l'âge 8** : contrats infinis, +25 % à chaque fois.
+- **Entre amis** : Essential est inclus pour inviter tes amis dans ton monde sans serveur. Ses cosmétiques payants le restent. Tu peux retirer ce mod sans rien casser.
 - `/trigger ile` ramène sur l'île. Le jeu est coopératif : couronnes et boosts sont partagés.
 
 Un monde créé avant la 1.4 n'est pas converti : crée un nouveau monde.

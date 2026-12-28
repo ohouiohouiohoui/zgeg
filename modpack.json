@@ -18,6 +18,7 @@
     "immediatelyfast",
     "badoptimizations",
     "clumps",
-    "dynamic-fps"
+    "dynamic-fps",
+    "essential"
   ]
 }
