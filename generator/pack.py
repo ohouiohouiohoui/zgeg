@@ -72,7 +72,7 @@ def ilot_spots(l, n, margin=4):
     return [(cx + x, cz + z) for x, z in out]
 
 
-BLOCS = 'cooking_pot mechanical_mixer basin andesite_funnel deployer depot brass_casing water_wheel mechanical_press mechanical_saw mechanical_crafter blaze_burner spout fluid_tank mechanical_pump fluid_pipe brass_funnel mechanical_arm steam_engine encased_fan soul_sand beacon bee_nest brown_mushroom red_mushroom jungle_sapling cactus kelp bamboo chorus_flower end_stone'.split()
+BLOCS = 'cake apple_pie chocolate_pie sweet_berry_cheesecake shepherds_pie_block honey_glazed_ham_block roast_chicken_block stuffed_pumpkin_block cooking_pot mechanical_mixer basin andesite_funnel deployer depot brass_casing water_wheel mechanical_press mechanical_saw mechanical_crafter blaze_burner spout fluid_tank mechanical_pump fluid_pipe brass_funnel mechanical_arm steam_engine encased_fan soul_sand beacon bee_nest brown_mushroom red_mushroom jungle_sapling cactus kelp bamboo chorus_flower end_stone'.split()
 
 
 def item_key(i):
