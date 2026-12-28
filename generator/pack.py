@@ -1,6 +1,6 @@
 """Génère le contenu du mod « archipel » (datapack 1.21.1 emballé en mod sans code)."""
 import json, math, random
-from . import city, content as K
+from . import city, cuisine, content as K
 from .voxel import structure_bytes
 
 G = 63                 # altitude du sol des îles (la mer s'arrête à y=62)
@@ -96,6 +96,11 @@ def world(p):
     p.js('minecraft/worldgen/world_preset/normal', {'dimensions': dims})   # monde par défaut = archipel
 
 
+# --- limites : l'île et la mer autour, jusqu'au bout du quai de la ville ---
+# (un courant circulaire plutôt que la bordure du monde, dont le mur bleu gâcherait la vue sur la ville)
+LIMIT = 84
+
+
 # --- île du joueur ---------------------------------------------------------
 def player_island(p):
     d = lambda l: (lambda x, z: player_dist(x, z, l))
@@ -152,6 +157,31 @@ def player_island(p):
         p.fn(f'ile/ext{l}', out)
 
 
+# --- sous-sol : assez de tout pour finir le jeu ----------------------------
+# minerai : (bloc, bloc en profondeur, rendement moyen, altitude min, altitude max)
+ORES = {'coal': ('coal_ore', 'deepslate_coal_ore', 1, 5, 44), 'iron': ('iron_ore', 'deepslate_iron_ore', 1, -20, 44), 'copper': ('copper_ore', 'deepslate_copper_ore', 3.5, 0, 44), 'zinc': ('create:zinc_ore', 'create:deepslate_zinc_ore', 1, -10, 40),
+        'andesite': ('andesite', 'andesite', 1, -8, 44), 'gold': ('gold_ore', 'deepslate_gold_ore', 1, -45, 20), 'redstone': ('redstone_ore', 'deepslate_redstone_ore', 4.5, -56, 10), 'lapis': ('lapis_ore', 'deepslate_lapis_ore', 6.5, -40, 20),
+        'diamond': ('diamond_ore', 'deepslate_diamond_ore', 1, -56, -20), 'emerald': ('emerald_ore', 'deepslate_emerald_ore', 1, -56, 0), 'quartz': ('nether_quartz_ore', 'nether_quartz_ore', 1, -56, -12), 'glowstone': ('glowstone', 'glowstone', 3, -56, -8),
+        'netherrack': ('netherrack', 'netherrack', 1, -56, -12), 'soul_sand': ('soul_sand', 'soul_sand', 1, -56, -12), 'obsidian': ('obsidian', 'obsidian', 1, -56, -30)}
+
+
+def subsoil(p):
+    """Filons sous l'île de départ : deux fois ce que consomment les 40 quêtes et les machines."""
+    r = random.Random(11); need = dict(K.MACHINES); q = cuisine.raw(K.QUESTS)
+    for o, i in (('iron', 'iron_ingot'), ('gold', 'gold_ingot'), ('glowstone', 'glowstone_dust')): need[o] += q['minecraft:' + i]
+    slots = [(x, y, z) for x in range(-24, 23, 4) for z in range(-24, 23, 4) for y in range(-56, 44, 4) if math.hypot(x + 1.5, z + 1.5) <= (13 if y > 28 else 23)]
+    r.shuffle(slots); out = []; p.ores = {}
+    for o in sorted(ORES, key=lambda o: ORES[o][4] - ORES[o][3]):              # les plus exigeants choisissent d'abord
+        top, deep, y_, lo, hi = ORES[o]; want = 2 * need[o] / y_; n = 0
+        while n < want:
+            i = next((i for i, c in enumerate(slots) if lo <= c[1] <= hi), None); assert i is not None, ('sous-sol plein', o, n, want)
+            x, y, z = slots.pop(i); x += r.randint(0, 1); y += r.randint(0, 1); z += r.randint(0, 1); b = deep if y < 0 else top
+            boxes = [(x, y, z, x + 2, y + 1, z + 2), (x + r.randint(0, 1), y + 2, z + r.randint(0, 1)) * 2]; a = boxes[1]; boxes[1] = (*a[:3], a[0] + 1, a[1], a[2] + 1)
+            out += ['fill ' + ' '.join(map(str, c)) + ' ' + b for c in boxes]; n += 22
+        p.ores[o] = (n, round(need[o] / y_))
+    p.fn('init/sous_sol', out)
+
+
 # --- ville -----------------------------------------------------------------
 PERM = {(x, z) for x in range(-3, 3) for z in range(-3, 3)} | {(x, z) for x in (4, 5) for z in (-1, 0)}     # île du joueur + quai de la ville
 # objets et monstres égarés dans la ville : tout l'anneau, sauf l'île du joueur et le quai
@@ -195,7 +225,7 @@ def the_city(p):
         if s % 20 == 0: snaps[s // 20] = city.Grid(w)
         sl = {}
         for q, b in diff.items():
-            y = q[1] - (1 if b and 'half=upper' in b else 0)      # une porte se pose d'un seul tenant
+            y = q[1] - (1 if b and 'half=upper' in b else 0) + (1 if b and 'hanging=true' in b else 0)      # une porte se pose d'un seul tenant, une lanterne après son crochet
             sl.setdefault(0 if y < 4 else 1 + (y - 4) // 7, {}).setdefault((q[0] // 48 + 5, q[2] // 48 + 5), {})[q] = b or ('minecraft:water' if q[1] < 0 else 'minecraft:air')
         ch = set(); pre = []
         for layer in sl.values():                        # « place template » exige que tout le rectangle englobant soit chargé
@@ -261,7 +291,7 @@ def engine(p):
         'execute unless score #init arc matches 1 run function archipel:init/debut', 'execute if score #pret arc matches 1 run function archipel:quete/afficher', 'execute if score #pret arc matches 1 run function archipel:boutique/rafraichir'])
     p.fn('init/debut', ['scoreboard players set #init arc 1', 'scoreboard players set #pret arc 0', *[f'scoreboard players set #{v} arc 0' for v in 'coins stage bati contrats chantier etape t b1 b2 b3 b4 b5 b6 b7 b8 pop p1 p2 p3 min'.split()],
         *fc, 'gamerule spawnRadius 0', 'gamerule randomTickSpeed 3', f'setworldspawn 0 {G+1} 0 -90'])
-    p.fn('init/attente', [f'execute unless loaded {x} {G} {z} run return 0' for x, z in chunks] + ['scoreboard players set #pret arc 2', 'schedule function archipel:init/ile 1t', 'schedule function archipel:init/ville 5t',
+    p.fn('init/attente', [f'execute unless loaded {x} {G} {z} run return 0' for x, z in chunks] + ['scoreboard players set #pret arc 2', 'schedule function archipel:init/ile 1t', 'schedule function archipel:init/sous_sol 3t', 'schedule function archipel:init/ville 5t',
         'schedule function archipel:init/vierge 10t', 'schedule function archipel:init/deco 25t', 'schedule function archipel:init/fini 35t'])
     vierge = sorted((f for f in p.files if '/chantier/s0/' in f and int(f.split('/')[-1].split('.')[0]) > 1), key=lambda f: int(f.split('/')[-1].split('.')[0]))
     p.fn('init/vierge', [f"function archipel:{f[len('data/archipel/function/'):-len('.mcfunction')]}" for f in vierge] + [f'forceload remove {a} {z} {b} {z}' for a, z, b in p.first_rows])
@@ -271,6 +301,7 @@ def engine(p):
     p.fn('tick', ['execute if score #pret arc matches 0 run function archipel:init/attente', 'execute as @a[tag=!arc.vu] run function archipel:joueur/nouveau',
         'execute unless score #pret arc matches 1 run return 0',
         'execute as @e[type=interaction,tag=arc.shop] if data entity @s interaction run function archipel:boutique/clic',
+        f'execute in minecraft:overworld as @a[x=-400,y=-64,z=-400,dx=800,dy=500,dz=800,gamemode=!spectator,gamemode=!creative] at @s positioned 0.5 ~ 0.5 unless entity @s[distance=..{LIMIT}] run function archipel:joueur/courant',
         'execute as @a[scores={ile=1..}] run function archipel:joueur/retour',
         'scoreboard players add #t arc 1', 'scoreboard players operation #m arc = #t arc', 'scoreboard players operation #m arc %= #5 arc',
         'execute if score #chantier arc matches 1 if score #m arc matches 0 run function archipel:chantier/etape', 'execute if score #t arc matches 20.. run function archipel:seconde'])
@@ -280,8 +311,9 @@ def engine(p):
     book = ','.join("'" + J({'text': t}).replace('\\n', '\\\\n') + "'" for t in K.GUIDE)
     p.fn('joueur/debarquer', ['tag @s remove arc.attente', 'execute if entity @s[tag=!arc.creatif] run gamemode survival @s', 'execute if entity @s[tag=arc.creatif] run gamemode creative @s',
         f'execute in minecraft:overworld run tp @s 0.5 {G+1} 0.5 -90 0', f'spawnpoint @s 0 {G+1} 0 -90', 'title @s times 10 70 20', 'title @s title "Archipel"', 'title @s subtitle "Nourris l’île d’en face. Fais-la entrer dans l’Histoire."',
-        f'give @s written_book[written_book_content={{title:"Guide de l’Archipel",author:"Le Port",pages:[{book}]}}]', 'give @s bread 16', 'give @s stone_axe', 'give @s stone_pickaxe', 'give @s oak_sapling 4', 'give @s wheat_seeds 16',
+        f'give @s written_book[written_book_content={{title:"Guide de l’Archipel",author:"Le Port",pages:[{book}]}}]', 'give @s bread 16', 'give @s stone_axe', 'give @s stone_pickaxe', 'give @s oak_sapling 4', 'give @s wheat_seeds 16', 'give @s potato 4', 'give @s carrot 4', 'give @s beetroot_seeds 4', 'give @s sweet_berries 4',
         'bossbar set archipel:quete players @a', 'scoreboard players enable @s ile', 'advancement grant @s only archipel:technique/root', 'function archipel:quete/synchro'])
+    p.fn('joueur/courant', [f'execute unless entity @s[distance=..{LIMIT + 12}] run return run execute at @s run tp @s 0.5 {G+1} 0.5 -90 0', f'execute at @s facing 0.5 ~ 0.5 rotated ~ 0 run tp @s ^ ^ ^1.2', 'title @s actionbar {"text":"Le courant te ramène vers ton île","color":"aqua"}'])
     p.fn('joueur/retour', ['scoreboard players set @s ile 0', 'scoreboard players enable @s ile', f'execute in minecraft:overworld run tp @s 0.5 {G+1} 0.5 -90 0'])
     # boucle seconde
     barrel = lambda q, n: f"execute unless block {q[0]} {q[1]} {q[2]} barrel run setblock {q[0]} {q[1]} {q[2]} barrel[facing=up]{{CustomName:'{J(n)}'}}"
@@ -406,22 +438,45 @@ def data(p):
     for l in range(1, 9): table(f'colis/n{l}', 'chest', K.CRATE, 2 + (l + 1) // 2)
 
 
+def mod_class(p):
+    """Compile le petit mod Java si le serveur NeoForge local est présent, sinon reprend la dernière classe compilée."""
+    import glob, os, subprocess, tempfile
+    here = os.path.join(os.path.dirname(__file__), 'mod'); jars = glob.glob('server/libraries/**/*.jar', recursive=True) + glob.glob('server/mods/create-*.jar'); src = os.path.join(here, 'Archipel.java'); out = os.path.join(here, 'Archipel.class')
+    if len(jars) > 1 and (not os.path.exists(out) or os.path.getmtime(src) > os.path.getmtime(out)):
+        with tempfile.TemporaryDirectory() as t:
+            subprocess.run(['javac', '-proc:none', '-nowarn', '-d', t, '-cp', ':'.join(jars), src], check=True); os.replace(os.path.join(t, 'archipel/Archipel.class'), out)
+    p.raw('archipel/Archipel.class', open(out, 'rb').read())
+
+
 def build(version):
-    p = Pack(); world(p); states, stats = the_city(p); player_island(p); engine(p); data(p)
+    cuisine.curve(K.QUESTS)                              # la difficulté doit monter à chaque âge
+    p = Pack(); world(p); states, stats = the_city(p); player_island(p); subsoil(p); engine(p); data(p); cuisine.files(p); mod_class(p)
     p.raw('pack.mcmeta', json.dumps({'pack': {'pack_format': 48, 'description': 'Archipel'}}))
     p.raw('META-INF/MANIFEST.MF', 'Manifest-Version: 1.0\n')
-    p.raw('META-INF/neoforge.mods.toml', f'''modLoader="lowcodefml"
-loaderVersion="[1,)"
+    p.raw('META-INF/neoforge.mods.toml', f'''modLoader="javafml"
+loaderVersion="[4,)"
 license="MIT"
 [[mods]]
 modId="archipel"
 version="{version}"
 displayName="Archipel"
-description="Fais grandir la ville d'en face, de la Préhistoire au futur."
+description="Nourris la ville d'en face, de la Préhistoire au futur."
 [[dependencies.archipel]]
 modId="create"
 type="required"
 versionRange="[6,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.archipel]]
+modId="farmersdelight"
+type="required"
+versionRange="[1,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.archipel]]
+modId="createaddition"
+type="required"
+versionRange="[1,)"
 ordering="AFTER"
 side="BOTH"
 ''')

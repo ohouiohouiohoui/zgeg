@@ -1,95 +1,84 @@
 """Tout l'équilibrage du modpack : quêtes, prix, boosts, butins. C'est le fichier à modifier."""
-LOGS = [f'minecraft:{w}_log' for w in ('oak', 'birch', 'spruce', 'jungle', 'acacia', 'dark_oak', 'mangrove', 'cherry')]
-DYES = 'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split()
-WOOL = [f'minecraft:{c}_wool' for c in DYES]
-CONCRETE = [f'minecraft:{c}_concrete' for c in DYES]
-MEAT = [f'minecraft:cooked_{m}' for m in ('beef', 'porkchop', 'mutton', 'chicken', 'cod', 'salmon', 'rabbit')]
+from . import cuisine
+M, C, F, A = 'minecraft:', 'create:', 'farmersdelight:', 'archipel:'
+MEAT = [M+f'cooked_{m}' for m in ('beef', 'porkchop', 'mutton', 'chicken', 'cod', 'salmon', 'rabbit')]
+LEGUMES = [M+'carrot', M+'potato', M+'beetroot', F+'tomato', F+'onion', F+'cabbage', M+'apple', M+'sweet_berries']
 
 # (nom affiché, identifiant(s) acceptés, quantité)
 def I(name, ids, n): return (name, [ids] if isinstance(ids, str) else ids, n)
-C, M = 'create:', 'minecraft:'
 
-# 8 âges × 5 quêtes : (titre, histoire, icône, objets)
+# 8 âges × 5 quêtes : (titre, histoire, icône, plats). Uniquement de la nourriture, toujours plus longue à fabriquer.
 QUESTS = [
- # Préhistoire
- ('Le premier feu', 'Une tribu échoue sur l’île d’en face. Elle a besoin de bois.', M+'campfire', [I('Bûches', LOGS, 48)]),
- ('Cueillette', 'Les ventres crient famine : envoie du blé.', M+'wheat', [I('Blé', M+'wheat', 32)]),
- ('Des abris solides', 'Les huttes ont besoin de fondations.', M+'cobblestone', [I('Pierres', M+'cobblestone', 128)]),
- ('La grande chasse', 'Le clan prépare un festin.', M+'cooked_beef', [I('Viande cuite', MEAT, 16), I('Bâtons', M+'stick', 64)]),
- ('Le cercle de pierres', 'Le clan dresse son premier monument.', M+'stone', [I('Pierre lisse cuite', M+'stone', 64), I('Pain', M+'bread', 24), I('Charbon', [M+'coal', M+'charcoal'], 32)]),
- # Bronze
- ('Première récolte', 'Une meule Create transforme le blé en farine.', C+'wheat_flour', [I('Farine', C+'wheat_flour', 64)]),
- ('Le métal rouge', 'Les forgerons découvrent le cuivre.', M+'copper_ingot', [I('Lingots de cuivre', M+'copper_ingot', 64), I('Pain', M+'bread', 48)]),
- ('Briques d’argile', 'La ville veut des murs qui durent.', M+'brick', [I('Briques (objet)', M+'brick', 128)]),
- ('L’alliage du savoir', 'L’andésite alliée ouvre l’ère mécanique.', C+'andesite_alloy', [I('Alliage d’andésite', C+'andesite_alloy', 64), I('Pain', M+'bread', 64)]),
- ('La ziggourat', 'Un temple qui touche le ciel.', C+'copper_sheet', [I('Plaques de cuivre', C+'copper_sheet', 48), I('Or', M+'gold_ingot', 16), I('Pain', M+'bread', 96)]),
- # Antiquité
- ('Voies pavées', 'Toutes les routes mènent au forum.', M+'stone_bricks', [I('Pierre taillée', M+'stone_bricks', 256)]),
- ('Du pain et des jeux', 'L’empereur veut nourrir l’arène.', M+'bread', [I('Pain', M+'bread', 192), I('Viande cuite', MEAT, 48)]),
- ('Le verre soufflé', 'Les thermes réclament des vitres.', M+'glass', [I('Verre', M+'glass', 192), I('Plaques de fer', C+'iron_sheet', 48)]),
- ('Les ingénieurs', 'La ville étudie tes mécanismes.', C+'cogwheel', [I('Arbres', C+'shaft', 64), I('Roues dentées', C+'cogwheel', 64)]),
- ('Le grand temple', 'Marbre, or et offrandes.', M+'quartz_pillar', [I('Pierre lisse', M+'smooth_stone', 192), I('Or', M+'gold_ingot', 48), I('Pain', M+'bread', 256)]),
- # Moyen Âge
- ('Les tisserands', 'L’hiver approche, il faut des étoffes.', M+'white_wool', [I('Laine', WOOL, 128), I('Pain', M+'bread', 256)]),
- ('La forge du roi', 'Le royaume s’arme.', M+'iron_ingot', [I('Lingots de fer', M+'iron_ingot', 256)]),
- ('Le banquet', 'Le seigneur invite tout le comté.', M+'baked_potato', [I('Patates cuites', M+'baked_potato', 256), I('Viande cuite', MEAT, 96)]),
- ('Les bâtisseurs', 'Les murailles montent.', M+'bricks', [I('Blocs de briques', M+'bricks', 192), I('Pierre taillée', M+'stone_bricks', 384)]),
- ('Le château fort', 'La bannière flotte sur le donjon.', M+'iron_bars', [I('Plaques de fer', C+'iron_sheet', 192), I('Grands engrenages', C+'large_cogwheel', 48), I('Pain', M+'bread', 512)]),
- # Renaissance
- ('L’imprimerie', 'Les idées circulent enfin.', M+'paper', [I('Papier', M+'paper', 384)]),
- ('Le laiton', 'Un mélangeur chauffé par un brûleur à Blaze.', C+'brass_ingot', [I('Lingots de laiton', C+'brass_ingot', 96), I('Pain', M+'bread', 384)]),
- ('Les douceurs', 'La cour raffole du chocolat.', C+'bar_of_chocolate', [I('Tablettes de chocolat', C+'bar_of_chocolate', 48), I('Biscuits', M+'cookie', 192)]),
- ('Les ateliers', 'Artistes et inventeurs passent commande.', C+'brass_sheet', [I('Plaques de laiton', C+'brass_sheet', 96), I('Plaques d’or', C+'golden_sheet', 64), I('Verre', M+'glass', 384)]),
- ('La cathédrale', 'La plus grande coupole du monde.', M+'book', [I('Livres', M+'book', 96), I('Blocs de briques', M+'bricks', 512), I('Pain', M+'bread', 640)]),
- # Industrie
- ('Le charbon', 'Les chaudières ont faim.', M+'coal', [I('Charbon', [M+'coal', M+'charcoal'], 768)]),
- ('Les cheminées', 'Les usines poussent plus vite que le blé.', M+'iron_block', [I('Blocs de fer', M+'iron_block', 96), I('Blocs de briques', M+'bricks', 768)]),
- ('L’électricité', 'Première lumière sans flamme.', C+'electron_tube', [I('Tubes électroniques', C+'electron_tube', 64), I('Pain', M+'bread', 1024)]),
- ('Haute précision', 'L’horlogerie devient une science.', C+'precision_mechanism', [I('Mécanismes de précision', C+'precision_mechanism', 16), I('Carters de laiton', C+'brass_casing', 64)]),
- ('La tour de fer', 'Trois cents mètres d’audace.', C+'steam_engine', [I('Machines à vapeur', C+'steam_engine', 12), I('Tuyaux', C+'fluid_pipe', 128), I('Lingots de fer', M+'iron_ingot', 1536)]),
- # Moderne
- ('Le béton', 'La skyline se dessine.', M+'white_concrete', [I('Béton', CONCRETE, 1024)]),
- ('Les tours de verre', 'Toujours plus haut.', M+'glass', [I('Verre', M+'glass', 1536), I('Plaques de fer', C+'iron_sheet', 768)]),
- ('Le supermarché', 'Une mégapole mange 24h/24.', M+'cookie', [I('Pain', M+'bread', 2048), I('Biscuits', M+'cookie', 1024), I('Chocolat', C+'bar_of_chocolate', 256)]),
- ('L’électronique', 'Tout le monde veut un écran.', M+'redstone', [I('Tubes électroniques', C+'electron_tube', 384), I('Redstone', M+'redstone', 1024)]),
- ('Le gratte-ciel', 'Le siège de la World Company.', C+'sturdy_sheet', [I('Plaques robustes', C+'sturdy_sheet', 64), I('Mécanismes de précision', C+'precision_mechanism', 64), I('Quartz', M+'quartz', 768)]),
- # Futur
- ('L’énergie rose', 'Le quartz rose alimente les réacteurs.', C+'polished_rose_quartz', [I('Quartz rose poli', C+'polished_rose_quartz', 512)]),
- ('Les cristaux', 'Des bâtiments qui poussent tout seuls.', M+'amethyst_shard', [I('Éclats d’améthyste', M+'amethyst_shard', 384), I('Diamants', M+'diamond', 64)]),
- ('L’intelligence mécanique', 'Les machines conçoivent des machines.', C+'mechanical_crafter', [I('Établis mécaniques', C+'mechanical_crafter', 192), I('Mécanismes de précision', C+'precision_mechanism', 128)]),
- ('Le peuple des étoiles', 'Les navettes quittent la Terre.', C+'sturdy_sheet', [I('Plaques robustes', C+'sturdy_sheet', 256), I('Pain', M+'bread', 4096), I('Perles de l’Ender', M+'ender_pearl', 64)]),
- ('La Singularité', 'La ville n’a plus besoin de fondations.', M+'nether_star', [I('Étoile du Nether', M+'nether_star', 1), I('Netherite', M+'netherite_ingot', 4), I('Tubes électroniques', C+'electron_tube', 1024)]),
+ # Préhistoire : cueillir et cuire
+ ('La cueillette', 'Une tribu échoue sur l’île d’en face. Elle a faim.', M+'carrot', [I('Fruits ou légumes', LEGUMES, 16)]),
+ ('Le premier feu', 'Le clan découvre la cuisson.', M+'campfire', [I('Viande ou poisson cuits', MEAT, 8)]),
+ ('Le premier pain', 'Trois épis, un miracle.', M+'bread', [I('Pain', M+'bread', 24)]),
+ ('Sous la cendre', 'On enterre les patates près des braises.', M+'baked_potato', [I('Patates cuites', M+'baked_potato', 40)]),
+ ('Le festin du clan', 'Le clan fête son premier hiver.', M+'cooked_beef', [I('Viande ou poisson cuits', MEAT, 20), I('Pain', M+'bread', 40)]),
+ # Bronze : assembler à la main
+ ('Biscuits d’orge', 'Les enfants les échangent comme de la monnaie.', M+'cookie', [I('Biscuits', M+'cookie', 96)]),
+ ('La sauce rouge', 'Des tomates longuement remuées.', F+'tomato_sauce', [I('Sauce tomate', F+'tomato_sauce', 32)]),
+ ('Le jardin royal', 'La reine veut du frais.', F+'mixed_salad', [I('Salades composées', F+'mixed_salad', 40)]),
+ ('Le casse-croûte', 'Pour les ouvriers de la ziggourat.', F+'egg_sandwich', [I('Sandwichs aux œufs', F+'egg_sandwich', 32)]),
+ ('Les offrandes', 'Les dieux préfèrent le sucré.', M+'pumpkin_pie', [I('Tartes à la citrouille', M+'pumpkin_pie', 40), I('Pain', M+'bread', 128)]),
+ # Antiquité : la marmite de Farmer's Delight, puis le mélangeur
+ ('Le riz d’Orient', 'Une graine venue de loin.', F+'cooked_rice', [I('Riz cuit', F+'cooked_rice', 96)]),
+ ('Du pain et des jeux', 'L’arène réclame sa soupe.', F+'vegetable_soup', [I('Soupes de légumes', F+'vegetable_soup', 64)]),
+ ('Le plat du légionnaire', 'Une armée marche avec son estomac.', F+'beef_stew', [I('Ragoûts de bœuf', F+'beef_stew', 64)]),
+ ('La table du consul', 'Tous les légumes de l’Empire.', F+'ratatouille', [I('Ratatouilles', F+'ratatouille', 96)]),
+ ('Le banquet du Forum', 'Poisson et pommes au miel d’été.', F+'fish_stew', [I('Ragoûts de poisson', F+'fish_stew', 64), I('Tartes aux pommes', F+'apple_pie', 24)]),
+ # Moyen Âge : tout Farmer's Delight
+ ('L’auberge', 'Du lard, du pain, une bonne chope.', F+'bacon_sandwich', [I('Sandwichs au lard', F+'bacon_sandwich', 72)]),
+ ('Les ravioles', 'Une recette de marchands.', F+'dumplings', [I('Ravioles', F+'dumplings', 160)]),
+ ('Le tournoi', 'Un plat qu’on tient d’une main.', F+'hamburger', [I('Hamburgers', F+'hamburger', 80)]),
+ ('Les pâtes du roi', 'Pâte, viande et sauce réunies.', F+'pasta_with_meatballs', [I('Pâtes aux boulettes', F+'pasta_with_meatballs', 96)]),
+ ('Le grand banquet', 'Le seigneur invite tout le comté.', F+'roast_chicken_block', [I('Poulets rôtis garnis', F+'roast_chicken_block', 20), I('Hachis de berger', F+'shepherds_pie_block', 20)]),
+ # Renaissance : les douceurs de Create, puis les premiers plats inédits
+ ('Brioche et chocolat', 'Le petit déjeuner de la cour.', C+'bar_of_chocolate', [I('Tablettes de chocolat', C+'bar_of_chocolate', 128), I('Brioches', C+'sweet_roll', 96)]),
+ ('Les confiseurs', 'Trempés un à un sous le bec verseur.', C+'chocolate_glazed_berries', [I('Baies au chocolat', C+'chocolate_glazed_berries', 160), I('Pommes au miel', C+'honeyed_apple', 96)]),
+ ('Le salon de thé', 'Artistes et inventeurs s’y retrouvent.', F+'chocolate_pie', [I('Tartes au chocolat', F+'chocolate_pie', 64), I('Gâteaux', M+'cake', 48)]),
+ ('Le goûter', 'Miel, biscuit, chocolat : ta première chaîne.', A+'barre_chocolatee', [I('Barres chocolatées', A+'barre_chocolatee', 128)]),
+ ('Les noces ducales', 'Toute l’Europe est à table.', A+'macaron', [I('Macarons', A+'macaron', 160), I('Jambons au miel', F+'honey_glazed_ham_block', 32)]),
+ # Industrie : plats inédits faits avec les plats précédents
+ ('La friterie', 'Coupées à la scie, frites à l’huile de graines.', A+'frites', [I('Frites', A+'frites', 640), I('Hamburgers', F+'hamburger', 96)]),
+ ('La conserverie', 'Le ragoût qui ne se gâte jamais.', A+'conserve_ragout', [I('Ragoûts en conserve', A+'conserve_ragout', 192)]),
+ ('La tourte de l’usine', 'Deux croûtes, une farce, un four.', A+'tourte', [I('Tourtes', A+'tourte', 176)]),
+ ('Le triple burger', 'Deux tours complets de la chaîne.', A+'triple_burger', [I('Triples burgers', A+'triple_burger', 96)]),
+ ('La pause de midi', 'Toute l’usine s’arrête en même temps.', A+'gamelle', [I('Gamelles', A+'gamelle', 72), I('Frites', A+'frites', 1024)]),
+ # Moderne : longues chaînes d’assemblage
+ ('Le bar à makis', 'Roulés, pressés, tranchés.', A+'maki', [I('Makis', A+'maki', 1280)]),
+ ('La pizzeria', 'Livrée en trente minutes.', A+'pizza', [I('Pizzas', A+'pizza', 448)]),
+ ('Une soirée à l’opéra', 'Quatre couches de thé, crème et chocolat.', A+'opera', [I('Opéras', A+'opera', 288)]),
+ ('Trois étages de lasagnes', 'Chaque couche repasse par la chaîne.', A+'lasagnes', [I('Lasagnes', A+'lasagnes', 208)]),
+ ('Trois étoiles', 'Un menu complet sous cloche.', A+'menu_gastronomique', [I('Menus gastronomiques', A+'menu_gastronomique', 96)]),
+ # Futur : la cuisine surchauffée
+ ('Les perles de saveur', 'Une bouchée, un souvenir.', A+'perle_saveur', [I('Perles de saveur', A+'perle_saveur', 2560)]),
+ ('Le steak de synthèse', 'Affiné trois fois, saisi au feu des âmes.', A+'steak_synthese', [I('Steaks de synthèse', A+'steak_synthese', 384)]),
+ ('Le cube nutritif', 'Un repas entier dans un centimètre cube.', A+'cube_nutritif', [I('Cubes nutritifs', A+'cube_nutritif', 1024)]),
+ ('Le peuple des étoiles', 'Les navettes emportent leurs repas.', A+'repas_orbital', [I('Repas orbitaux', A+'repas_orbital', 192)]),
+ ('Le banquet stellaire', 'Un plat de chaque âge, sur une seule table.', A+'banquet_stellaire', [I('Banquets stellaires', A+'banquet_stellaire', 32)]),
 ]
 
 # Après l'âge 8 : commandes infinies tirées au sort, +25 % à chaque fois.
 CONTRACTS = [
- ('Ravitaillement orbital', 'Contrat infini.', M+'bread', [I('Pain', M+'bread', 2048)]),
- ('Extension du dôme', 'Contrat infini.', M+'glass', [I('Verre', M+'glass', 2048)]),
- ('Flotte de drones', 'Contrat infini.', C+'precision_mechanism', [I('Mécanismes de précision', C+'precision_mechanism', 64)]),
- ('Anneau orbital', 'Contrat infini.', C+'sturdy_sheet', [I('Plaques robustes', C+'sturdy_sheet', 128)]),
- ('Réseau neuronal', 'Contrat infini.', C+'electron_tube', [I('Tubes électroniques', C+'electron_tube', 384)]),
- ('Réacteur rose', 'Contrat infini.', C+'polished_rose_quartz', [I('Quartz rose poli', C+'polished_rose_quartz', 384)]),
- ('Fonderie spatiale', 'Contrat infini.', C+'brass_ingot', [I('Lingots de laiton', C+'brass_ingot', 768)]),
- ('Festival galactique', 'Contrat infini.', C+'bar_of_chocolate', [I('Chocolat', C+'bar_of_chocolate', 256), I('Biscuits', M+'cookie', 1024)]),
+ ('Ravitaillement orbital', 'Contrat infini.', A+'repas_orbital', [I('Repas orbitaux', A+'repas_orbital', 256)]),
+ ('Congrès galactique', 'Contrat infini.', A+'banquet_stellaire', [I('Banquets stellaires', A+'banquet_stellaire', 36)]),
+ ('Rations de colonie', 'Contrat infini.', A+'cube_nutritif', [I('Cubes nutritifs', A+'cube_nutritif', 2048)]),
+ ('Restaurant du dôme', 'Contrat infini.', A+'menu_gastronomique', [I('Menus gastronomiques', A+'menu_gastronomique', 432)]),
+ ('Bal des ambassadeurs', 'Contrat infini.', A+'macaron', [I('Macarons', A+'macaron', 3072), I('Opéras', A+'opera', 896)]),
+ ('Flotte marchande', 'Contrat infini.', A+'steak_synthese', [I('Steaks de synthèse', A+'steak_synthese', 960)]),
+ ('Nostalgie terrienne', 'Contrat infini.', A+'gamelle', [I('Gamelles', A+'gamelle', 512), I('Pizzas', A+'pizza', 1792)]),
+ ('Festival des saveurs', 'Contrat infini.', A+'perle_saveur', [I('Perles de saveur', A+'perle_saveur', 10240)]),
 ]
 
 REWARDS = [round(100 * 1.22 ** i / 10) * 10 for i in range(40)] + [60000] * len(CONTRACTS)
 POP = [round(5 * (400000 ** (i / 40))) for i in range(41)]
 
-PRICES = {
- 1: LOGS + [M+x for x in 'cobblestone stick stone gravel sand dirt andesite granite diorite wheat_seeds clay_ball'.split()],
- 2: [M+x for x in 'wheat carrot potato beetroot apple sugar_cane pumpkin melon_slice brick smooth_stone stone_bricks paper sugar egg kelp dried_kelp coal charcoal glass sweet_berries cookie'.split()] + [C+'wheat_flour', C+'dough'],
- 4: WOOL + CONCRETE + [M+'bread', M+'baked_potato', M+'redstone', M+'cocoa_beans', M+'leather', M+'quartz', C+'andesite_alloy', C+'shaft'],
- 6: MEAT + [M+'copper_ingot', M+'bricks', C+'cogwheel', C+'copper_sheet', C+'zinc_ingot', M+'honeycomb', M+'lapis_lazuli'],
- 8: [M+'iron_ingot', C+'iron_sheet', C+'large_cogwheel', M+'amethyst_shard', M+'pumpkin_pie'],
- 12: [M+'gold_ingot', C+'golden_sheet', C+'brass_ingot', C+'brass_sheet', M+'book', C+'rose_quartz', C+'polished_rose_quartz', C+'fluid_pipe', C+'andesite_casing', C+'bar_of_chocolate', C+'sweet_roll'],
- 25: [M+'cake', M+'ender_pearl', C+'electron_tube', C+'brass_casing', C+'honeyed_apple'],
- 72: [M+'iron_block', M+'emerald', M+'obsidian', C+'mechanical_crafter'],
- 150: [M+'diamond', C+'steam_engine', C+'sturdy_sheet', M+'golden_carrot'],
- 400: [C+'precision_mechanism'],
- 5000: [M+'netherite_ingot'], 20000: [M+'nether_star'],
-}
-PRICES = {i: p for p, ids in PRICES.items() for i in ids}
+# Le quai n'accepte que ce qui se mange. Prix = ingrédients + travail de chaque machine traversée (cuisine.cost).
+PRICES = {i: max(1, round(cuisine.cost(i))) for i in [*cuisine.RAW, *cuisine.KNOWN, *cuisine.RECIPES]
+          if i[0] != '~' and i not in {M+x for x in 'wheat_seeds bowl gold_ingot iron_ingot glowstone_dust beef chicken mutton porkchop cod egg sugar_cane'.split()} | {C+'golden_sheet', C+'iron_sheet', A+'boite_vide', A+'conserve_ouverte', F+'ham'}}
+PRICES |= {i: 7 for i in MEAT} | {M+'melon_slice': 1, M+'beetroot_soup': 10, M+'mushroom_stew': 8, M+'golden_carrot': 40, F+'grilled_salmon': 16, F+'chicken_soup': 14, F+'noodle_soup': 20, F+'fried_rice': 14,
+           F+'stuffed_pumpkin_block': 24, F+'steak_and_potatoes': 18, F+'mutton_wrap': 16, F+'chicken_sandwich': 16, F+'fruit_salad': 14, F+'sweet_berry_cheesecake': 30, F+'rice_roll_medley_block': 40, F+'cod_roll': 6, F+'salmon_roll': 6}
 
 def geo(base, k, n): return [round(base * k ** i / 10) * 10 for i in range(n)]
 # (titre, description, icône, coûts par niveau)
@@ -107,48 +96,63 @@ BOOSTS = [
 # Butins : (objet, min, max, poids)
 MINE = [[('raw_iron', 4, 8, 4), ('raw_copper', 8, 16, 4), ('coal', 6, 12, 3), ('andesite', 16, 32, 3)],
         [('raw_iron', 8, 16, 4), ('raw_copper', 12, 24, 3), ('raw_gold', 3, 6, 2), ('redstone', 8, 16, 2)],
-        [('raw_iron', 16, 32, 4), ('raw_gold', 6, 14, 3), ('redstone', 16, 32, 3), ('quartz', 8, 24, 3), ('lapis_lazuli', 8, 16, 1)],
-        [('raw_iron', 32, 64, 4), ('raw_gold', 16, 32, 3), ('quartz', 32, 64, 3), ('diamond', 1, 3, 1), ('obsidian', 4, 8, 1)]]
+        [('raw_iron', 16, 32, 4), ('raw_gold', 8, 16, 3), ('glowstone_dust', 8, 16, 2), ('redstone', 16, 32, 2), ('quartz', 8, 24, 3), ('lapis_lazuli', 8, 16, 1)],
+        [('raw_iron', 32, 64, 4), ('raw_gold', 32, 64, 4), ('glowstone_dust', 32, 64, 4), ('quartz', 24, 48, 2), ('diamond', 1, 3, 1), ('obsidian', 4, 8, 1)]]
 CRATE = [('bone_meal', 8, 16, 5), ('leather', 4, 8, 4), ('jungle_sapling', 1, 2, 2), ('cocoa_beans', 4, 8, 4), ('slime_ball', 4, 8, 4), ('ender_pearl', 1, 4, 3),
          ('blaze_powder', 2, 6, 3), ('experience_bottle', 4, 12, 4), ('cow_spawn_egg', 1, 2, 2), ('sheep_spawn_egg', 1, 2, 2), ('bee_nest', 1, 1, 1), ('lava_bucket', 1, 1, 2),
          ('emerald', 2, 6, 2), ('diamond', 1, 2, 1), ('golden_apple', 1, 2, 1), ('saddle', 1, 1, 1)]
-# Cadeaux offerts à chaque joueur à la fin d'un âge
-GIFTS = [[C+'andesite_alloy*32', C+'goggles*1'], [C+'water_wheel*2', C+'belt_connector*8', C+'andesite_funnel*4'], [C+'empty_blaze_burner*2', M+'cocoa_beans*8', M+'jungle_sapling*2', M+'obsidian*10', M+'flint_and_steel*1'],
-         [C+'mechanical_mixer*1', C+'basin*2', M+'blaze_rod*4', C+'zinc_ingot*32'], [C+'brass_casing*16', C+'mechanical_arm*2', C+'brass_funnel*4'],
-         [C+'steam_engine*4', C+'fluid_tank*8', C+'precision_mechanism*4'], [C+'sturdy_sheet*8', C+'track*64', C+'wand_of_symmetry*1'], [M+'elytra*1', M+'firework_rocket*64', M+'beacon*1']]
+# Budget de matériaux pour les machines et le confort, en plus de ce que réclament les recettes
+MACHINES = {'iron': 1800, 'copper': 1200, 'zinc': 800, 'gold': 250, 'coal': 900, 'redstone': 500, 'lapis': 80, 'diamond': 40, 'quartz': 500, 'glowstone': 200, 'andesite': 2500, 'netherrack': 700, 'soul_sand': 48, 'obsidian': 60, 'emerald': 24}
+
+# Cadeaux offerts à chaque joueur à la fin d'un âge : de quoi cuisiner les plats du suivant
+GIFTS = [[F+'cooking_pot*1', F+'tomato_seeds*8', F+'onion*8', F+'cabbage_seeds*8', M+'pumpkin_seeds*4', C+'andesite_alloy*32', C+'goggles*1'],
+         [F+'rice*16', C+'mechanical_mixer*1', C+'basin*2', C+'water_wheel*2', C+'belt_connector*8', C+'andesite_funnel*8'],
+         [C+'mechanical_press*1', C+'mechanical_saw*1', C+'mechanical_crafter*9', M+'pig_spawn_egg*2', M+'chicken_spawn_egg*4', M+'cow_spawn_egg*2', M+'brown_mushroom*16'],
+         [C+'blaze_burner*2', C+'spout*2', C+'fluid_tank*4', C+'mechanical_pump*2', C+'fluid_pipe*16', M+'cocoa_beans*16', M+'jungle_sapling*4', M+'bee_nest*2', M+'bee_spawn_egg*4', C+'deployer*2'],
+         [C+'deployer*2', C+'depot*4', C+'brass_casing*16', C+'zinc_ingot*32'],
+         [C+'deployer*4', C+'spout*2', C+'mechanical_arm*2', C+'brass_funnel*8', C+'steam_engine*2'],
+         [C+'blaze_cake*32', C+'blaze_burner*4', M+'soul_sand*8', C+'encased_fan*2', M+'glowstone_dust*64', C+'mechanical_crafter*16', C+'precision_mechanism*4'],
+         [M+'beacon*1', M+'nether_star*1', M+'netherite_ingot*4']]
 
 # Guide technique : (id, parent, titre, explication, icône/objet, couronnes)
 TECH = [
+ ('marmite', None, 'À la marmite', 'Pose une marmite sur un feu de camp : elle cuisine les plats de Farmer’s Delight.', F+'cooking_pot', 30),
  ('alliage', None, 'Tout commence ici', 'Fabrique de l’alliage d’andésite : andésite + pépites de fer ou de zinc.', C+'andesite_alloy', 30),
  ('arbre', 'alliage', 'Ça tourne !', 'Fabrique un arbre : il transmet la rotation en ligne droite.', C+'shaft', 20),
  ('engrenage', 'arbre', 'Rouage', 'Fabrique une roue dentée. Petite contre grande = vitesse ×2.', C+'cogwheel', 20),
  ('roue', 'arbre', 'L’eau travaille pour toi', 'Fabrique une roue à eau, et fais couler de l’eau dessus.', C+'water_wheel', 60),
  ('moulin', 'roue', 'Le vent aussi', 'Fabrique un palier d’éolienne : plus il porte de voiles, plus il est fort.', C+'windmill_bearing', 120),
  ('vapeur', 'moulin', 'À toute vapeur', 'Fabrique une machine à vapeur, à poser sur une chaudière chauffée.', C+'steam_engine', 600),
- ('meule', 'engrenage', 'Farine maison', 'Fabrique une meule : elle moud le blé en farine.', C+'millstone', 60),
- ('tapis', 'arbre', 'Tapis roulant', 'Fabrique des tapis et relie tes machines au quai.', C+'belt_connector', 60),
- ('entonnoir', 'tapis', 'Livraison automatique', 'Pose un entonnoir face au tonneau du quai : les objets se vendent seuls !', C+'andesite_funnel', 80),
- ('ventilateur', 'tapis', 'Four géant', 'Un ventilateur devant de la lave cuit les objets, devant du feu il les fume.', C+'encased_fan', 100),
  ('moisson', 'moulin', 'Moissonneuse', 'Des moissonneuses sur un palier mécanique récoltent tes champs.', C+'mechanical_harvester', 120),
- ('foreuse', 'moulin', 'Pierre infinie', 'Une foreuse devant un générateur de pierre = cailloux à l’infini.', C+'mechanical_drill', 120),
- ('scie', 'moulin', 'Bûcheron mécanique', 'Une scie sur une structure mobile abat des arbres entiers.', C+'mechanical_saw', 120),
- ('presse', 'meule', 'Plaques de métal', 'Fabrique une presse mécanique pour aplatir les lingots.', C+'mechanical_press', 120),
- ('mixeur', 'presse', 'Alchimie', 'Fabrique un mélangeur mécanique, à placer au-dessus d’un bassin.', C+'mechanical_mixer', 150),
- ('blaze', 'mixeur', 'Chaud devant', 'Capture un Blaze du Nether dans un brûleur vide.', C+'blaze_burner', 300),
- ('laiton', 'blaze', 'L’âge du laiton', 'Cuivre + zinc dans un bassin chauffé = laiton.', C+'brass_ingot', 250),
- ('deployeur', 'presse', 'La main mécanique', 'Le déployeur utilise des objets à ta place.', C+'deployer', 250),
- ('tube', 'laiton', 'Électronique', 'Quartz rose poli + plaque de fer = tube électronique.', C+'electron_tube', 200),
- ('bras', 'tube', 'Bras mécanique', 'Il déplace les objets entre machines avec élégance.', C+'mechanical_arm', 500),
- ('precision', 'deployeur', 'Chaîne d’assemblage', 'Assemble un mécanisme de précision sur un tapis.', C+'precision_mechanism', 800),
- ('robuste', 'precision', 'Indestructible', 'Obsidienne pilée + lave + double pressage = plaque robuste.', C+'sturdy_sheet', 1000),
- ('train', 'robuste', 'Le train de l’archipel', 'Pose des rails jusqu’au quai de la ville : +50 % sur chaque vente !', C+'track', 1000),
+ ('tapis', 'arbre', 'Tapis roulant', 'Fabrique des tapis et relie tes cuisines au quai.', C+'belt_connector', 60),
+ ('entonnoir', 'tapis', 'Livraison automatique', 'Pose un entonnoir face au tonneau du quai : les plats se vendent seuls !', C+'andesite_funnel', 80),
+ ('ventilateur', 'tapis', 'Four géant', 'Un ventilateur devant du feu fume les plats, devant du feu des âmes il les hante.', C+'encased_fan', 100),
+ ('meule', 'engrenage', 'Farine maison', 'Fabrique une meule : elle moud le blé en farine.', C+'millstone', 60),
+ ('pate', 'meule', 'La pâte', 'Farine + eau. La base du pain, des pâtes, des pizzas et des lasagnes.', C+'dough', 40),
+ ('presse', 'meule', 'Aplatir', 'Fabrique une presse mécanique : pâte étalée, fromage, conserves.', C+'mechanical_press', 120),
+ ('mixeur', 'presse', 'Le mélangeur', 'Au-dessus d’un bassin chauffé, il remplace la marmite : riz, ragoûts, ratatouilles.', C+'mechanical_mixer', 150),
+ ('scie', 'presse', 'La découpe', 'La scie mécanique débite bacon, pâtes fraîches et frites.', C+'mechanical_saw', 120),
+ ('etabli', 'mixeur', 'L’établi mécanique', 'Il suit une recette de fabrication sans toi. Relie-en plusieurs.', C+'mechanical_crafter', 200),
+ ('blaze', 'mixeur', 'Chaud devant', 'Un brûleur à Blaze sous un bassin cuit les recettes « chauffées ».', C+'blaze_burner', 200),
+ ('bec', 'blaze', 'Le bec verseur', 'Il nappe de miel, de chocolat ou de lait tout ce qui passe dessous.', C+'spout', 200),
+ ('chocolat', 'bec', 'Chocolatier', 'Cacao + sucre + lait, chauffés puis compactés.', C+'bar_of_chocolate', 200),
+ ('deployeur', 'bec', 'La main mécanique', 'Le déployeur garnit un plat posé sur un tapis.', C+'deployer', 250),
+ ('chaine', 'deployeur', 'Chaîne d’assemblage', 'Un plat repasse plusieurs fois sous les mêmes machines. Commence par la barre chocolatée.', A+'barre_chocolatee', 800),
+ ('bras', 'chaine', 'Le bras mécanique', 'Il sert plusieurs machines à la fois.', C+'mechanical_arm', 500),
+ ('etoile', 'chaine', 'Sous la cloche', 'Réunis cinq plats dans un menu gastronomique.', A+'menu_gastronomique', 3000),
+ ('surchauffe', 'etoile', 'Surchauffe', 'Un gâteau de Blaze surchauffe le brûleur : les saveurs cristallisent.', A+'perle_saveur', 5000),
 ]
 
 GUIDE = [
- '§lARCHIPEL§r\n\nTu as une île. En face, une tribu vient de s’installer.\n\nNourris-la, équipe-la, et regarde-la traverser les âges… jusqu’au futur.',
- '§lVendre§r\n\nLe tonneau du §6quai§r (à l’est) avale tout objet qui a de la valeur, chaque seconde.\n\nIl te paie en §6couronnes§r et fait avancer la quête en cours.\n\nUn entonnoir Create suffit à l’alimenter !',
- '§lLes quêtes§r\n\nLa commande en cours est affichée à droite de l’écran.\n\nToutes les quêtes : touche §9L§r.\n\nLa ville se construit à chaque quart de quête. Cinq quêtes = un nouvel âge : elle s’étend jusqu’à encercler ton île.',
+ '§lARCHIPEL§r\n\nTu as une île. En face, une tribu vient de s’installer, et elle a faim.\n\nCuisine pour elle, et regarde-la traverser les âges… jusqu’au futur.',
+ '§lVendre§r\n\nLe tonneau du §6quai§r (à l’est) avale chaque seconde tout ce qui se mange.\n\nPlus un plat est long à préparer, plus il rapporte de §6couronnes§r.\n\nUn entonnoir Create suffit à l’alimenter !',
+ '§lLes quêtes§r\n\nLa ville ne commande que de la nourriture, chaque fois plus élaborée.\n\nLa commande est à droite de l’écran. Toutes les quêtes : touche §9L§r.\n\nCinq quêtes = un nouvel âge.',
+ '§lLa cuisine§r\n\n§6Âges 1-2§r : à la main\n§6Âges 3-4§r : Farmer’s Delight\n§6Âge 5§r : douceurs de Create\n§6Dès l’âge 5§r : plats inédits, faits avec les précédents\n\nGarde tes anciennes chaînes : tout ressert !',
+ '§lAutomatiser§r\n\nLa marmite cuisine à la main. Un §6mélangeur§r sur un §6bassin chauffé§r fait les mêmes plats tout seul.\n\nVise un plat et tape §9R§r pour voir ses recettes, §9U§r pour ses usages.',
+ '§lManquer de rien§r\n\n• Lait : riz + eau au mélangeur\n• Miel : sucre + eau, chauffés\n• Haché : farine + riz cuit + betterave, chauffés\n\nPlus besoin d’élevage géant.',
  '§lLa boutique§r\n\nAu nord de l’île, fais un clic droit sur un comptoir pour acheter un boost.\n\nIls profitent à tous les joueurs.',
  '§lLe quai de la ville§r\n\nLes tonneaux posés sur le quai d’en face paient §6+50 %§r.\n\nTapis, train ou bateau : à toi de trouver comment livrer là-bas.',
- '§lAstuces§r\n\n• Les minerais sont sous tes pieds.\n• Maintiens §9W§r sur un objet Create pour voir son tutoriel.\n• Perdu ? Tape §9/trigger ile§r pour revenir.',
+ '§lSous tes pieds§r\n\n§6Près du sol§r : charbon, fer, cuivre, zinc, andésite\n§6Plus bas§r : or, redstone, lapis\n§6Au fond§r : diamant, quartz, glowstone, obsidienne, netherrack\n\nInutile d’aller dans le Nether.',
+ '§lLes limites§r\n\nTu peux naviguer tout autour de ton île, jusqu’au quai de la ville.\n\nLa ville, elle, vit sa vie : elle se regarde grandir depuis l’eau.',
+ '§lAstuces§r\n\n• Tout le sous-sol de ton île est truffé de filons.\n• Maintiens §9W§r sur un objet Create pour voir son tutoriel.\n• Perdu ? Tape §9/trigger ile§r pour revenir.',
 ]

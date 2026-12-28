@@ -1,6 +1,7 @@
 """La ville voisine : 8 âges × 5 étapes (4 quartiers + centre)."""
 import math, random
 import numpy as np
+from . import prefabs as F
 from .voxel import Grid
 
 AGES = ['Préhistoire', 'Âge du bronze', 'Antiquité', 'Moyen Âge', 'Renaissance',
@@ -18,466 +19,27 @@ def tree(g, x, z, rng, kind='oak', h=None, y=1):
     g.put(x, y - 1, z, 'dirt')
 
 
-def door(g, x, z, kind='oak', y=1):
-    for i, h in enumerate(('lower', 'upper')):
-        g.put(x, y + i, z, f'{kind}_door[facing=north,half={h},hinge=left,open=false]')
-
-
 def lamp(g, x, z, post='oak_fence', head='lantern[hanging=false]', h=3, y=1):
     g.box(x, y, z, x, y + h - 1, z, post)
     g.put(x, y + h, z, head)
 
 
-def floor(g, w, d, b):
-    g.box(0, 0, 0, w - 1, 0, d - 1, b)
-
-
-def flowers(g, x0, z0, x1, z1, rng, p=.35):
-    for x in range(x0, x1 + 1):
-        for z in range(z0, z1 + 1):
-            g.put(x, 0, z, 'grass_block')
-            if rng.random() < p:
-                g.put(x, 1, z, rng.choice(['poppy', 'dandelion', 'cornflower']))
-
-
-# --- 1. Préhistoire --------------------------------------------------------
-def hut(w, d, r):
-    g = Grid(); c, e = w // 2, d // 2; m = r.choice(['brown_wool', 'brown_terracotta', 'hay_block[axis=y]'])
-    g.disc(c, 0, e, 4, 'coarse_dirt')
-    for y, q in enumerate((4, 4, 3, 3, 2, 1), 1):
-        g.disc(c, y, e, q, m, q - 1)
-    for a, b in ((1, 0), (-1, 0), (0, -1)):
-        for y, q in enumerate((4, 4, 3, 3, 2, 1, 0), 1):
-            g.put(c + a * q, y, e + b * q, 'stripped_spruce_log[axis=y]')
-    g.put(c, 7, e, 'spruce_fence')
-    g.box(c, 1, e + 3, c, 2, e + 4, None)
-    g.put(c, 1, e, 'campfire[lit=true]')
-    return g
-
-
-def tipi(w, d, r):
-    g = Grid(); a, m = 2, r.choice(['white_wool', 'orange_terracotta', 'brown_wool'])
-    for k in range(4):
-        for z in range(2, d - 4):
-            g.put(w // 2 - 3 + k, 1 + k, z, m); g.put(w // 2 + 3 - k, 1 + k, z, m)
-    for z in (2, d - 5):
-        g.put(w // 2, 5, z, 'spruce_fence'); g.put(w // 2, 4, z, 'stripped_spruce_log[axis=z]')
-    g.box(w // 2 - 1, 0, d - 3, w // 2 + 1, 0, d - 1, 'coarse_dirt')
-    g.put(w // 2, 1, d - 2, 'campfire[lit=true]')
-    return g
-
-
-def bones(w, d, r):
-    g = Grid(); c = w // 2
-    g.box(c, 1, 1, c, 1, d - 3, 'bone_block[axis=z]')
-    for z in range(2, d - 4, 2):
-        for s in (-1, 1):
-            g.put(c + s, 1, z, 'bone_block[axis=x]'); g.box(c + 2 * s, 1, z, c + 2 * s, 3, z, 'bone_block[axis=y]')
-            g.put(c + s, 4, z, 'bone_block[axis=x]')
-    g.box(c - 1, 1, d - 3, c + 1, 3, d - 2, 'bone_block[axis=y]')
-    return g
-
-
-def grove(kind='oak', under=None):
-    def f(w, d, r):
-        g = Grid()
-        for x, z in ((2, 2), (w - 3, 4), (3, d - 4), (w - 3, d - 3)):
-            if r.random() < .8:
-                tree(g, x, z, r, kind)
-        for _ in range(8):
-            x, z = r.randrange(w), r.randrange(d)
-            if (x, 1, z) not in g:
-                g.put(x, 1, z, under or r.choice(['poppy', 'dandelion', 'cornflower']))
-        return g
-    return f
-
-
-# --- 2. Bronze -------------------------------------------------------------
-def mudhouse(w, d, r):
-    g = Grid(); h = r.randint(4, 5); a = 1; m = r.choice(['mud_bricks', 'packed_mud'])
-    floor(g, w, d, 'packed_mud')
-    x0, z0, x1, z1 = 1, 1, w - 2, d - 4
-    g.walls(x0, 1, z0, x1, h, z1, m); g.box(x0, h, z0, x1, h, z1, 'packed_mud')
-    g.walls(x0, h + 1, z0, x1, h + 1, z1, 'mud_brick_wall')
-    for x in range(x0 + 1, x1, 2):
-        g.put(x, h - 1, z1 + 1, 'stripped_oak_log[axis=z]')
-    if r.random() < .65 and w > 8:
-        g.walls(x0, h + 1, z0, x0 + 5, h + 4, z0 + 5, m); g.box(x0, h + 4, z0, x0 + 5, h + 4, z0 + 5, 'packed_mud')
-        g.put(x0 + 3, h + 2, z0 + 5, None); g.put(x0 + 3, h + 1, z0 + 5, None)
-    door(g, w // 2, z1); g.put(w // 2 - 2, 3, z1, None); g.put(w // 2 + 2, 3, z1, None)
-    g.put(w // 2, 1, 3, 'lantern[hanging=false]')
-    for x in range(1, w - 1, 3):
-        g.put(x, 1, d - 2, r.choice(['barrel[facing=up]', 'hay_block[axis=y]', 'decorated_pot']))
-    return g
-
-
-def granary(w, d, r):
-    g = Grid(); floor(g, w, d, 'packed_mud'); c, e = w // 2, d // 2
-    g.tube(c, 1, 5, e, 4, 'mud_bricks'); g.dome(c, 6, e, 4, 'packed_mud', 3); g.put(c, 10, e, 'hay_block[axis=y]')
-    g.box(c, 1, e + 4, c, 2, e + 4, None); g.put(c, 1, e, 'hay_block[axis=y]'); g.put(c, 2, e, 'lantern[hanging=false]')
-    return g
-
-
-def farm(w, d, r):
-    g = Grid()
-    for x in range(1, w - 1):
-        for z in range(1, d - 1):
-            if x % 5 == 2:
-                g.put(x, 0, z, 'water')
-            else:
-                g.put(x, 0, z, 'farmland[moisture=7]'); g.put(x, 1, z, 'wheat[age=7]')
-    return g
-
-
-def market(cols, post='oak_fence', ground='packed_mud'):
-    def f(w, d, r):
-        g = Grid(); floor(g, w, d, ground)
-        for x in range(1, w - 3, 5):
-            for z in range(1, d - 3, 5):
-                c = r.choice(cols)
-                for a, b in ((0, 0), (3, 0), (0, 2), (3, 2)):
-                    g.box(x + a, 1, z + b, x + a, 2, z + b, post)
-                for a in range(4):
-                    g.box(x + a, 3, z, x + a, 3, z + 2, f'{c}_wool' if a % 2 else 'white_wool')
-                g.put(x + 1, 1, z + 1, 'barrel[facing=up]'); g.put(x + 2, 1, z + 1, 'lantern[hanging=false]')
-        return g
-    return f
-
-
-# --- 3. Antiquité ----------------------------------------------------------
-def villa(w, d, r):
-    g = Grid(); floor(g, w, d, 'smooth_sandstone'); h = r.randint(4, 6); m = r.choice(['smooth_sandstone', 'calcite', 'white_terracotta'])
-    x1, z1 = w - 1, d - 4
-    g.walls(1, 1, 1, x1 - 1, h, z1, m)
-    g.walls(1, 1, 1, x1 - 1, 1, z1, 'red_terracotta')
-    for x in range(1, w - 1, 2):
-        g.box(x, 1, d - 2, x, h, d - 2, 'quartz_pillar[axis=y]')
-    g.box(1, h + 1, 1, x1 - 1, h + 1, d - 2, 'smooth_quartz'); g.gable(1, h + 2, 1, x1 - 1, d - 2, 'brick', m)
-    door(g, w // 2, z1, 'birch')
-    for x in range(3, w - 3, 3):
-        g.put(x, 3, 1, 'glass')
-    g.put(w // 2, 1, 4, 'lantern[hanging=false]')
-    return g
-
-
-def temple(w, d, r):
-    g = Grid(); g.box(0, 0, 0, w - 1, 1, d - 1, 'smooth_quartz'); h = 7
-    for x in range(0, w):
-        for z in range(0, d):
-            if (x in (0, w - 1) and z % 2 == 0) or (z in (0, d - 1) and x % 2 == 0):
-                g.box(x, 2, z, x, h, z, 'quartz_pillar[axis=y]')
-    g.walls(2, 2, 2, w - 3, h, d - 3, 'calcite'); g.box(w // 2, 2, d - 3, w // 2, 4, d - 3, None)
-    g.put(w // 2, 2, 4, 'gold_block'); g.put(w // 2, 3, 4, 'lantern[hanging=false]')
-    g.box(0, h + 1, 0, w - 1, h + 1, d - 1, 'chiseled_quartz_block')
-    t = Grid(); t.gable(0, h + 2, 0, d - 1, w - 1, 'quartz', 'smooth_quartz'); g.stamp(t, 0, 0, d, w, 1)
-    g.box(w // 2 - 1, 1, d - 1, w // 2 + 1, 1, d - 1, 'quartz_stairs[facing=north,half=bottom]')
-    return g
-
-
-def baths(w, d, r):
-    g = Grid(); floor(g, w, d, 'smooth_quartz'); g.box(2, 0, 2, w - 3, 0, d - 3, 'water')
-    for x in (0, w - 1):
-        for z in range(0, d, 3):
-            g.box(x, 1, z, x, 4, z, 'quartz_pillar[axis=y]')
-        g.box(x, 5, 0, x, 5, d - 1, 'smooth_quartz')
-    for x in range(0, w, 4):
-        g.box(x, 1, 0, x, 4, 0, 'quartz_pillar[axis=y]')
-    g.box(0, 5, 0, w - 1, 5, 0, 'smooth_quartz'); g.put(w // 2, 0, d // 2, 'sea_lantern')
-    return g
-
-
-# --- 4. Moyen Âge ----------------------------------------------------------
-def timber(w, d, r):
-    g = Grid(); floor(g, w, d, 'cobblestone'); wall = r.choice(['white_terracotta', 'calcite', 'mushroom_stem', 'yellow_terracotta'])
-    log = r.choice(['dark_oak', 'spruce']); x0, x1, z0, z1, h = 1, w - 2, 2, d - 4, r.choice([6, 6, 9])
-    g.walls(x0, 1, z0, x1, 3, z1, 'cobblestone')
-    g.walls(x0, 4, z0, x1, h, z1, wall)
-    for y in range(4, h + 1, 3):
-        g.walls(x0, y, z0, x1, y, z1, f'stripped_{log}_log[axis=x]')
-        g.box(x0, y, z0 + 1, x0, y, z1 - 1, f'stripped_{log}_log[axis=z]'); g.box(x1, y, z0 + 1, x1, y, z1 - 1, f'stripped_{log}_log[axis=z]')
-        g.box(x0 + 1, y, z0 + 1, x1 - 1, y, z1 - 1, f'{log}_planks')
-        for x in range(x0 + 2, x1 - 1, 3):
-            g.put(x, y + 2, z0, 'glass_pane'); g.put(x, y + 2, z1, 'glass_pane')
-    for x in {x0, x1, w // 2 if h > 6 else x0}:
-        for z in (z0, z1):
-            g.box(x, 1, z, x, h, z, f'stripped_{log}_log[axis=y]')
-    top = g.gable(x0, h + 1, z0, x1, z1, r.choice(['dark_oak', 'spruce', 'mangrove']), wall, 1)
-    door(g, w // 2 + 1 if h > 6 else w // 2, z1, 'spruce'); g.put(x0 + 2, 1, z0 + 2, 'lantern[hanging=false]')
-    g.box(x1 - 1, 1, z0 + 1, x1 - 1, top, z0 + 1, 'bricks'); g.put(x1 - 1, top + 1, z0 + 1, 'campfire[lit=true]')
-    lamp(g, 0, d - 1, 'spruce_fence')
-    return g
-
-
-def church(w, d, r):
-    g = Grid(); floor(g, w, d, 'stone_bricks'); x0, x1 = 1, w - 2; h = 7
-    n = Grid(); n.walls(0, 1, 0, d - 5, h, x1 - x0, 'stone_bricks')
-    for x in range(2, d - 6, 3):
-        for z in (0, x1 - x0):
-            n.box(x, 3, z, x, 6, z, r.choice(['blue', 'red', 'yellow']) + '_stained_glass')
-    n.gable(0, h + 1, 0, d - 5, x1 - x0, 'dark_oak', 'stone_bricks'); g.stamp(n, x0, 0, d - 4, x1 - x0 + 1, 1)
-    c = w // 2
-    g.walls(c - 2, 1, d - 6, c + 2, 16, d - 2, 'stone_bricks'); g.box(c - 1, 13, d - 6, c + 1, 15, d - 2, None)
-    g.box(c - 2, 12, d - 6, c + 2, 12, d - 2, 'stone_bricks'); g.put(c, 13, d - 4, 'gold_block')
-    top = g.hip(c - 2, 17, d - 6, c + 2, d - 2, 'dark_oak'); g.box(c, 19, d - 4, c, 21, d - 4, 'cobblestone_wall')
-    door(g, c, d - 2, 'dark_oak'); g.box(c, 1, d - 6, c, 3, d - 6, None); g.put(c, 1, 3, 'gold_block'); g.put(c, 2, 3, 'lantern[hanging=false]')
-    return g
-
-
-def windmill(w, d, r):
-    g = Grid(); c, e = w // 2, d // 2 - 1
-    g.tube(c, 1, 5, e, 3, 'cobblestone'); g.tube(c, 6, 10, e, 3, 'white_terracotta')
-    for y, q in ((11, 3), (12, 2), (13, 1), (14, 0)):
-        g.disc(c, y, e, q, 'spruce_planks')
-    z = e + 4
-    g.put(c, 9, z, 'stripped_spruce_log[axis=z]')
-    for k in range(1, 6):
-        for s, t in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
-            if 0 <= c + s * k < w:
-                g.put(c + s * k, 9 + t * k, z, 'spruce_fence' if k % 2 else 'white_wool')
-    door(g, c, e + 3, 'spruce'); g.put(c, 1, e, 'lantern[hanging=false]')
-    return g
-
-
-def watchtower(w, d, r):
-    g = Grid(); c, e = w // 2, d // 2
-    floor(g, w, d, 'cobblestone'); g.walls(c - 3, 1, e - 3, c + 3, 13, e + 3, 'stone_bricks')
-    g.box(c - 4, 13, e - 4, c + 4, 13, e + 4, 'cobblestone')
-    for x in range(-4, 5):
-        for z in range(-4, 5):
-            if max(abs(x), abs(z)) == 4 and (x + z) % 2 == 0:
-                g.put(c + x, 14, e + z, 'cobblestone')
-    for k in (4, 8):
-        g.box(c, k, e + 3, c, k + 1, e + 3, 'iron_bars')
-    door(g, c, e + 3, 'spruce'); g.put(c, 14, e, 'campfire[lit=true]'); g.put(c, 1, e, 'lantern[hanging=false]')
-    return g
-
-
-# --- 5. Renaissance --------------------------------------------------------
-def townhouse(w, d, r):
-    g = Grid(); floor(g, w, d, 'polished_andesite'); wall = r.choice(['orange_terracotta', 'yellow_terracotta', 'white_terracotta', 'pink_terracotta', 'bricks'])
-    n = r.choice([2, 3, 3]); x0, x1, z0, z1 = 0, w - 1, 1, d - 3; h = n * 4 + 1
-    g.walls(x0, 1, z0, x1, h, z1, wall)
-    for y in [1] + list(range(5, h + 1, 4)):
-        g.walls(x0, y, z0, x1, y, z1, 'smooth_quartz')
-        if y > 1: g.box(x0 + 1, y, z0 + 1, x1 - 1, y, z1 - 1, 'oak_planks')
-    for x in (x0, x1):
-        for z in (z0, z1):
-            g.box(x, 1, z, x, h, z, 'quartz_bricks')
-    for k in range(n):
-        for x in range(x0 + 2, x1 - 1, 2):
-            for z in (z0, z1):
-                g.box(x, 3 + 4 * k, z, x, 4 + 4 * k, z, 'glass_pane' if (x // 2) % 2 or w < 10 else wall)
-        for z in range(z0 + 2, z1 - 1, 3):
-            for x in (x0, x1):
-                g.box(x, 3 + 4 * k, z, x, 4 + 4 * k, z, 'glass_pane')
-        g.put(3, 1 + 4 * k + (k > 0), z0 + 2, 'lantern[hanging=false]')
-    y = g.hip(x0, h + 1, z0, x1, z1, r.choice(['deepslate_tile', 'brick', 'deepslate_tile']), 3)
-    g.box(x1 - 2, h, z0 + 2, x1 - 2, y + 1, z0 + 2, 'bricks')
-    door(g, w // 2, z1, 'dark_oak'); lamp(g, 0, d - 1, 'stone_brick_wall')
-    return g
-
-
-def domed(w, d, r):
-    g = Grid(); floor(g, w, d, 'smooth_quartz'); c, e = w // 2, d // 2; q = min(w, d) // 2 - 1
-    g.walls(c - q, 1, e - q, c + q, 7, e + q, 'quartz_bricks'); g.box(c - q, 8, e - q, c + q, 8, e + q, 'smooth_quartz')
-    for k in range(-q + 1, q, 2):
-        for z in (e - q, e + q):
-            g.box(c + k, 3, z, c + k, 5, z, 'light_blue_stained_glass')
-    g.tube(c, 9, 11, e, q - 1, 'calcite'); g.dome(c, 12, e, q - 1, 'waxed_oxidized_copper')
-    g.box(c, 12 + q, e, c, 13 + q, e, 'gold_block'); g.put(c, 14 + q, e, 'lightning_rod[facing=up]')
-    g.box(c, 1, e + q, c, 3, e + q, None); g.put(c, 1, e, 'sea_lantern')
-    return g
-
-
-def garden(w, d, r):
-    g = Grid(); flowers(g, 0, 0, w - 1, d - 1, r, .3); c, e = w // 2, d // 2
-    for x in range(w):
-        g.put(x, 0, e, 'polished_andesite'); g.put(x, 1, e, None)
-    for z in range(d):
-        g.put(c, 0, z, 'polished_andesite'); g.put(c, 1, z, None)
-    g.disc(c, 0, e, 3, 'smooth_quartz')
-    for a in range(-3, 4):
-        for b in range(-3, 4): g.put(c + a, 1, e + b, None)
-    g.disc(c, 1, e, 2, 'smooth_quartz_slab[type=bottom]', 1); g.disc(c, 0, e, 1, 'water')
-    g.box(c, 0, e, c, 3, e, 'quartz_pillar[axis=y]'); g.put(c, 4, e, 'sea_lantern')
-    for x, z in ((1, 1), (w - 2, 1), (1, d - 2), (w - 2, d - 2)):
-        g.box(x, 1, z, x, 4, z, 'spruce_leaves[persistent=true]')
-    return g
-
-
-# --- 6. Industrie ----------------------------------------------------------
-def factory(w, d, r):
-    g = Grid(); floor(g, w, d, 'smooth_stone'); x1, z1, h = w - 1, d - 2, 7
-    m = r.choice(['bricks', 'bricks', 'granite'])
-    g.walls(0, 1, 0, x1, h, z1, m); g.box(0, h + 1, 0, x1, h + 1, z1, 'create:industrial_iron_block')
-    for z in range(0, z1 + 1, 4):
-        for x in (0, x1): g.box(x, 1, z, x, h, z, 'create:andesite_casing')
-    for x in range(2, w - 2, 3):
-        for z in (0, z1): g.box(x, 3, z, x + 1, 5, z, 'glass_pane')
-    for z in range(1, z1 - 2, 4):       # toit en dents de scie
-        for k in range(3):
-            g.box(0, h + 2 + k, z + k, x1, h + 2 + k, z + k, 'deepslate_tile_stairs[facing=south,half=bottom]')
-            for x in (0, x1): g.box(x, h + 2, z + k, x, h + 1 + k, z + k, m)
-        g.box(1, h + 2, z + 3, x1 - 1, h + 4, z + 3, 'glass'); g.box(0, h + 2, z + 3, 0, h + 4, z + 3, m); g.box(x1, h + 2, z + 3, x1, h + 4, z + 3, m)
-    cx = x1 - 2; H = r.randint(17, 23)
-    g.walls(cx - 1, 1, 1, cx + 1, H, 3, 'bricks'); g.walls(cx - 1, H - 1, 1, cx + 1, H - 1, 3, 'create:copper_casing')
-    g.put(cx, H - 1, 2, 'hay_block[axis=y]'); g.put(cx, H, 2, 'campfire[lit=true,signal_fire=true]')
-    g.box(w // 2 - 1, 1, z1, w // 2 + 1, 3, z1, None); g.put(2, 1, 2, 'redstone_lamp'); g.put(1, 1, 5, 'lantern[hanging=false]')
-    return g
-
-
-def tenement(w, d, r):
-    g = Grid(); floor(g, w, d, 'stone_bricks'); n = r.randint(3, 4); h = n * 4; z1 = d - 3
-    m, t = r.choice([('bricks', 'stone_bricks'), ('red_terracotta', 'andesite'), ('mud_bricks', 'cut_copper')])
-    g.walls(0, 1, 1, w - 1, h, z1, m)
-    for k in range(1, n + 1):
-        y = 4 * k
-        g.box(0, y, 1, w - 1, y, z1, t)
-        for x in range(1, w - 1, 2):
-            for z in (1, z1): g.box(x, y - 2, z, x, y - 1, z, 'glass_pane')
-        for z in range(3, z1 - 1, 2):
-            for x in (0, w - 1): g.box(x, y - 2, z, x, y - 1, z, 'glass_pane')
-        g.put(2, y - 3, 3, 'lantern[hanging=false]')
-        if k > 1: g.box(1, y - 4, z1 + 1, w - 2, y - 4, z1 + 1, 'iron_bars')
-    g.walls(0, h + 1, 1, w - 1, h + 1, z1, 'stone_brick_wall')
-    for x in (2, w - 3): g.box(x, h + 1, 3, x, h + 3, 3, 'bricks'); g.put(x, h + 4, 3, 'campfire[lit=true]')
-    door(g, w // 2 if (w // 2) % 2 == 0 else w // 2 + 1, z1, 'dark_oak'); lamp(g, 0, d - 1, 'iron_bars')
-    return g
-
-
-def gasometer(w, d, r):
-    g = Grid(); floor(g, w, d, 'gravel'); c, e = w // 2, d // 2; q = min(w, d) // 2
-    g.disc(c, 1, e, q - 1, 'create:industrial_iron_block'); g.tube(c, 2, 9, e, q - 1, 'create:industrial_iron_block')
-    g.dome(c, 10, e, q - 1, 'waxed_cut_copper', 2)
-    for k in range(8):
-        x, z = round(c + q * math.cos(k * math.pi / 4)), round(e + q * math.sin(k * math.pi / 4)); g.box(x, 1, z, x, 12, z, 'iron_bars')
-    for y in (6, 12): g.disc(c, y, e, q, 'create:brass_casing', q - 1)
-    return g
-
-
-# --- 7. Moderne ------------------------------------------------------------
-def tower(w, d, r, h=None):
-    g = Grid(); floor(g, w, d, 'smooth_stone'); h = h or r.randint(20, 36)
-    fr, gl = r.choice([('white_concrete', 'light_blue_stained_glass'), ('gray_concrete', 'blue_stained_glass'), ('light_gray_concrete', 'cyan_stained_glass'), ('black_concrete', 'gray_stained_glass')])
-    x0, x1, z0, z1 = 1, w - 2, 1, d - 2
-    g.walls(x0, 1, z0, x1, h, z1, gl)
-    for y in range(4, h + 1, 4):
-        g.walls(x0, y, z0, x1, y, z1, fr); g.box(x0 + 1, y, z0 + 1, x1 - 1, y, z1 - 1, 'smooth_stone')
-        g.put(w // 2, y, d // 2, 'sea_lantern')
-    for x in range(x0, x1 + 1, max(2, (x1 - x0) // 3)):
-        for z in (z0, z1): g.box(x, 1, z, x, h, z, fr)
-    for z in range(z0, z1 + 1, max(2, (z1 - z0) // 3)):
-        for x in (x0, x1): g.box(x, 1, z, x, h, z, fr)
-    g.box(x0, h + 1, z0, x1, h + 1, z1, fr); g.walls(x0, h + 2, z0, x1, h + 2, z1, fr)
-    g.box(x0 + 2, h + 2, z0 + 2, x0 + 4, h + 3, z0 + 4, 'light_gray_concrete')
-    if r.random() < .5: g.box(x1 - 2, h + 2, z1 - 2, x1 - 2, h + 8, z1 - 2, 'iron_bars'); g.put(x1 - 2, h + 9, z1 - 2, 'redstone_block')
-    g.box(w // 2 - 1, 1, z1, w // 2 + 1, 3, z1, None); g.box(w // 2 - 2, 4, z1 + 1, w // 2 + 2, 4, z1 + 1, fr)
-    return g
-
-
-def flats(w, d, r):
-    g = Grid(); floor(g, w, d, 'smooth_stone'); n = r.randint(4, 6); z1 = d - 4; c = r.choice(['orange', 'lime', 'light_blue', 'red', 'yellow'])
-    for k in range(n):
-        y = 1 + 4 * k
-        g.walls(0, y, 1, w - 1, y + 2, z1, 'white_concrete'); g.box(0, y + 3, 1, w - 1, y + 3, z1 + 1, 'light_gray_concrete')
-        for x in range(1, w - 1):
-            if x % 4: g.box(x, y + (0 if k else 1), z1, x, y + 1, z1, 'glass_pane'); g.put(x, y + 1, 1, 'glass_pane')
-        g.box(0, y, z1 - 2, 0, y + 2, z1 - 2, f'{c}_concrete'); g.box(w - 1, y, z1 - 2, w - 1, y + 2, z1 - 2, f'{c}_concrete')
-        if k: g.box(0, y, z1 + 1, w - 1, y, z1 + 1, 'iron_bars')
-        g.put(2, y, 3, 'sea_lantern')
-    y = 4 * n + 1
-    g.walls(0, y, 1, w - 1, y, z1, f'{c}_concrete')
-    for x in range(2, w - 2): g.box(x, y, 3, x, y, 5, 'daylight_detector')
-    g.box(w // 2, 1, z1, w // 2, 2, z1, None)
-    return g
-
-
-def park(w, d, r):
-    g = Grid(); flowers(g, 0, 0, w - 1, d - 1, r, .1); g.box(0, 0, d // 2, w - 1, 0, d // 2, 'smooth_stone')
-    for x in range(w): g.put(x, 1, d // 2, None)
-    for x, z in ((2, 2), (w - 3, 3), (3, d - 3), (w - 3, d - 3)): tree(g, x, z, r, 'birch' if x < 4 else 'oak')
-    lamp(g, w // 2, d // 2 + 1, 'iron_bars', 'sea_lantern'); return g
-
-
-def stadium(w, d, r):
-    g = Grid(); g.box(0, 0, 0, w - 1, 0, d - 1, 'lime_concrete')
-    for k in range(3):
-        g.walls(k, 1, k, w - 1 - k, 4 - k, d - 1 - k, ['white_concrete', 'blue_concrete', 'red_concrete'][k])
-    g.box(w // 2 - 1, 1, d - 3, w // 2 + 1, 4, d - 1, None); g.box(w // 2, 0, 3, w // 2, 0, d - 4, 'white_concrete')
-    for x in (0, w - 1):
-        for z in (0, d - 1): g.box(x, 5, z, x, 10, z, 'iron_bars'); g.put(x, 11, z, 'sea_lantern')
-    return g
-
-
-# --- 8. Futur --------------------------------------------------------------
-NEON = ['cyan', 'magenta', 'light_blue', 'purple', 'lime']
-
-
-def spire(w, d, r, h=None):
-    g = Grid(); floor(g, w, d, 'white_concrete'); c, e = w // 2, d // 2; q0 = min(w, d) / 2 - 1; h = h or r.randint(34, 50); n = r.choice(NEON)
-    tw = r.choice([0, .12, .18]); prev = None
-    for y in range(1, h + 1):
-        t = y / h; q = q0 * (1 - .75 * t ** 1.6)
-        for x in range(w):
-            for z in range(d):
-                a, b = x - c, z - e; dd = math.hypot(a, b)
-                if q - 1 < dd <= q + .3:
-                    k = (math.atan2(b, a) + tw * y) / (math.pi / 2) % 1
-                    g.put(x, y, z, 'smooth_quartz' if k < .3 else (f'{n}_stained_glass' if y % 5 else 'white_concrete'))
-        if y % 5 == 0:
-            g.disc(c, y, e, q - 1, 'white_concrete'); g.put(c, y, e, 'sea_lantern')
-        if y % 10 == 0 and y < h * .8:
-            g.disc(c, y, e, q + 1, 'sea_lantern', q)
-    g.box(c, h + 1, e, c, h + 5, e, 'end_rod[facing=up]')
-    g.box(c, 1, 0, c, 3, d - 1, None); return g
-
-
-def biodome(w, d, r):
-    g = Grid(); c, e = w // 2, d // 2; q = min(w, d) // 2; floor(g, w, d, 'white_concrete'); g.disc(c, 0, e, q - 1, 'grass_block')
-    tree(g, c, e, r, 'cherry', 4)
-    for x, z in ((c - 2, e + 1), (c + 2, e - 2), (c + 1, e + 2)): g.put(x, 1, z, 'cornflower')
-    g.dome(c, 1, e, q, 'light_blue_stained_glass', q + 1); g.disc(c, 1, e, q, 'smooth_quartz', q - 1)
-    g.box(c, 1, e + q - 1, c, 2, e + q, None); g.disc(c, 2 + q, e, 0, 'sea_lantern'); return g
-
-
-def pods(w, d, r):
-    g = Grid(); floor(g, w, d, 'white_concrete'); c, e = w // 2, d // 2; n = r.choice(NEON); k = r.randint(4, 6)
-    g.box(c - 1, 1, e - 1, c + 1, 6 * k + 2, e + 1, 'light_gray_concrete')
-    for i in range(k):
-        y = 3 + 6 * i; ox = [2, -2, 0, 0][i % 4] * (w > 10); oz = [0, 0, 2, -2][i % 4]; q = 4 if w > 10 else 3
-        for dy, rr in ((0, q - 1), (1, q), (2, q), (3, q - 1)):
-            g.disc(c + ox, y + dy, e + oz, rr, 'smooth_quartz' if dy in (0, 3) else f'{n}_stained_glass', None if dy in (0, 3) else rr - 1)
-        g.put(c + ox, y + 1, e + oz, 'sea_lantern')
-    g.box(c, 6 * k + 3, e, c, 6 * k + 6, e, 'end_rod[facing=up]'); return g
-
-
-def hoverpad(w, d, r):
-    g = Grid(); floor(g, w, d, 'white_concrete'); c, e = w // 2, d // 2; n = r.choice(NEON); q = min(w, d) // 2
-    g.box(c, 1, e, c, 13, e, 'sea_lantern'); y = 14
-    g.disc(c, y, e, q, 'smooth_quartz'); g.disc(c, y, e, q - 1, f'{n}_concrete', q - 2); g.disc(c, y - 1, e, q - 2, 'gray_concrete')
-    # navette stationnée
-    g.box(c - 1, y + 2, e - 3, c + 1, y + 2, e + 3, 'white_concrete'); g.box(c, y + 3, e - 1, c, y + 3, e + 2, f'{n}_stained_glass')
-    g.box(c - 2, y + 2, e - 3, c + 2, y + 2, e - 2, 'smooth_quartz'); g.put(c - 1, y + 2, e - 4, 'shroomlight'); g.put(c + 1, y + 2, e - 4, 'shroomlight')
-    g.put(c - 1, y + 1, e, 'end_rod[facing=up]'); g.put(c + 1, y + 1, e, 'end_rod[facing=up]')
-    return g
-
-
-# (grands terrains 13×13, petits terrains 9×13) par âge
-STYLES = [
-    ([hut, tipi, hut, bones, grove()], [tipi, hut, grove(), hut]),
-    ([mudhouse, mudhouse, farm, granary, mudhouse], [mudhouse, farm, market(['orange', 'red']), mudhouse]),
-    ([villa, temple, villa, baths, villa], [villa, villa, market(['red', 'purple'], 'birch_fence', 'smooth_sandstone'), grove('birch')]),
-    ([timber, church, timber, windmill, timber, watchtower], [timber, timber, market(['red', 'blue', 'green'], 'spruce_fence', 'cobblestone'), timber]),
-    ([townhouse, domed, townhouse, garden, townhouse], [townhouse, townhouse, garden, townhouse]),
-    ([factory, tenement, gasometer, factory, tenement], [tenement, tenement, factory, tenement]),
-    ([tower, flats, tower, park, tower, stadium], [flats, tower, park, flats]),
-    ([spire, biodome, pods, spire, hoverpad], [pods, spire, biodome, pods]),
-]
 ROADS = [('coarse_dirt', 'dirt_path', None), ('packed_mud', 'gravel', None), ('smooth_sandstone', 'sandstone', None),
          ('cobblestone', 'mossy_cobblestone', None), ('polished_andesite', 'stone_bricks', None), ('stone_bricks', 'smooth_stone', None),
          ('gray_concrete', 'black_concrete', 'white_concrete'), ('white_concrete', 'light_gray_concrete', 'sea_lantern')]
 LAMPS = [None, ('mud_brick_wall', 'campfire[lit=true]'), ('sandstone_wall', 'lantern[hanging=false]'), ('spruce_fence', 'lantern[hanging=false]'),
-         ('stone_brick_wall', 'lantern[hanging=false]'), ('create:brass_casing', 'lantern[hanging=false]'), ('iron_bars', 'sea_lantern'), ('end_rod[facing=up]', 'sea_lantern')]
+         ('stone_brick_wall', 'lantern[hanging=false]'), ('polished_blackstone_wall', 'lantern[hanging=false]'), ('iron_bars', 'sea_lantern'), ('end_rod[facing=up]', 'sea_lantern')]
+
+
+def street_lamp(g, a, x, y, z):
+    """Réverbère de l'époque : socle, fût, bras et lanterne suspendue."""
+    post, head = LAMPS[a]
+    if a in (3, 4, 5):
+        base = {3: 'cobblestone_wall', 4: 'chiseled_stone_bricks', 5: 'polished_blackstone_bricks'}[a]; g.put(x, y, z, base); g.box(x, y + 1, z, x, y + 3, z, post); g.put(x + 1, y + 3, z, post); g.put(x + 1, y + 2, z, 'lantern[hanging=true]')
+        if a > 3: g.put(x - 1, y + 3, z, post); g.put(x - 1, y + 2, z, 'lantern[hanging=true]'); g.put(x, y + 4, z, 'lightning_rod[facing=up]')
+    elif a == 6: g.put(x, y, z, 'polished_deepslate'); g.box(x, y + 1, z, x, y + 4, z, post); g.put(x, y + 5, z, 'smooth_quartz_slab[type=bottom]'); g.put(x + 1, y + 5, z, 'smooth_quartz_slab[type=top]'); g.put(x + 1, y + 4, z, 'sea_lantern')
+    elif a == 7: g.put(x, y, z, 'smooth_quartz'); g.box(x, y + 1, z, x, y + 3, z, post); g.put(x, y + 4, z, 'pearlescent_froglight[axis=y]'); g.put(x, y + 5, z, 'smooth_quartz_slab[type=bottom]')
+    else: lamp(g, x, z, post, head, 2, y)
 
 
 # --- monuments (25×25, centre 12,12) --------------------------------------
@@ -494,12 +56,16 @@ def monument(a, r):
         for k in range(5):
             g.box(2 + 2 * k, 1 + 3 * k, 2 + 2 * k, 22 - 2 * k, 3 + 3 * k, 22 - 2 * k, 'mud_bricks' if k % 2 == 0 else 'packed_mud')
             g.walls(2 + 2 * k, 3 + 3 * k, 2 + 2 * k, 22 - 2 * k, 3 + 3 * k, 22 - 2 * k, 'orange_terracotta')
+            for f in F.faces(g, 2 + 2 * k, 2 + 2 * k, 22 - 2 * k, 22 - 2 * k):
+                for u in range(0, f.n, 3): f.box(u, 1 + 3 * k, 1, u, 2 + 3 * k, 1, 'mud_brick_wall'); f.put(u, 3 + 3 * k, 1, 'mud_brick_stairs[facing=<i>,half=top]')
+                for u in range(1, f.n - 1):
+                    if k and r.random() < .4: f.put(u, 1 + 3 * k, 1, r.choice(['azalea', 'flowering_azalea', 'oak_leaves[persistent=true]']))
         for y in range(1, 16):
             z = 23 - round((y - 1) * 10 / 15); g.box(11, 1, z, 13, y, z, 'mud_bricks'); g.box(11, y, z, 13, y, z, 'mud_brick_stairs[facing=north,half=bottom]')
         g.walls(10, 16, 10, 14, 18, 14, 'cut_copper'); g.box(10, 19, 10, 14, 19, 14, 'gold_block'); g.box(12, 16, 14, 12, 17, 14, None); g.put(12, 20, 12, 'campfire[lit=true]')
     elif a == 2:
         for k in range(3): g.box(1 + k, 1 + k, 1 + k, 23 - k, 1 + k, 23 - k, 'smooth_quartz')
-        t = temple(19, 19, r)
+        t = F.temple(19, 19, r)
         for (x, y, z), b in t.items(): g.put(x + 3, y + 3, z + 3, b)
         for x in range(10, 15): g.put(x, 1, 23, 'quartz_stairs[facing=north,half=bottom]'); g.put(x, 2, 22, 'quartz_stairs[facing=north,half=bottom]'); g.put(x, 3, 21, 'quartz_stairs[facing=north,half=bottom]')
     elif a == 3:
@@ -519,6 +85,11 @@ def monument(a, r):
         for y in (6, 11, 15):
             for x in (9, 12, 15): g.box(x, y, 16, x, y + 1, 16, 'yellow_stained_glass')
         for p in ((8, 1, 8), (12, 1, 12), (5, 1, 18), (19, 1, 18)): g.put(*p, 'lantern[hanging=false]')
+        for x0, z0, x1, z1, h in ((7, 6, 17, 16, 19), (1, 1, 5, 5, 13), (19, 1, 23, 5, 13), (1, 19, 5, 23, 13), (19, 19, 23, 23, 13)):
+            F.cornice(g, x0, h, z0, x1, z1, 'stone_brick')
+            for f in F.faces(g, x0, z0, x1, z1):
+                for u in (0, f.n - 1): f.box(u, 1, 1, u, 3, 1, 'cobblestone'); f.put(u, 4, 1, F.st('cobblestone'))
+                f.put(f.n // 2, h - 3, 1, 'red_wall_banner[facing=<o>]')
     elif a == 4:
         q = 'quartz_bricks'
         g.walls(2, 1, 6, 22, 9, 18, q); g.walls(6, 1, 2, 18, 9, 22, q); g.box(7, 1, 7, 17, 9, 17, None)
@@ -532,6 +103,11 @@ def monument(a, r):
                 rr = 7 * max(0, 1 - (dy / 9.4) ** 2) ** .5; g.put(round(c + rr * math.cos(k * math.pi / 4)), 16 + dy, round(c + rr * math.sin(k * math.pi / 4)), 'smooth_quartz')
         g.tube(c, 25, 28, c, 2, 'quartz_pillar[axis=y]'); g.dome(c, 29, c, 2, 'waxed_oxidized_copper'); g.put(c, 32, c, 'gold_block'); g.put(c, 33, c, 'lightning_rod[facing=up]')
         g.box(11, 1, 22, 13, 4, 22, None); g.put(c, 1, c, 'sea_lantern')
+        for x0, z0, x1, z1 in ((2, 6, 22, 18), (6, 2, 18, 22)):
+            F.cornice(g, x0, 10, z0, x1, z1, 'smooth_quartz')
+            for f in F.faces(g, x0, z0, x1, z1):
+                for u in range(0, f.n, 4): f.box(u, 1, 1, u, 9, 1, 'quartz_pillar[axis=y]'); f.put(u, 11, 0, 'chiseled_quartz_block')
+        for k in range(16): g.put(round(c + 8.4 * math.cos(k * math.pi / 8)), 17, round(c + 8.4 * math.sin(k * math.pi / 8)), 'diorite_wall')
         for x in (3, 21): g.walls(x - 1, 1, 21, x + 1, 17, 23, 'calcite'); g.hip(x - 1, 18, 21, x + 1, 23, 'waxed_oxidized_cut_copper')
     elif a == 5:       # tour de fer + horloge
         m = 'create:industrial_iron_block'
@@ -540,7 +116,7 @@ def monument(a, r):
             for sx in (-1, 1):
                 for sz in (-1, 1):
                     for i in range(th):
-                        for j in range(th): g.put(c + sx * (q - i), y, c + sz * (q - j), m if (y + i + j) % 3 else 'iron_block')
+                        for j in range(th): g.put(c + sx * (q - i), y, c + sz * (q - j), 'deepslate_tiles' if y < 12 else 'polished_deepslate' if y < 26 else m)
             if y % 3 == 0 and y > 12:
                 for k in range(-q, q + 1):
                     for p in ((c + k, y, c - q), (c + k, y, c + q), (c - q, y, c + k), (c + q, y, c + k)): g.setdefault(p, 'iron_bars')
@@ -553,12 +129,9 @@ def monument(a, r):
         g.box(c, 47, c, c, 51, c, 'lightning_rod[facing=up]'); g.disc(c, 46, c, 1, 'create:brass_casing')
         for x in (6, 18): lamp(g, x, 12, 'iron_bars'); 
     elif a == 6:
-        t = tower(17, 17, R(5), 40)
-        for (x, y, z), b in t.items(): g.put(x + 4, y, z + 4, b)
-        t = tower(11, 11, R(5), 14)
-        for (x, y, z), b in t.items():
-            if y > 0: g.put(x + 7, y + 41, z + 7, b)
-        g.box(12, 58, 12, 12, 68, 12, 'iron_bars'); g.put(12, 69, 12, 'redstone_block')
+        for f, q, h, y0 in ((F.scar, 19, 26, 0), (F.neon, 13, 44, 0)):
+            for (x, y, z), b in f(q, q, R(5), h).items():
+                if y > 0 or q == 19: g.put(x + (25 - q) // 2 - (0 if q == 19 else 1), y, z + (25 - q) // 2 - (0 if q == 19 else 2), b)
         for x, z in ((1, 1), (23, 1), (1, 23), (23, 23)): tree(g, x, z, r, 'oak', 4)
     else:
         for y in range(1, 71):
@@ -576,7 +149,7 @@ def monument(a, r):
                 for t in range(3, q): g.put(round(c + t * math.cos(k * math.pi / 2 + y)), y, round(c + t * math.sin(k * math.pi / 2 + y)), 'white_concrete')
         g.box(c, 71, c, c, 76, c, 'end_rod[facing=up]'); g.box(c, 1, c + 5, c, 3, c + 9, None)
         g.disc(c, 0, c, 11, 'sea_lantern', 10)
-    return g
+    return F.tidy(F.degrade(g, R(a + 77)))
 
 
 # --- terrain & assemblage --------------------------------------------------
@@ -684,7 +257,7 @@ class View(Grid):
 DOCKS = [('oak_planks', 'oak_fence'), ('packed_mud', 'mud_brick_wall'), ('smooth_sandstone', 'sandstone_wall'), ('cobblestone', 'cobblestone_wall'),
          ('polished_andesite', 'stone_brick_wall'), ('stone_bricks', 'create:brass_casing'), ('gray_concrete', 'iron_bars'), ('smooth_quartz', 'quartz_pillar[axis=y]')]
 TREES = ['oak', 'oak', 'birch', 'oak', 'birch', 'oak', 'oak', 'cherry']
-WILD = [.35, .25, .16, .08, .05, .03, .03, .03]       # part de parcelles laissées à la nature
+WILD = [.1, .2, .16, .08, .05, .03, .03, .03]       # part de parcelles laissées à la nature
 
 
 def dock(g, m, age):
@@ -712,7 +285,7 @@ def plant(g, m, a, cells, r, density, kind):
     r.shuffle(ok); put = []
     for x, z in ok:
         if len(put) >= len(cells) * density: break
-        if all(abs(x - u) + abs(z - v) > 5 for u, v in put): put.append((x, z)); tree(g, x, z, r, kind, y=m.at(m.h, x, z) + 1)
+        if all(abs(x - u) + abs(z - v) > 5 for u, v in put): put.append((x, z)); F.big_tree(g, x, z, r, kind, y=m.at(m.h, x, z) + 1, q=r.choice([2, 2, 3]))
     for x, z in ok:
         h = m.at(m.h, x, z)
         if r.random() < .05 and (x, h + 1, z) not in g and g.get((x, h, z)) == 'grass_block': g[x, h + 1, z] = r.choice(['poppy', 'dandelion', 'cornflower', 'short_grass', 'short_grass'])
@@ -722,8 +295,14 @@ def place(age, i, r):
     """Place secondaire 19×19 : un grand bâtiment de l'époque au milieu des pavés."""
     g = Grid(); main, alt, _ = ROADS[age]
     g.disc(9, 0, 9, 11, main); g.disc(9, 0, 9, 8.6, alt, 7.6)
-    stars = [[bones, hut], [granary, mudhouse], [temple, baths], [church, watchtower, windmill], [domed, garden], [factory, gasometer], [tower, stadium], [spire, hoverpad, biodome]][age]
-    f = stars[i % len(stars)]; g.stamp(f(13, 13, r), 3, 3, 13, 13, i % 4); return g
+    stars = [[F.bones, F.hut], [F.granary, F.mudhouse], [F.temple, F.baths], [F.church, F.watchtower, F.windmill], [F.domed, F.jardin, F.palazzo], [F.halle, F.gasometer, F.factory], [F.twins, F.scar, F.modules], [F.corolle, F.hoverpad, F.biodome, F.neon]][age]
+    f = stars[i % len(stars)]; g.stamp(F.build(f, 13, 13, r), 3, 3, 13, 13, i % 4); return g
+
+
+def is_built(m, a, i, r):
+    """Vrai si la parcelle porte un bâtiment à l'âge a (sinon elle reste à la nature)."""
+    x, z, w, d, _, kind = m.lots[i]
+    return m.D[a][x + N:x + w + N, z + N:z + d + N].min() >= 3.5 and (kind in ('monument', 'place') or r.random() >= WILD[a])
 
 
 def develop(g, m, a, i):
@@ -731,7 +310,7 @@ def develop(g, m, a, i):
     x, z, w, d, rot, kind = m.lots[i]; r = R(a * 4001 + i); D = m.D[a]; main, alt, line = ROADS[a]
     cells = [c for c in m.cells[i] if m.at(D, *c) >= 0]
     if not cells: return
-    built = D[x + N:x + w + N, z + N:z + d + N].min() >= 3.5 and (kind in ('monument', 'place') or r.random() >= WILD[a])
+    built = is_built(m, a, i, r)
     surface(g, m, a, cells)
     lamps = []
     for c in cells:
@@ -741,18 +320,22 @@ def develop(g, m, a, i):
         g[c[0], h, c[1]] = (line if line and abs(off) < .55 and arc % 4 < 2 else alt if abs(off) > 2.3 else main) if bo else (alt if (c[0] * 7 + c[1] * 13) % 5 == 0 and a < 6 else main)
         if LAMPS[a] and (c[0] + 2 * c[1]) % 5 == 0 and (abs(off) > 2.3 if bo else m.at(m.gap, *c) >= 2) and all(abs(c[0] - u) + abs(c[1] - v) > 10 for u, v in lamps): lamps.append(c)
     if built:
-        big, small = STYLES[a]; f = None; lw, ld = (w, d) if rot % 2 == 0 else (d, w); h = m.at(m.h, x + w // 2, z + d // 2)
+        big, small = F.STYLES[a]; f = None; lw, ld = (w, d) if rot % 2 == 0 else (d, w); h = m.at(m.h, x + w // 2, z + d // 2)
         if kind == 'monument': b = monument(a, R(a + 900))
         elif kind == 'place': b = place(a, i, r)
         else:
             f = r.choice(big if kind == 'grand' else small); near = min(math.hypot(x - u, z - v) for u, v, *_, k in m.lots[:14])
-            b = f(lw, ld, r, h=int((44 if f is spire else 34) - min(near, 60) * .4 + r.randint(-4, 8))) if f in (tower, spire) else f(lw, ld, r)
-        b = Grid({(p[0], p[1] + h, p[2]): v for p, v in b.items() if (kind == 'place' or 0 <= p[0] < lw and 0 <= p[2] < ld) and p[1] >= 0})
+            top = {F.spire: 48, F.neon: 44}.get(f, 34); b = F.build(f, lw, ld, r, int(top - min(near, 60) * .4 + r.randint(-4, 8)) if f in F.TALL else None)
+        # les toits et balcons peuvent déborder d'un bloc sur la rue, au-dessus des passants
+        b = Grid({(p[0], p[1] + h, p[2]): v for p, v in b.items() if (kind == 'place' or 0 <= p[0] < lw and 0 <= p[2] < ld or p[1] >= 3 and -1 <= p[0] <= lw and -1 <= p[2] <= ld) and 0 <= p[1] and (v or p[1])})
         g.stamp(b, x, z, lw, ld, rot)
     outside = [c for c in cells if not (x - 3 <= c[0] < x + w + 3 and z - 3 <= c[1] < z + d + 3)] if built else cells
+    if not built:                                        # rocher et buissons : une parcelle sauvage se remarque aussi
+        ok = [c for c in cells if m.at(D, *c) >= 5 and not m.at(m.boul, *c) and not m.at(m.street, *c)]
+        for u, v in r.sample(ok, min(2, len(ok))): F.boulder(g, u, v, r, m.at(m.h, u, v) + 1)
     plant(g, m, a, outside, r, .006 if built else .025, TREES[a])
     if built:
-        for u, v in lamps: lamp(g, u, v, *LAMPS[a], y=m.at(m.h, u, v) + 1)
+        for u, v in lamps: street_lamp(g, a, u, m.at(m.h, u, v) + 1, v)
 
 
 def steps():
@@ -765,16 +348,21 @@ def steps():
         jobs = []; todo = [1, -1] if a else []
         for i in order:
             c = m.cells[i]
-            if not any(m.at(m.D[a], *p) >= 0 for p in c): continue
+            if sum(m.at(m.D[a], *p) >= 4 for p in c) < 12: continue             # quelques grains de sable : rien à voir
             if todo and any(m.at(m.D[a - 1], *p) < 0 <= m.at(m.D[a], *p) for p in c): jobs += [(6, 'land', sg) for sg in todo]; todo = []
-            jobs.append((3 if m.lots[i][5] == 'place' else 1, 'lot', i))
+            jobs.append((3 if m.lots[i][5] == 'place' else 1 if is_built(m, a, i, R(a * 4001 + i)) else .1, 'lot', i))
         jobs += [(6, 'land', sg) for sg in todo]
-        total = sum(j[0] for j in jobs) + .001; groups = [[] for _ in range(STEPS)]; acc = 0
+        # une parcelle laissée à la nature accompagne le chantier voisin plutôt que d'occuper une étape à elle seule
+        packs = []
+        for j in jobs:
+            if packs and j[0] < 1 and len(jobs) - sum(map(len, packs)) > STEPS - len(packs): packs[-1].append(j)
+            else: packs.append([j])
+        jobs = packs; total = sum(j[0] for k in jobs for j in k) + .001; groups = [[] for _ in range(STEPS)]; acc = 0
         n = 0
         for k in range(STEPS):                           # parts égales, jamais d'étape vide
             while n < len(jobs) and (not groups[k] or acc < total * (k + 1) / STEPS and len(jobs) - n > STEPS - k - 1):
-                groups[k].append(jobs[n]); acc += jobs[n][0]; n += 1
-        groups[-1] += jobs[n:]
+                groups[k] += jobs[n]; acc += sum(j[0] for j in jobs[n]); n += 1
+        groups[-1] += [j for k in jobs[n:] for j in k]
         groups[-1].append((0, 'lot', 0))
         for grp in groups:
             fills, at = [], (110, 0, 0)

@@ -1,46 +1,23 @@
 """Rendu isométrique (vu depuis l'île du joueur) pour contrôler la ville."""
-import re
+import json, pathlib, re
 from PIL import Image, ImageDraw
 from .voxel import parse
 
-C = dict(grass_block='6fa046', dirt='866043', coarse_dirt='775539', dirt_path='947a41', sand='dbcfa3', water='3f76c4',
- stone='7d7d7d', cobblestone='7a7a7a', mossy_cobblestone='6b7a58', stone_bricks='7a7a79', gravel='837f7e', andesite='888889',
- polished_andesite='848786', smooth_stone='9e9e9e', packed_mud='8e6b50', mud_bricks='89684f', bone_block='e5e2cf', hay_block='a68b0c',
- oak='a2834f', spruce='725430', dark_oak='432b14', birch='c0af79', acacia='a85a32', mangrove='753630', cherry='e2b2ac', jungle='a07350',
- leaves='4f7f2c', cherry_leaves='e5add0', short_grass='6fa046', wheat='b9a339', farmland='51331a', quartz='ebe5de', calcite='dfe0dc', sandstone='d8cb9b',
- terracotta='985e43', bricks='966153', brick='966153', copper='c06b4f', oxidized='52a284', iron_block='dcdcdc', iron_bars='888a88',
- deepslate='505052', blackstone='2a2329', glass='b5d9e6', sea_lantern='c4e0d6', glowstone='d6a95c', lantern='f0b050', campfire='e8842c',
- torch='ffd84a', prismarine='63a99b', dark_prismarine='335b4b', gold_block='f6d03d', purpur='a97da9', end_rod='f5efe0', amethyst_block='8561bf',
- beacon='76ddd8', diorite='bcbcbc', granite='956755', tuff='6c6d66', brass_casing='c9a04e', copper_casing='b8704f', andesite_casing='9a937c',
- railway_casing='3f4148', industrial_iron_block='5a5f63', framed_glass='a9d3dc', weathered='6c987e', chain='3a3f4b', barrel='866439',
- redstone_lamp='e0a860', bookshelf='8a6b3f', lily_pad='3a7a2a', poppy='d03020', dandelion='f0d030', cornflower='4668d0', mushroom='b02020',
- bedrock='333333', clay='a1a6b3', sugar_cane='90c060', shroomlight='f09a48', mushroom_stem='cbc4b9', decorated_pot='8f4a35', lightning_rod='c06b4f', daylight_detector='30405c', redstone_block='b01808')
-DYE = dict(white='d8dde0', light_gray='8a8a84', gray='404448', black='15161b', brown='6b4327', red='9a2622', orange='e06400', yellow='f0b017',
- lime='63ab1a', green='4a5b25', cyan='167a8a', light_blue='2b8dc9', blue='2e3090', purple='68219e', magenta='ab30a0', pink='d8688f')
+# couleur moyenne des vraies textures du jeu
+C = json.loads((pathlib.Path(__file__).parent / 'couleurs.json').read_text())
 _c = {}
 
 
 def color(b):
     if b in _c:
         return _c[b]
-    n = parse(b)[0].split(':')[1]
-    col = None
-    m = re.match('(' + '|'.join(sorted(DYE, key=len, reverse=True)) + ')_(wool|concrete|terracotta|stained_glass|carpet|stained_glass_pane|banner)', n)
-    if m:
-        col = DYE[m[1]]
-        if m[2] == 'terracotta':
-            t = C['terracotta']; f = {'white': 'd1b1a1', 'orange': 'a15325', 'yellow': 'ba8523', 'brown': '4d3323', 'red': '8f3d2e'}
-            col = f.get(m[1], t)
-    elif 'leaves' in n:
-        col = C['cherry_leaves'] if 'cherry' in n else C['leaves']
-    elif n in C:
-        col = C[n]
-    else:
-        for k in sorted(C, key=len, reverse=True):
-            if k in n:
-                col = C[k]; break
+    ns, n = parse(b)[0].split(':'); ns = 'create:' if ns == 'create' else ''; n = n.removeprefix('waxed_')
+    base = re.sub('_(stairs|slab|wall|fence|pane|trapdoor|door|carpet|wood|banner|button)$', '', n).replace('smooth_quartz', 'quartz_block').replace('_wall', '')
+    alt = {'water': 'water_still', 'grass_block': 'grass_block_top', 'snow_block': 'snow', 'glass': 'glass'}
+    col = next((C[ns + k] for k in (alt.get(n, n), base, base + '_planks', base + '_log', base + 's', base + '_top', n + '_top', n + '_side', base + '_side', base + '_block', base + '_block_side', base + '_concrete', base + '_wool', base.removeprefix('smooth_') + '_top',
+                n + '_stage7', n + '_moist', n + '_front', n + '_log', base.replace('stripped_', '') + '_log', n + '0', n + '_bottom') if ns + k in C), {'water': '3f76c4', 'campfire': 'e8842c', 'wall_torch': 'ffd84a'}.get(n))
     if col is None:
-        print('couleur inconnue', n); col = 'ff00ff'
+        print('couleur inconnue', n); col = '9a9a9a'
     c = tuple(int(col[i:i + 2], 16) for i in (0, 2, 4))
     _c[b] = (c, tuple(int(v * .62) for v in c), tuple(int(v * .82) for v in c))
     return _c[b]
