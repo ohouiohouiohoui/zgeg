@@ -386,7 +386,7 @@ def engine(p):
     for t, _, _, it in quests:
         for n, ids, _ in it:
             for i in ids: assert i in K.PRICES, i
-    p.fn('load', ['scoreboard objectives add arc dummy', 'scoreboard objectives add arc.hud dummy "Archipel"', 'scoreboard objectives add ile trigger', 'scoreboard objectives add livre trigger',
+    p.fn('load', ['gamerule doInsomnia false', 'kill @e[type=phantom]', 'scoreboard objectives add arc dummy', 'scoreboard objectives add arc.hud dummy "Archipel"', 'scoreboard objectives add ile trigger', 'scoreboard objectives add livre trigger',
         'scoreboard objectives setdisplay sidebar arc.hud', *[f'scoreboard players set #{n} arc {n}' for n in (2, 3, 4, 5, 8, 10, 20, 25, 50, 60, 100, 150, 1000, 100000, 1000000, 100000000, 1000000000)],
         'data modify storage archipel:db prices set value {' + ','.join(f'"{k}":{v}' for k, v in K.PRICES.items()) + '}',
         'data modify storage archipel:db seuils set value {' + ','.join(f'"{k}":{v}' for k, v in K.livre().items()) + '}', 'data modify storage archipel:db livre set value {' + ','.join(f'"{k}":{n}' for n, k in enumerate(K.livre())) + '}',
@@ -424,7 +424,7 @@ def engine(p):
     p.fn('joueur/retour', ['scoreboard players set @s ile 0', 'scoreboard players enable @s ile', f'execute in minecraft:overworld run tp @s 0.5 {G+1} 0.5 -90 0'])
     # boucle seconde
     barrel = lambda q, n: f"execute unless block {q[0]} {q[1]} {q[2]} barrel run setblock {q[0]} {q[1]} {q[2]} barrel[facing=up]{{CustomName:'{J(n)}'}}"
-    p.fn('seconde', ['scoreboard players set #t arc 0', barrel(QUAY, 'Quai de livraison'), *[barrel(q, 'Quai de la ville (+50 %)') for q in RELAY], barrel(MINE, 'Mine automatique'),
+    p.fn('seconde', ['scoreboard players set #t arc 0', 'execute as @e[type=phantom] run tp @s ~ -300 ~', barrel(QUAY, 'Quai de livraison'), *[barrel(q, 'Quai de la ville (+50 %)') for q in RELAY], barrel(MINE, 'Mine automatique'),
         f'function archipel:quai/scan {{x:{QUAY[0]},y:{QUAY[1]},z:{QUAY[2]},bonus:100}}', *[f'function archipel:quai/scan {{x:{q[0]},y:{q[1]},z:{q[2]},bonus:150}}' for q in RELAY],
         'execute if score #q2 arc matches 1.. run function archipel:quai/second', 'function archipel:elan/seconde', 'function archipel:quete/verifier', 'bossbar set archipel:quete players @a', 'scoreboard players enable @a ile', 'scoreboard players enable @a livre', 'execute as @a[tag=!arc.sync] run function archipel:quete/synchro',
         f'execute if score #b5 arc matches 1 run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] speed 3 0 true', f'execute if score #b5 arc matches 1.. run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] haste 3 0 true',
