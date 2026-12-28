@@ -177,6 +177,49 @@ def curve(quests):
     return d, m
 
 
+# Livre de recettes : fiches qui diffèrent de KNOWN (simplifié pour les prix) ou qui n'y sont pas.
+FICHES = {
+ F+'pie_crust': R('mix', 1, [(C+'wheat_flour', 3), ('~milk', 250)]), F+'tomato_sauce': R('pot', 1, [(F+'tomato', 2)]),
+ M+'sugar': R('mill', 2, [M+'sugar_cane']), M+'cooked_porkchop': R('cook', 1, [M+'porkchop']), M+'cooked_cod': R('cook', 1, [M+'cod']), M+'mushroom_stew': R('craft', 1, [M+'brown_mushroom', M+'red_mushroom', M+'bowl']),
+ M+'golden_carrot': R('craft', 1, [M+'carrot', (M+'gold_nugget', 8)]), F+'chicken_soup': R('pot', 1, [M+'chicken', M+'carrot', F+'cabbage_leaf', '!Un légume', M+'bowl']), F+'noodle_soup': R('pot', 1, [F+'raw_pasta', M+'egg', M+'dried_kelp', M+'porkchop', M+'bowl']),
+ F+'fried_rice': R('pot', 1, [F+'rice', M+'egg', M+'carrot', F+'onion', M+'bowl']), F+'stuffed_pumpkin_block': R('pot', 1, [F+'rice', F+'onion', M+'brown_mushroom', M+'potato', M+'sweet_berries', '!Un légume', M+'pumpkin']),
+ F+'steak_and_potatoes': R('craft', 1, [M+'baked_potato', M+'cooked_beef', F+'onion', F+'cooked_rice', M+'bowl']), F+'mutton_wrap': R('craft', 1, [M+'bread', M+'cooked_mutton', F+'cabbage_leaf', F+'onion']),
+ F+'chicken_sandwich': R('craft', 1, [M+'bread', M+'cooked_chicken', F+'cabbage_leaf', M+'carrot']), F+'sweet_berry_cheesecake': R('craft', 1, [F+'pie_crust', (M+'sweet_berries', 6), ('~milk', 500)]), F+'cod_roll': R('craft', 2, [(F+'cod_slice', 2), F+'cooked_rice']),
+ F+'cod_slice': R('cut', 2, [M+'cod']),
+}
+GESTES = dict(craft='Établi', cook='Four ou fumoir', smelt='Four ou fumoir', mill='Meule', cut='Scie mécanique', press='Presse mécanique', board='Planche à découper', mix='Mélangeur', pot='Marmite', fill='Bec verseur', compact='Compactage', deploy='Déployeur', haunt='Ventilateur, feu des âmes', chain='Assemblage', grid='Établis mécaniques')
+ICONES = dict(craft=M+'crafting_table', cook=M+'smoker', smelt=M+'smoker', mill=C+'millstone', cut=C+'mechanical_saw', board=F+'cutting_board', press=C+'mechanical_press', mix=C+'mechanical_mixer', pot=F+'cooking_pot', fill=C+'spout', compact=C+'mechanical_press', deploy=C+'deployer', haunt=C+'encased_fan', chain=C+'deployer', grid=C+'mechanical_crafter')
+LIQUIDES = {'water': 'Eau', 'milk': 'Lait', 'create:honey': 'Miel', 'create:chocolate': 'Chocolat', 'create:tea': 'Thé', 'createaddition:seed_oil': 'Huile'}
+
+
+def livre(p, K):
+    """livre.txt : objet;prix;seuil;quantité;méthode;machines;étapes. Les plats d'abord, puis leurs préparations."""
+    fiche = lambda i: FICHES.get(i) or recipe(i); plats = K.livre(); prep = []; vus = set(plats)
+    def etapes(r):
+        if r['kind'] == 'grid':
+            c = [r['key'][x] for l in r['ing'] for x in l]; return [f'{x}*{c.count(x)}' if c.count(x) > 1 else x for x in dict.fromkeys(c)]
+        out = []
+        for x in r['ing']:
+            x, n = (x, 1) if isinstance(x, str) else x; x = TAGS.get(x, x)
+            if r['kind'] == 'chain':
+                if x in ('presse', 'coupe'): out.append({'presse': '!Presser', 'coupe': '!Scier'}[x]); continue
+                if x[0] == '~': x, n = x.rsplit(':', 1)
+                x = x.lstrip('+')
+            if x[0] == '~' and r['kind'] == 'craft': x, n = {'~milk': F+'milk_bottle', '~create:honey': M+'honey_bottle'}[x], int(n) // 250
+            out.append(f'~{LIQUIDES[x[1:]]}*{n}' if x[0] == '~' else x if n == 1 else f'{x}*{n}')
+        return out
+    def creuse(i):
+        for e in etapes(fiche(i)):
+            x = e.split('*')[0]
+            if x[0] not in '~!' and x not in vus and fiche(x): vus.add(x); prep.append(x); creuse(x)
+    for i in plats: creuse(i)
+    rows = []
+    for i in [*plats, *prep]:
+        r = fiche(i); h = {1: ' chauffé', 2: ' surchauffé'}.get(r.get('heat'), ''); g = 'board' if r['kind'] == 'cut' and i not in RECIPES else r['kind']; m = [ICONES[g]] + ([M+'soul_campfire'] if g == 'haunt' else []) + ([C+'blaze_cake' if r['heat'] == 2 else C+'blaze_burner'] if h else [])
+        rows.append(f"{i};{K.PRICES.get(i, 0)};{plats.get(i, 0)};{r['n']};{GESTES[g]}{h}{', ' + str(r['loops']) + ' tours' if r.get('loops', 1) > 1 else ''};{','.join(m)};{','.join(etapes(r))}")
+    p.raw('livre.txt', '\n'.join(rows) + '\n')
+
+
 # --- fichiers --------------------------------------------------------------
 def ingr(x, single=False):
     x, n = (x, 1) if isinstance(x, str) else x

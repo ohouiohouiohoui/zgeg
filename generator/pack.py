@@ -180,6 +180,7 @@ def player_island(p):
     p.js('archipel/tags/block/terrain', {'values': ['#archipel:remplacable', '#archipel:terre', 'minecraft:dirt_path']})
     p.fn('init/marchand', [f'execute unless loaded {mx} {G} {mz} run return 0', 'execute unless score #etal arc matches 1 run function archipel:init/etal', 'execute if entity @e[type=wandering_trader,tag=arc.marche] run return 0',
         f'summon wandering_trader {mx+.5} {G+1} {mz+.5} {{Tags:["arc","arc.marche"],NoAI:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b,DespawnDelay:0,Rotation:[180f,0f],CustomName:\'"Marchand"\',CustomNameVisible:1b,Offers:{{Recipes:[]}}}}'])
+    cuisine.livre(p, K)
     p.raw('marche.txt', ''.join(f'# {ic} {nom}\n' + ''.join(f'{i} {lot} {age} ' + ' '.join(str(K.prix_marche(mg, lot, v, a)) for a in range(1, 9)) + '\n' for i, lot, v, age in of) for nom, ic, mg, of in K.MARCHE))
     ax, az = ARBRE; deco.append(f'fill {ax-1} {G+1} {az-2} {ax+1} {G+7} {az+1} air')
     p.fn('init/deco', deco + ['function archipel:init/grainetier', 'function archipel:init/marchand'])
@@ -375,7 +376,7 @@ def engine(p):
     for t, _, _, it in quests:
         for n, ids, _ in it:
             for i in ids: assert i in K.PRICES, i
-    p.fn('load', ['scoreboard objectives add arc dummy', 'scoreboard objectives add arc.hud dummy "Archipel"', 'scoreboard objectives add ile trigger',
+    p.fn('load', ['scoreboard objectives add arc dummy', 'scoreboard objectives add arc.hud dummy "Archipel"', 'scoreboard objectives add ile trigger', 'scoreboard objectives add livre trigger',
         'scoreboard objectives setdisplay sidebar arc.hud', *[f'scoreboard players set #{n} arc {n}' for n in (2, 4, 5, 8, 20, 25, 50, 100, 150)],
         'data modify storage archipel:db prices set value {' + ','.join(f'"{k}":{v}' for k, v in K.PRICES.items()) + '}',
         'data modify storage archipel:db seuils set value {' + ','.join(f'"{k}":{v}' for k, v in K.livre().items()) + '}', 'data modify storage archipel:db livre set value {' + ','.join(f'"{k}":{n}' for n, k in enumerate(K.livre())) + '}',
@@ -397,7 +398,7 @@ def engine(p):
         'execute unless score #pret arc matches 1 run return 0',
         'execute as @e[type=interaction,tag=arc.shop] if data entity @s interaction run function archipel:boutique/clic',
         f'execute in minecraft:overworld as @a[x=-400,y=-64,z=-400,dx=800,dy=500,dz=800,gamemode=!spectator,gamemode=!creative] at @s positioned 0.5 ~ 0.5 unless entity @s[distance=..{LIMIT}] run function archipel:joueur/courant',
-        'execute as @a[scores={ile=1..}] run function archipel:joueur/retour',
+        'execute as @a[scores={ile=1..}] run function archipel:joueur/retour', 'execute as @a[scores={livre=1..}] run function archipel:joueur/livre',
         'scoreboard players add #t arc 1', 'scoreboard players operation #m arc = #t arc', 'scoreboard players operation #m arc %= #5 arc',
         'execute if score #chantier arc matches 1 if score #m arc matches 0 run function archipel:chantier/etape', 'execute if score #t arc matches 20.. run function archipel:seconde'])
     # joueurs
@@ -414,11 +415,11 @@ def engine(p):
     barrel = lambda q, n: f"execute unless block {q[0]} {q[1]} {q[2]} barrel run setblock {q[0]} {q[1]} {q[2]} barrel[facing=up]{{CustomName:'{J(n)}'}}"
     p.fn('seconde', ['scoreboard players set #t arc 0', barrel(QUAY, 'Quai de livraison'), *[barrel(q, 'Quai de la ville (+50 %)') for q in RELAY], barrel(MINE, 'Mine automatique'),
         f'function archipel:quai/scan {{x:{QUAY[0]},y:{QUAY[1]},z:{QUAY[2]},bonus:100}}', *[f'function archipel:quai/scan {{x:{q[0]},y:{q[1]},z:{q[2]},bonus:150}}' for q in RELAY],
-        'function archipel:quete/verifier', 'bossbar set archipel:quete players @a', 'scoreboard players enable @a ile', 'execute as @a[tag=!arc.sync] run function archipel:quete/synchro',
+        'function archipel:quete/verifier', 'bossbar set archipel:quete players @a', 'scoreboard players enable @a ile', 'scoreboard players enable @a livre', 'execute as @a[tag=!arc.sync] run function archipel:quete/synchro',
         f'execute if score #b5 arc matches 1 run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] speed 3 0 true', f'execute if score #b5 arc matches 1.. run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] haste 3 0 true',
         f'execute if score #b5 arc matches 2.. run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] speed 3 1 true', f'execute if score #b5 arc matches 3 run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] haste 3 1 true',
         f'execute as @e[type=#archipel:monstres,{RING}] unless entity @s[x=-78,y=-64,z=-78,dx=156,dy=400,dz=156] run tp @s ~ -300 ~',
-        'scoreboard players add #min arc 1', 'execute if score #min arc matches 60.. run function archipel:minute', 'function archipel:express/seconde', 'function archipel:arbre/seconde', 'execute as @a[tag=arc.vu,tag=!arc.attente,tag=!arc.kit] run function archipel:joueur/kit', 'execute if score #style arc < #age arc run function archipel:style/maj', 'execute as @a run function archipel:pouvoir/joueur', 'function archipel:hud/maj', 'function archipel:chantier/objectif', 'function archipel:boutique/rafraichir',
+        'scoreboard players add #min arc 1', 'execute if score #min arc matches 60.. run function archipel:minute', 'function archipel:express/seconde', 'function archipel:arbre/seconde', 'execute as @a[tag=arc.vu,tag=!arc.attente,tag=!arc.kit] run function archipel:joueur/kit', 'execute as @a[tag=arc.vu,tag=!arc.attente,tag=!arc.livre] run function archipel:joueur/livre', 'execute if score #style arc < #age arc run function archipel:style/maj', 'execute as @a run function archipel:pouvoir/joueur', 'function archipel:hud/maj', 'function archipel:chantier/objectif', 'function archipel:boutique/rafraichir',
         *[f'execute if score #bati arc matches {20*a}..{20*a+19} run function archipel:hab/{f}{a}' for a in range(1, 9) for f in ('vie', 'bruit')]])
     p.js('archipel/tags/entity_type/monstres', {'values': ['minecraft:' + c for c in CREATURES]})
     p.js('archipel/tags/block/remplacable', {'values': ['minecraft:' + b for b in 'air cave_air water seagrass tall_seagrass kelp kelp_plant bubble_column'.split()]})
@@ -584,6 +585,7 @@ def arbre(p):
     p.fn('arbre/tomber', [f'fill {pos(c)} {pos(c)} air replace dark_oak_log' for c in tronc] + [f'fill {pos(c)} {pos(c)} air replace dark_oak_leaves[persistent=true]' for c in feu]
         + [f'execute if block {bar} barrel run loot insert {bar} loot archipel:arbre', f'particle block{{block_state:"minecraft:dark_oak_log"}} {x} {y+2} {z} 0.3 1.5 0.3 0 60', f'particle block{{block_state:"minecraft:dark_oak_leaves"}} {x} {y+4} {z} 1 0.6 1 0 80', f'playsound minecraft:entity.zombie.attack_wooden_door block @a {x} {y} {z} 0.25 1.3', f'playsound minecraft:block.wood.break block @a {x} {y} {z} 1 0.8'])
     p.js('archipel/loot_table/arbre', {'type': 'minecraft:chest', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:dark_oak_log', 'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 5, 'max': 8}}]}]}]})
+    p.fn('joueur/livre', ['tag @s add arc.livre', 'scoreboard players set @s livre 0', 'give @s written_book[custom_data={archipel_livre:1b},written_book_content={title:"Livre de recettes",author:"Le Port",pages:[]},lore=[\'{"text":"Toutes les recettes, à jour de tes ventes","color":"gray","italic":false}\']]'])
     p.fn('joueur/kit', ['tag @s add arc.kit'] + [f'give @s {i} {n}' for i, n in K.KIT] + ['tellraw @s ' + J(['', {'text': 'Kit de départ : ', 'color': 'gold'}, {'text': 'une roue à eau, des arbres, des rouages, une meule et des entonnoirs Create.', 'color': 'gray'}])])
 
 
@@ -637,13 +639,16 @@ def data(p):
 
 def mod_class(p):
     """Compile le petit mod Java si le serveur NeoForge local est présent, sinon reprend la dernière classe compilée."""
-    import glob, os, subprocess, tempfile
-    here = os.path.join(os.path.dirname(__file__), 'mod'); jars = glob.glob('server/libraries/**/*.jar', recursive=True) + glob.glob('server/mods/create-*.jar'); names = ['Archipel', 'Muraille', 'Marche', 'Marche$Offre', 'Marche$Rayon']; src = [os.path.join(here, n + '.java') for n in names if '$' not in n]
+    import glob, os, shutil, subprocess, tempfile
+    here = os.path.join(os.path.dirname(__file__), 'mod'); src = sorted(glob.glob(os.path.join(here, '*.java')))
+    # le client d'abord : l'écran du livre de recettes en a besoin
+    jars = [j for d in ('server/client/libraries/net/neoforged/neoforge', 'server/client/libraries/net/minecraft/client', 'server/libraries') for j in glob.glob(d + '/**/*.jar', recursive=True)] + glob.glob('server/mods/create-*.jar')
     if len(jars) > 1 and any(not os.path.exists(f[:-4] + 'class') or os.path.getmtime(f) > os.path.getmtime(f[:-4] + 'class') for f in src):
         with tempfile.TemporaryDirectory() as t:
             subprocess.run(['javac', '-proc:none', '-nowarn', '-d', t, '-cp', ':'.join(jars), *src], check=True)
-            for n in names: os.replace(os.path.join(t, f'archipel/{n}.class'), os.path.join(here, n + '.class'))
-    for n in names: p.raw(f'archipel/{n}.class', open(os.path.join(here, n + '.class'), 'rb').read())
+            for f in glob.glob(os.path.join(here, '*.class')): os.remove(f)
+            for f in glob.glob(t + '/archipel/*.class'): shutil.copy(f, here)
+    for f in sorted(glob.glob(os.path.join(here, '*.class'))): p.raw('archipel/' + os.path.basename(f), open(f, 'rb').read())
 
 
 def build(version):

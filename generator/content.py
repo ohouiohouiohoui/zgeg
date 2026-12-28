@@ -240,7 +240,7 @@ GUIDE = [
  '§lBien démarrer§r\n\nTu as déjà une roue à eau, des arbres, des rouages, une meule et des entonnoirs : de quoi moudre ton blé.\n\nL’§6arbre automatique§r, au sud de la place, pousse et se coupe tout seul. Prends le bois dans son tonneau.',
  '§lLe marché§r\n\nLe §6marchand§r, près du quai, vend minerais, pièces et machines Create, sans les fabriquer.\n\nClic : un lot. Maj + clic : une pile.\n\nDe nouveaux objets à chaque âge. Les prix aussi suivent l’âge.',
  '§lExpress et paliers§r\n\n§6Commande express§r : une barre rouge en haut. Livre à temps, la prime tombe.\n\n§6Paliers§r : vends beaucoup d’un même plat, son prix passe ×2, ×4 puis ×8.',
- '§lLivre de recettes§r\n\nChaque plat vendu pour la première fois : §6+1 %§r sur toutes tes ventes, pour toujours.\n\nTouche §9L§r, onglet du livre : les plats et leurs paliers.',
+ '§lLivre de recettes§r\n\nChaque plat vendu pour la première fois : §6+1 %§r sur toutes tes ventes, pour toujours.\n\nTon §6livre de recettes§r dit comment faire chaque plat. Perdu ? Tape §9/trigger livre§r.',
  '§lTes pouvoirs§r\n\n' + '\n'.join(f'§6{a}.§r {n}' for a, (n, _, _) in enumerate(POUVOIRS, 1)) + '\n\nUn par âge atteint, à vie. L’île du port change aussi de style.',
  '§lÀ cultiver (1)§r\n\n'+'\n'.join(f'§6Âge {i+1}§r : {x[0]}' for i, x in enumerate(SAISONS[:4])),
  '§lÀ cultiver (2)§r\n\n'+'\n'.join(f'§6Âge {i+5}§r : {x[0]}' for i, x in enumerate(SAISONS[4:])),

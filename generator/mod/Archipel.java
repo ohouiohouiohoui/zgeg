@@ -47,5 +47,7 @@ public class Archipel {
         features.register("muraille", () -> new Muraille(NoneFeatureConfiguration.CODEC));
         features.register(bus);
         NeoForge.EVENT_BUS.addListener(Marche::clic);
+        NeoForge.EVENT_BUS.addListener(Livre::ouvrir);
+        bus.addListener(Livre::reseau);
     }
 }

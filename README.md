@@ -14,7 +14,7 @@ elle gagne du terrain sur la mer jusqu'à former un cercle complet autour de ton
 
 ## Installer
 
-1. Télécharge [`dist/Archipel-1.5.0.mrpack`](dist/Archipel-1.5.0.mrpack).
+1. Télécharge [`dist/Archipel-1.5.1.mrpack`](dist/Archipel-1.5.1.mrpack).
 2. Ouvre-le avec **Modrinth App** ou **Prism Launcher** (Ajouter une instance → Importer).
 3. Crée un nouveau monde en laissant le type de monde **Par défaut** : c'est l'archipel. Attends quelques secondes que les îles se construisent.
 
@@ -32,7 +32,7 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée en 1.4 c
 - **Marché** : clic droit sur le marchand, près du quai. Minerais, alliages, rouages, machines, logistique et fluides de Create, sans rien fabriquer. Clic : un lot ; Maj + clic : une pile. Le catalogue s'étoffe à chaque âge.
 - **Départ rapide** : un kit Create (roue à eau, arbres, rouages, meule, entonnoirs) et un arbre automatique qui pousse, se coupe et range son bois toutes les 20 secondes.
 - **Paliers** : un plat vendu en grand nombre se vend ×2, ×4 puis ×8.
-- **Livre de recettes** : chaque plat vendu pour la première fois rapporte +1 % sur toutes les ventes, pour toujours (onglet dans les progrès).
+- **Livre de recettes** : chaque plat vendu pour la première fois rapporte +1 % sur toutes les ventes, pour toujours. Chaque joueur reçoit au départ un livre à double page : tous les plats en icônes à gauche, la recette du plat cliqué à droite, avec les ventes à jour. `/trigger livre` en redonne un.
 - **Commandes express** : toutes les 10 minutes, 8 minutes pour livrer un petit lot contre une prime.
 - **Pouvoirs** : un par âge, permanent, de la course rapide jusqu'au vol. L'île du port change aussi de style à chaque âge.
 - **Quai de la ville** : livrer là-bas (tapis, train, bateau…) paie +50 %.
