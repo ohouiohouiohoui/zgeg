@@ -5,7 +5,8 @@ from .voxel import structure_bytes
 
 G = 63                 # altitude du sol des îles (la mer s'arrête à y=62)
 CX, CZ = 144, 0        # centre de la ville
-RADII = [24, 28, 32, 36, 41]
+RAYON = 24                                              # île du joueur
+ILOTS = [(75, 50, 14), (285, 51, 15), (150, 52, 16), (215, 54, 19)]      # (angle, distance, rayon) : îles neuves, là où rien n'est encore bâti
 QUAY = (30, G + 1, 0)                                   # tonneau du quai du joueur
 RELAY = [(CX - 65, G + 1, -2), (CX - 65, G + 1, 2)]     # tonneaux du quai de la ville (+50 %)
 MINE = (14, G + 1, -13)
@@ -25,11 +26,9 @@ class Pack:
 
 
 # --- terrain en commandes fill --------------------------------------------
-def player_dist(x, z, level):
-    a = abs(math.degrees(math.atan2(z, x)))             # l'est reste ouvert : c'est le port
-    t = min(1, max(0, (a - 35) / 25)); t = t * t * (3 - 2 * t)
+def player_dist(x, z, level=0):
     ang = math.atan2(z, x)
-    return RADII[0] + (RADII[level] - RADII[0]) * t + 1.2 * math.sin(3 * ang) + .9 * math.sin(7 * ang + 1) - math.hypot(x, z)
+    return RAYON + 1.2 * math.sin(3 * ang) + .9 * math.sin(7 * ang + 1) - math.hypot(x, z)
 
 
 def terrain(dist, R, ox, oz, top=True, prev=None):
@@ -52,14 +51,31 @@ def terrain(dist, R, ox, oz, top=True, prev=None):
     return out
 
 
-def ring_spots(level, n, seed, margin=1.5):
-    """n points espacés dans l'anneau de terre ajouté par ce niveau."""
-    pts = [(x, z) for x in range(-42, 43) for z in range(-42, 43) if player_dist(x, z, level) > margin and player_dist(x, z, level - 1) < -.5]
-    random.Random(seed).shuffle(pts); out = []
+def ilot(l):
+    """(centre x, centre z, distance au rivage en coordonnées locales) de l'îlot n° l."""
+    a, d, R = ILOTS[l - 1]; t = math.radians(a)
+    def dist(x, z):
+        w = math.atan2(z, x); return R + 1.1 * math.sin(3 * w + l) + .8 * math.sin(5 * w + 2 * l) - math.hypot(x, z)
+    return round(d * math.cos(t)), round(d * math.sin(t)), dist
+
+
+def ilot_spots(l, n, margin=4):
+    """n points espacés sur l'îlot, hors de l'arrivée du pont."""
+    cx, cz, dist = ilot(l); R = ILOTS[l - 1][2]; d = math.hypot(cx, cz)
+    pts = [(x, z) for x in range(-R, R + 1) for z in range(-R, R + 1) if dist(x, z) > margin and not (abs(x * cz - z * cx) / d < 3 and x * cx + z * cz < 0)]
+    random.Random(l).shuffle(pts); out = []
     for x, z in pts:
         if len(out) < n and all(abs(x - a) + abs(z - b) > 6 for a, b in out): out.append((x, z))
-    assert len(out) == n, (level, len(out))
-    return out
+    assert len(out) == n, (l, len(out))
+    return [(cx + x, cz + z) for x, z in out]
+
+
+BLOCS = 'cooking_pot mechanical_mixer basin andesite_funnel deployer depot brass_casing water_wheel mechanical_press mechanical_saw mechanical_crafter blaze_burner spout fluid_tank mechanical_pump fluid_pipe brass_funnel mechanical_arm steam_engine encased_fan soul_sand beacon bee_nest brown_mushroom red_mushroom jungle_sapling cactus kelp bamboo chorus_flower end_stone'.split()
+
+
+def item_key(i):
+    """Clé de traduction du nom d'un objet."""
+    ns, n = i.split(':'); return f'{"block" if n in BLOCS else "item"}.{ns}.{n}'
 
 
 def summon_txt(x, y, z, tag, text, scale=1.0, yaw=0, width=180, extra='default_background:1b'):
@@ -135,29 +151,50 @@ def player_island(p):
              sign(RELAY[0][0], RELAY[0][1], 0, 4, ['Quai de la ville', '+50 %', 'sur les ventes']), sign(3, G + 1, -9, 0, ['Boutique', 'Clic droit', 'sur un comptoir']),
              f'fill 12 {G+1} -8 12 {G+3} -4 spruce_planks', f'fill 12 {G+1} -8 12 {G+4} -8 stripped_dark_oak_log', f'fill 12 {G+1} -4 12 {G+4} -4 stripped_dark_oak_log', f'fill 12 {G+4} -7 12 {G+4} -5 dark_oak_slab',
              summon_txt(11.97, G + 2.15, -5.5, 'arc.board', {'text': '…'}, .6, yaw=90, width=185, extra='background:0,shadow:1b')]
-    for e, x, z in (('cow', -5, -5), ('cow', -7, -4), ('sheep', 6, 6), ('sheep', 8, 5), ('chicken', 4, 9), ('chicken', 5, 9), ('pig', -12, -4), ('pig', -13, -5)):
+    for e, x, z in (('cow', -5, -5), ('cow', -7, -4), ('sheep', 6, 6), ('sheep', 8, 5), ('cow', -12, -4), ('cow', -13, -5)):
         deco.append(f'summon {e} {x} {G+1} {z} {{PersistenceRequired:1b}}')
-    p.fn('init/deco', deco)
-    # extensions
+    # bouées : elles annoncent la place des futurs îlots
+    bouees = []
+    for a, d, R in ILOTS: t = math.radians(a); bouees.append((round(44 * math.cos(t)), round(44 * math.sin(t)), round(((a + 90) % 360) / 22.5) % 16))
+    for n, (x, z, rot) in enumerate(bouees, 1): deco += [f'setblock {x} {G-1} {z} spruce_log', sign(x, G, z, rot, [f'Îlot {n}', 'à faire surgir', 'depuis', 'la boutique'])]
+    p.fn('init/deco', deco + ['function archipel:init/grainetier'])
+    # grainetier : interface de commerce du jeu, échanges illimités ; il revient s'il disparaît
+    for a in range(1, 9):
+        L = [t for _, f in reversed(K.SAISONS[:a]) for t in f]                      # les nouveautés en tête de liste
+        p.fn(f'init/troc{a}', [f'scoreboard players set #troc arc {a}', 'data modify entity @e[type=villager,tag=arc.graines,limit=1] Offers.Recipes set value [' + ','.join(f'{{buy:{{id:"minecraft:wheat",count:{n}}},sell:{{id:"{o}",count:{k}}},maxUses:2147483647,rewardExp:0b,priceMultiplier:0f,xp:0}}' for n, o, k in L) + ']'])
+    gx, gz = 12, -12
+    p.fn('init/grainetier', [f'execute unless loaded {gx} {G} {gz} run return 0', 'execute store result score #v arc if entity @e[type=villager,tag=arc.graines]', 'execute if score #v arc matches 2.. run tp @e[type=villager,tag=arc.graines,limit=1] ~ -300 ~',
+        'execute if score #v arc matches 0 run scoreboard players set #troc arc 0',
+        f'execute if score #v arc matches 0 run summon villager {gx+.5} {G+1} {gz+.5} {{Tags:["arc","arc.graines"],NoAI:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b,Rotation:[0f,0f],CustomName:\'"Grainetier"\',CustomNameVisible:1b,VillagerData:{{type:"minecraft:plains",profession:"minecraft:farmer",level:5}},Xp:250,Offers:{{Recipes:[]}}}}',
+        *[f'execute if score #stage arc matches {5*a-5}..{5*a-1 if a < 8 else ""} unless score #troc arc matches {a} run function archipel:init/troc{a}' for a in range(1, 9)]])
+    # îlots : des terres neuves au large. Seules l'eau et l'air sont remplacés, jamais une construction.
     for l in range(1, 5):
-        out = terrain(d(l), 50, 0, 0, prev=d(l - 1)); s = ring_spots(l, 9, l)
+        cx, cz, dist = ilot(l); a, d, R = ILOTS[l - 1]; s = ilot_spots(l, 9); bx, bz, _ = bouees[l - 1]; free = 'replace #archipel:remplacable'
+        area = [(x, z) for x in range((cx - R - 9) >> 4, ((cx + R + 9) >> 4) + 1) for z in range((cz - R - 9) >> 4, ((cz + R + 9) >> 4) + 1)]
+        out = [f'forceload add {x*16} {z*16}' for x, z in area] + [f'execute unless loaded {x*16+8} {G} {z*16+8} run return run schedule function archipel:ile/ext{l} 5t' for x, z in area]
+        out += [f'execute if block {bx} {G} {bz} oak_sign run setblock {bx} {G} {bz} air', f'execute if block {bx} {G-1} {bz} spruce_log run setblock {bx} {G-1} {bz} water']
+        out += terrain(dist, R + 9, cx, cz) + [f'fillbiome {x*16} {G-3} {z*16} {x*16+15} {G+92} {z*16+15} minecraft:plains' for x, z in area]
+        ux, uz = cx / math.hypot(cx, cz), cz / math.hypot(cx, cz); pont = sorted({(round(ux * t / 2 - uz * k / 2), round(uz * t / 2 + ux * k / 2)) for t in range(2 * (RAYON - 3), 2 * (d - R + 2)) for k in range(-3, 4)})
+        out += [f'fill {x} {G} {z} {x} {G} {z} spruce_planks {free}' for x, z in pont if player_dist(x, z) < .5 and dist(x - cx, z - cz) < .5]
+        for t in (RAYON + 1, d - R): 
+            for k in (-2.6, 2.6):
+                x, z = round(ux * t - uz * k), round(uz * t + ux * k); out += [f'fill {x} {G-3} {z} {x} {G} {z} spruce_log {free}', f'setblock {x} {G+1} {z} spruce_fence keep', f'setblock {x} {G+2} {z} lantern keep']
         if l == 1:
-            out += [f'place feature minecraft:{r.choice(["oak","birch","spruce","fancy_oak"])} {x} {G+1} {z}' for x, z in s]
+            out += [f'place feature minecraft:{r.choice(["oak","birch","spruce","fancy_oak"])} {x} {G+1} {z}' for x, z in s[:7]] + [f'setblock {x} {G+1} {z} hay_block keep' for x, z in s[7:]]
         elif l == 2:
             for i, (x, z) in enumerate(s):
                 if i < 4:
-                    out += [f'fill {x} {G+1} {z} {x} {G+5} {z} jungle_log', f'fill {x-1} {G+5} {z-1} {x+1} {G+6} {z+1} jungle_leaves[persistent=true] replace air', f'setblock {x+1} {G+2} {z} cocoa[age=2,facing=west]', f'setblock {x-1} {G+3} {z} cocoa[age=2,facing=east]']
-                else: out += [f'setblock {x} {G+1} {z} {"pumpkin" if i % 2 else "melon"}', f'summon {"cow" if i % 2 else "sheep"} {x} {G+2} {z} {{PersistenceRequired:1b}}']
+                    out += [f'fill {x} {G+1} {z} {x} {G+5} {z} jungle_log replace air', f'fill {x-1} {G+5} {z-1} {x+1} {G+6} {z+1} jungle_leaves[persistent=true] replace air', f'setblock {x+1} {G+2} {z} cocoa[age=2,facing=west] keep', f'setblock {x-1} {G+3} {z} cocoa[age=2,facing=east] keep']
+                else: out += [f'setblock {x} {G+1} {z} {"pumpkin" if i % 2 else "melon"} keep', f'summon {"cow" if i % 2 else "sheep"} {x} {G+2} {z} {{PersistenceRequired:1b}}']
         elif l == 3:
             for i, (x, z) in enumerate(s):
-                o = ['iron_ore', 'copper_ore', 'gold_ore', 'create:zinc_ore', 'coal_ore'][i % 5]
-                if ':' in o: p.fn('ile/zinc', [f'fill {x} {G+1} {z} {x+1} {G+2} {z+1} {o} replace air']); out.append('function archipel:ile/zinc')
-                else: out.append(f'fill {x} {G+1} {z} {x+1} {G+2} {z+1} {o} replace air')
+                o = ['iron_ore', 'copper_ore', 'gold_ore', 'create:zinc_ore', 'coal_ore'][i % 5]; out.append(f'fill {x} {G+1} {z} {x+1} {G+2} {z+1} {o} replace air')
         else:
             for i, (x, z) in enumerate(s):
-                if i < 3: out += [f'fill {x-1} {G-1} {z-1} {x+1} {G} {z+1} stone', f'setblock {x} {G} {z} lava']
-                elif i < 6: out += [f'fill {x} {G+1} {z} {x} {G+2} {z} budding_amethyst', f'fill {x+1} {G+1} {z} {x+1} {G+1} {z} calcite']
+                if i < 3: out += [f'fill {x-1} {G-1} {z-1} {x+1} {G} {z+1} stone replace #archipel:terre', f'execute if block {x} {G} {z} stone run setblock {x} {G} {z} lava']
+                elif i < 6: out += [f'fill {x} {G+1} {z} {x} {G+2} {z} budding_amethyst replace air', f'fill {x+1} {G+1} {z} {x+1} {G+1} {z} calcite replace air']
                 else: out.append(f'place feature minecraft:cherry {x} {G+1} {z}')
+        out += [f'particle minecraft:cloud {cx} {G+2} {cz} {R//2} 1 {R//2} 0.05 200 force @a', f'playsound minecraft:entity.generic.explode master @a {cx} {G} {cz} 4 0.6', 'schedule function archipel:init/nettoyer 3s']
         p.fn(f'ile/ext{l}', out)
 
 
@@ -220,6 +257,38 @@ def land_job(m, a, sg):
     return out
 
 
+# --- la ville habitée : peu de villageois, toujours sur la rive visible ; fumées et bruits font le reste ---
+def passants(m, w, chunks, r):
+    """{secteur: [emplacements]} : un villageois par tranche de 15° de rive, plus quatre au quai (secteur 24)."""
+    if not hasattr(m, 'rive'): m.rive = (m.D[7] >= 2) & (m.D[7] < 9) & (city.RR < m.big)
+    N = city.N; out = {}
+    ok = lambda x, z: (b := w.get((x, m.at(m.h, x, z), z))) and 'water' not in b and not any(w.get((x, m.at(m.h, x, z) + k, z)) for k in (1, 2))
+    c = [(x, z) for q in sorted(chunks) for x in range(q[0] * 16, q[0] * 16 + 16) for z in range(q[1] * 16, q[1] * 16 + 16) if abs(x) <= N and abs(z) <= N and m.rive[x + N, z + N]]
+    r.shuffle(c)
+    for x, z in c:
+        k = 24 if abs(z) <= 9 and x > 0 else int((m.at(city.ANG, x, z) % 360) // 15)
+        if len(out.get(k, ())) < (4 if k == 24 else 1) and ok(x, z): out.setdefault(k, []).append((x, m.at(m.h, x, z), z))
+    return out
+
+
+# bruits de la ville à chaque âge
+BRUITS = [['entity.villager.ambient', 'block.campfire.crackle', 'entity.wolf.ambient', 'block.wood.hit'], ['entity.villager.ambient', 'block.anvil.use', 'entity.cow.ambient', 'block.gravel.step'], ['entity.villager.celebrate', 'block.bell.use', 'entity.horse.gallop', 'block.stone.hit'],
+          ['entity.villager.work_toolsmith', 'block.bell.use', 'entity.sheep.ambient', 'block.wooden_door.close'], ['entity.villager.trade', 'block.note_block.flute', 'block.bell.use', 'entity.villager.work_librarian'], ['block.piston.extend', 'block.anvil.use', 'entity.minecart.riding', 'entity.villager.yes'],
+          ['entity.minecart.riding', 'entity.villager.ambient', 'block.iron_door.close', 'block.note_block.bell'], ['block.beacon.ambient', 'entity.allay.ambient_without_item', 'block.amethyst_block.chime', 'entity.villager.celebrate']]
+
+
+def vie(p, a, w, m, r):
+    """Ambiance de la ville une fois l'âge a construit : toits qui fument (puis scintillent) et bruits venus de la rive."""
+    top = {}
+    for (x, y, z), b in w.items():
+        if b and y > top.get((x, z), 0): top[x, z] = y
+    lots = [l for l in m.lots[1:] if l[5] != 'place' and math.hypot(l[0] + l[2] / 2, l[1] + l[3] / 2) < 150 and top.get((l[0] + l[2] // 2, l[1] + l[3] // 2), 0) > m.at(m.h, l[0] + l[2] // 2, l[1] + l[3] // 2) + 3]
+    pts = [(l[0] + l[2] // 2, G + top[l[0] + l[2] // 2, l[1] + l[3] // 2] + 1, l[1] + l[3] // 2) for l in r.sample(lots, min(12, len(lots)))]
+    kind = ('campfire_signal_smoke', .15, .02, 1) if a < 7 else ('end_rod', 1.5, .03, 4)
+    p.fn(f'hab/vie{a}', [f'particle minecraft:{kind[0]} {x}.5 {y} {z}.5 {kind[1]} .3 {kind[1]} {kind[2]} {kind[3]} force @a' for x, y, z in pts])
+    p.fn(f'hab/bruit{a}', ['execute store result score #v arc run random value 0..19'] + [f'execute if score #v arc matches {i} at @r[x=-90,y=0,z=-90,dx=180,dy=320,dz=180] facing 95 {G+3} {r.randint(-25, 25)} run playsound minecraft:{b} ambient @a ^ ^ ^14 0.5 {r.uniform(.8, 1.15):.2f}' for i, b in enumerate(BRUITS[a - 1])])
+
+
 def the_city(p):
     r = random.Random(1); stats, checks = [], []; snaps = {}
     types = ['savanna', 'desert', 'desert', 'plains', 'plains', 'taiga', 'swamp', 'snow']; jobs = 'butcher fisherman shepherd mason toolsmith librarian cleric armorer'.split()
@@ -257,9 +326,10 @@ def the_city(p):
                 if s: body += [f'particle minecraft:cloud {mx} {y} {mz} {max(1, (max(xs)-min(xs))//4)} 2 {max(1, (max(zs)-min(zs))//4)} 0.05 120 force @a', f'playsound minecraft:block.anvil.use block @a[x={mx},y={G},z={mz},distance=..260] {mx} {y} {mz} 6 {0.7 + i * .07:.2f}']
             if not last: body.append(f'scoreboard players set #etape arc {i+3}')
             elif s:
-                if s % 4 == 0:
-                    a = (s - 1) // 20
-                    body.append(f'execute if loaded {vx} {G} {vz} run summon villager {vx} {G+vh+1} {vz} {{Tags:["arc.hab"],Invulnerable:1b,PersistenceRequired:1b,Offers:{{Recipes:[]}},VillagerData:{{type:"minecraft:{types[a]}",profession:"minecraft:{jobs[(s // 4) % 8]}",level:5}},Xp:1}}')
+                a = (s - 1) // 20
+                for k, spots in sorted(passants(m, w, ch, r).items()):              # le villageois du secteur s'installe devant le chantier fini
+                    body += [f'tp @e[type=villager,tag=arc.h{k}] 0 -300 0'] + [f'execute if loaded {x} {G} {z} run summon villager {x}.5 {G+h+1} {z}.5 {{Tags:["arc.hab","arc.h{k}"],Invulnerable:1b,PersistenceRequired:1b,Silent:1b,Rotation:[{r.randrange(360)}f,0f],Offers:{{Recipes:[]}},VillagerData:{{type:"minecraft:{types[a]}",profession:"minecraft:{r.choice(jobs)}",level:5}},Xp:1{",Age:-2000000000" if r.random() < .15 else ""}}}' for x, h, z in spots]
+                if s % 20 == 0: vie(p, a + 1, w, m, r)
                 body += [f'execute as @e[type=item,{RING}] unless entity @s[{HOLE}] unless data entity @s Thrower run kill @s', *[f'forceload remove {a} {z} {b} {z}' for a, z, b in rows],
                          f'scoreboard players set #bati arc {s}', 'scoreboard players set #chantier arc 0', *(['function archipel:chantier/nouvel_age'] if s % 20 == 0 else [])]
             p.fn(f'chantier/s{s}/{i+2}', body)
@@ -315,7 +385,7 @@ def engine(p):
     book = ','.join("'" + J({'text': t}).replace('\\n', '\\\\n') + "'" for t in K.GUIDE)
     p.fn('joueur/debarquer', ['tag @s remove arc.attente', 'execute if entity @s[tag=!arc.creatif] run gamemode survival @s', 'execute if entity @s[tag=arc.creatif] run gamemode creative @s',
         f'execute in minecraft:overworld run tp @s 0.5 {G+1} 0.5 -90 0', f'spawnpoint @s 0 {G+1} 0 -90', 'title @s times 10 70 20', 'title @s title "Archipel"', 'title @s subtitle "Nourris l’île d’en face. Fais-la entrer dans l’Histoire."',
-        f'give @s written_book[written_book_content={{title:"Guide de l’Archipel",author:"Le Port",pages:[{book}]}}]', 'give @s bread 16', 'give @s stone_axe', 'give @s stone_pickaxe', 'give @s oak_sapling 4', 'give @s wheat_seeds 16', 'give @s potato 4', 'give @s carrot 4', 'give @s beetroot_seeds 4', 'give @s sweet_berries 4',
+        f'give @s written_book[written_book_content={{title:"Guide de l’Archipel",author:"Le Port",pages:[{book}]}}]', 'give @s bread 16', 'give @s stone_axe', 'give @s stone_pickaxe', 'give @s oak_sapling 4', 'give @s wheat_seeds 16', 'give @s potato 8', 'give @s carrot 8',
         'bossbar set archipel:quete players @a', 'scoreboard players enable @s ile', 'advancement grant @s only archipel:technique/root', 'function archipel:quete/synchro'])
     p.fn('joueur/courant', [f'execute unless entity @s[distance=..{LIMIT + 12}] run return run execute at @s run tp @s 0.5 {G+1} 0.5 -90 0', f'execute at @s facing 0.5 ~ 0.5 rotated ~ 0 run tp @s ^ ^ ^1.2', 'title @s actionbar {"text":"Le courant te ramène vers ton île","color":"aqua"}'])
     p.fn('joueur/retour', ['scoreboard players set @s ile 0', 'scoreboard players enable @s ile', f'execute in minecraft:overworld run tp @s 0.5 {G+1} 0.5 -90 0'])
@@ -324,16 +394,18 @@ def engine(p):
     p.fn('seconde', ['scoreboard players set #t arc 0', barrel(QUAY, 'Quai de livraison'), *[barrel(q, 'Quai de la ville (+50 %)') for q in RELAY], barrel(MINE, 'Mine automatique'),
         f'function archipel:quai/scan {{x:{QUAY[0]},y:{QUAY[1]},z:{QUAY[2]},bonus:100}}', *[f'function archipel:quai/scan {{x:{q[0]},y:{q[1]},z:{q[2]},bonus:150}}' for q in RELAY],
         'function archipel:quete/verifier', 'bossbar set archipel:quete players @a', 'scoreboard players enable @a ile', 'execute as @a[tag=!arc.sync] run function archipel:quete/synchro',
-        f'execute if score #b5 arc matches 1 run effect give @a[x=-50,y={G-60},z=-50,dx=100,dy=200,dz=100] speed 3 0 true', f'execute if score #b5 arc matches 1.. run effect give @a[x=-50,y={G-60},z=-50,dx=100,dy=200,dz=100] haste 3 0 true',
-        f'execute if score #b5 arc matches 2.. run effect give @a[x=-50,y={G-60},z=-50,dx=100,dy=200,dz=100] speed 3 1 true', f'execute if score #b5 arc matches 3 run effect give @a[x=-50,y={G-60},z=-50,dx=100,dy=200,dz=100] haste 3 1 true',
+        f'execute if score #b5 arc matches 1 run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] speed 3 0 true', f'execute if score #b5 arc matches 1.. run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] haste 3 0 true',
+        f'execute if score #b5 arc matches 2.. run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] speed 3 1 true', f'execute if score #b5 arc matches 3 run effect give @a[x=-78,y={G-60},z=-78,dx=156,dy=200,dz=156] haste 3 1 true',
         f'execute as @e[type=#archipel:monstres,{RING}] unless entity @s[x=-78,y=-64,z=-78,dx=156,dy=400,dz=156] run tp @s ~ -300 ~',
-        'scoreboard players add #min arc 1', 'execute if score #min arc matches 60.. run function archipel:minute', 'function archipel:hud/maj', 'function archipel:chantier/objectif', 'function archipel:boutique/rafraichir'])
+        'scoreboard players add #min arc 1', 'execute if score #min arc matches 60.. run function archipel:minute', 'function archipel:hud/maj', 'function archipel:chantier/objectif', 'function archipel:boutique/rafraichir',
+        *[f'execute if score #bati arc matches {20*a}..{20*a+19} run function archipel:hab/{f}{a}' for a in range(1, 9) for f in ('vie', 'bruit')]])
     p.js('archipel/tags/entity_type/monstres', {'values': ['minecraft:' + c for c in CREATURES]})
     p.js('archipel/tags/block/remplacable', {'values': ['minecraft:' + b for b in 'air cave_air water seagrass tall_seagrass kelp kelp_plant bubble_column'.split()]})
+    p.js('archipel/tags/block/terre', {'values': ['minecraft:grass_block', 'minecraft:dirt', 'minecraft:sand']})
     p.js('archipel/tags/block/plage', {'values': ['#archipel:remplacable', 'minecraft:sand']})
     p.fn('minute', ['scoreboard players set #min arc 0', *[f'execute if score #b4 arc matches {l} run loot insert {MINE[0]} {MINE[1]} {MINE[2]} loot archipel:mine/n{l}' for l in range(1, 9)],
         # impôts : (étape + 1) × niveau × 5
-        'scoreboard players operation #imp arc = #stage arc', 'scoreboard players add #imp arc 1', 'scoreboard players operation #imp arc *= #b7 arc', 'scoreboard players operation #imp arc *= #5 arc', 'scoreboard players operation #coins arc += #imp arc', 'execute if entity @a if score #stage arc matches 35.. run function archipel:quete/appetit'])
+        'scoreboard players operation #imp arc = #stage arc', 'scoreboard players add #imp arc 1', 'scoreboard players operation #imp arc *= #b7 arc', 'scoreboard players operation #imp arc *= #5 arc', 'scoreboard players operation #coins arc += #imp arc', 'execute if entity @a if score #stage arc matches 35.. run function archipel:quete/appetit', 'function archipel:init/grainetier'])
     # appétit de la ville : la commande fond chaque minute, jamais en dessous du dernier quart atteint
     p.fn('quete/appetit', [*[f'execute if score #stage arc matches {s}{".." if s == max(K.APPETIT) else ""} run scoreboard players set #faim arc {v}' for s, v in K.APPETIT.items()], 'scoreboard players set #mange arc 0',
         *[f'execute if score #n{k} arc matches 1.. if score #p{k} arc < #n{k} arc run function archipel:quete/appetit{k}' for k in (1, 2, 3)],
@@ -392,7 +464,7 @@ def engine(p):
         if k == 4:
             nxt = city.AGES[a+1] if a < 7 else 'Mégalopole infinie'
             b += ['title @a times 10 70 20', f'title @a subtitle {J({"text": "La ville s’agrandit" if a < 7 else "Le cercle est refermé", "color": "gray"})}', f'title @a title {J(nxt)}', f'function archipel:cadeau/age{a+1}']
-            p.fn(f'cadeau/age{a+1}', [f'give @a {g.replace("*", " ")}' for g in K.GIFTS[a]])
+            p.fn(f'cadeau/age{a+1}', [f'give @a {g.replace("*", " ")}' for g in K.GIFTS[a]] + ['tellraw @a ' + J(['', {'text': 'La ville t’offre : ', 'color': 'gold'}, *[c for n, g in enumerate(K.GIFTS[a]) for c in (([{'text': ', ', 'color': 'gray'}] if n else []) + [{'translate': item_key(g.split('*')[0])}, {'text': ' ×' + g.split('*')[1], 'color': 'yellow'}])]]), 'tellraw @a ' + (J({'text': f'Nouvelles fermes à bâtir : {K.SAISONS[a+1][0]}. Le grainetier en vend les graines.', 'color': 'green'}) if a < 7 else J({'text': 'La ville est accomplie. Les contrats infinis commencent !', 'color': 'green'})), 'function archipel:init/grainetier'])
             if a < 7: b.append(f'advancement grant @a only archipel:age{a+2}/root'); sync.append(f'execute if score #stage arc matches {i}.. run advancement grant @s only archipel:age{a+2}/root')
         p.fn(f'quete/fin{i}', b)
     p.fn('quete/synchro', sync)
@@ -415,9 +487,9 @@ def engine(p):
         'execute if score #coins arc < #cout arc run return run title @s actionbar ["",{"text":"Il faut ","color":"red"},{"score":{"name":"#cout","objective":"arc"},"color":"gold"},{"text":" couronnes","color":"red"}]',
         'scoreboard players operation #coins arc -= #cout arc', '$execute unless score #b$(i) arc = #b8 arc run scoreboard players add #b$(i) arc 0', '$function archipel:boost/b$(i)', 'execute at @s run playsound minecraft:block.note_block.chime master @s ~ ~ ~ 1 1.4', 'function archipel:boutique/rafraichir', 'function archipel:hud/maj'])
     p.files['data/archipel/function/boutique/acheter.mcfunction'] = b'\n'.join(l for l in p.files['data/archipel/function/boutique/acheter.mcfunction'].split(b'\n') if b'#b8 arc run' not in l)
-    after = {1: [f'execute if score #b1 arc matches {l} run function archipel:ile/ext{l}' for l in range(1, 5)] + ['title @a actionbar {"text":"L’île s’agrandit !","color":"green"}'],
+    after = {1: [f'execute if score #b1 arc matches {l} run function archipel:ile/ext{l}' for l in range(1, 5)] + ['title @a actionbar {"text":"Un îlot surgit de la mer !","color":"green"}'],
              2: [], 3: [f'execute if score #b3 arc matches {l} run gamerule randomTickSpeed {3+3*l}' for l in range(1, 6)], 4: [], 5: [], 6: ['function archipel:quete/afficher'], 7: [],
-             8: [f'execute if score #b8 arc matches {l-1} run loot give @s loot archipel:colis/n{l}' for l in range(1, 9)]}
+             8: [f'execute if score #stage arc matches {5*a-5}..{5*a-1 if a < 8 else ""} run loot give @s loot archipel:colis/age{a}' for a in range(1, 9)]}
     for i, a in after.items(): p.fn(f'boost/b{i}', ([f'scoreboard players add #b{i} arc 1'] if i < 8 else []) + a)
     p.fn('boutique/rafraichir', [f'function archipel:boutique/etiquette {{i:{i}}}' for i in range(1, 9)])
     p.fn('boutique/etiquette', ['$data modify storage archipel:tmp b set value {i:$(i)}', 'function archipel:boutique/cout with storage archipel:tmp b', 'execute store result storage archipel:tmp b.c int 1 run scoreboard players get #cout arc', 'data modify storage archipel:tmp b.k set value "red"', 'execute if score #coins arc >= #cout arc run data modify storage archipel:tmp b.k set value "green"',
@@ -435,7 +507,7 @@ def data(p):
     bg = ['dirt', 'mud_bricks', 'sandstone_bottom', 'cobblestone', 'bricks', 'polished_deepslate', 'gray_concrete', 'cyan_concrete']
     icons = ['campfire', 'copper_ingot', 'quartz_pillar', 'iron_sword', 'bookshelf', 'blast_furnace', 'glass', 'beacon']
     for a in range(8):
-        p.js(f'archipel/advancement/age{a+1}/root', {'display': disp(f'{a+1}. {city.AGES[a]}', 'Cinq commandes à livrer pour faire évoluer la ville.', 'minecraft:' + icons[a], background=f'minecraft:textures/block/{bg[a]}.png', show_toast=False), 'criteria': IMP})
+        p.js(f'archipel/advancement/age{a+1}/root', {'display': disp(f'{a+1}. {city.AGES[a]}', f'Cinq commandes à livrer pour faire évoluer la ville.\nNouvelles fermes : {K.SAISONS[a][0]}.', 'minecraft:' + icons[a], background=f'minecraft:textures/block/{bg[a]}.png', show_toast=False), 'criteria': IMP})
         for k in range(5):
             t, s, icon, items = K.QUESTS[5*a+k]
             d = s + '\n' + '\n'.join(f'• {n} × {q}' for n, _, q in items) + (f'\nLa ville en mange {K.APPETIT[5*a+k]} % par minute.' if 5*a+k in K.APPETIT else '') + f'\n→ {K.REWARDS[5*a+k]} couronnes'
@@ -444,11 +516,12 @@ def data(p):
     for i, par, t, d, icon, c in K.TECH:
         p.js(f'archipel/advancement/technique/{i}', {'parent': f'archipel:technique/{par or "root"}', 'display': disp(t, f'{d}\n→ {c} couronnes', icon), 'criteria': {'x': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': icon}]}}}, 'rewards': {'function': f'archipel:prime/{c}'}})
         p.fn(f'prime/{c}', [f'scoreboard players add #coins arc {c}', f'title @s actionbar {{"text":"+{c} couronnes","color":"gold"}}'])
-    def table(path, kind, pool, rolls, mul=1):
-        p.js(f'archipel/loot_table/{path}', {'type': f'minecraft:{kind}', 'pools': [{'rolls': rolls, 'entries': [{'type': 'minecraft:item', 'name': i if ':' in i else 'minecraft:' + i, 'weight': w,
-             **({'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': round(a * mul), 'max': round(b * mul)}}]} if b > 1 else {})} for i, a, b, w in pool]}]})
+    def table(path, kind, pool, rolls, mul=1, sure=None):
+        p.js(f'archipel/loot_table/{path}', {'type': f'minecraft:{kind}', 'pools': [{'rolls': n, 'entries': [{'type': 'minecraft:item', 'name': i if ':' in i else 'minecraft:' + i, 'weight': w,
+             **({'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': round(a * mul), 'max': round(b * mul)}}]} if b > 1 else {})} for i, a, b, w in q]} for n, q in ((rolls, pool), *(((1, sure),) if sure else ()))]})
     for l in range(1, 9): table(f'mine/n{l}', 'chest', K.MINE[(l - 1) // 2], 1 + (l + 1) // 2)
-    for l in range(1, 9): table(f'colis/n{l}', 'chest', K.CRATE, 2 + (l + 1) // 2)
+    # un colis contient toujours un lot de semences ; la famille de l'âge en cours sort trois fois plus souvent
+    for a in range(1, 9): table(f'colis/age{a}', 'chest', K.CRATE, 1 + (a + 1) // 2, sure=[(o, 1 if 'egg' in o or 'bucket' in o else 2, 1 if 'egg' in o or 'bucket' in o else 4, 3 if g == a - 1 else 1) for g in range(a) for _, o, _ in K.SAISONS[g][1]])
 
 
 def mod_class(p):

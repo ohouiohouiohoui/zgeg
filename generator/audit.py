@@ -5,13 +5,13 @@ M, C, F, A = 'minecraft:', 'create:', 'farmersdelight:', 'archipel:'
 # secondes par opération d'UNE machine à 128 tr/min (formules de Create 6 ; four : 1 ventilateur traite par lots)
 SEC = dict(mix=3.5, compact=1.2, press=.8, cut=.8, deploy=.8, fill=1., mill=1., cook=.6, smelt=.6, haunt=.6, craft=1.5, grid=4., chain=.8)
 # récolte horaire d'une case de champ irrigué, vitesse de pousse d'origine (tirage aléatoire 3) ; None : ne pousse pas
-YIELD = {M+'wheat': 2.5, M+'wheat_seeds': 4., M+'carrot': 7., M+'potato': 7., M+'beetroot': 6., F+'tomato': 7., F+'onion': 7., F+'cabbage': 4., F+'rice': 2.5, M+'sugar_cane': 6.6, M+'cocoa_beans': 14., M+'sweet_berries': 20.}
+YIELD = {M+'wheat': 2.5, M+'wheat_seeds': 4., M+'carrot': 7., M+'potato': 7., M+'beetroot': 6., F+'tomato': 7., F+'onion': 7., F+'cabbage': 4., F+'rice': 2.5, M+'sugar_cane': 6.6, M+'cocoa_beans': 14., M+'sweet_berries': 20., M+'melon': 3., M+'cactus': 6.6, M+'bamboo': 15., M+'glow_berries': 6., M+'nether_wart': 4., M+'chorus_fruit': 4.}
 FERTILE = 6                                                     # terres fertiles au maximum : pousse × 6
 BURN = 160.                                                     # un gâteau de Blaze surchauffe 160 s
 
 # premier âge (1-8) où chaque ressource est garantie : île de départ, sous-sol, puis cadeaux de fin d'âge
-START = {M+x: 1 for x in 'wheat wheat_seeds carrot potato beetroot sweet_berries sugar_cane apple egg beef chicken mutton porkchop cod dried_kelp bowl iron_ingot gold_ingot glowstone_dust'.split()} | {F+'ham': 1, '~water': 1}
-SEEDS = {F+'tomato_seeds': F+'tomato', F+'cabbage_seeds': F+'cabbage', M+'pumpkin_seeds': M+'pumpkin'}
+START = {M+x: 1 for x in 'wheat wheat_seeds carrot potato sugar_cane apple beef mutton cod dried_kelp bowl iron_ingot gold_ingot glowstone_dust'.split()} | {'~water': 1}
+SEEDS = {F+'tomato_seeds': F+'tomato', F+'cabbage_seeds': F+'cabbage', M+'pumpkin_seeds': M+'pumpkin', M+'melon_seeds': M+'melon', M+'beetroot_seeds': M+'beetroot', M+'chicken_spawn_egg': M+'egg', M+'chorus_flower': M+'chorus_fruit', M+'pig_spawn_egg': M+'porkchop'}
 
 
 def ages():
@@ -20,6 +20,8 @@ def ages():
     for n, g in enumerate(K.GIFTS):
         for x in g:
             i = x.split('*')[0]; a.setdefault(SEEDS.get(i, i), n + 2)
+            if i == M+'chicken_spawn_egg': a.setdefault(M+'chicken', n + 2)
+            if i == M+'pig_spawn_egg': a.setdefault(F+'ham', n + 2)
     return a
 
 
@@ -46,9 +48,33 @@ def report():
     return rows
 
 
+# matière première -> ce que vend le grainetier pour la produire ; les autres viennent du sous-sol, de l'eau ou des arbres
+SOURCE = {M+'melon': M+'melon_seeds', M+'chorus_fruit': M+'chorus_flower'} | {M+x: M+x for x in 'wheat_seeds carrot potato sweet_berries sugar_cane cocoa_beans brown_mushroom red_mushroom cactus bamboo glow_berries nether_wart'.split()} | {F+'onion': F+'onion', F+'rice': F+'rice', F+'cabbage': F+'cabbage_seeds', F+'tomato': F+'tomato_seeds',
+          M+'wheat': M+'wheat_seeds', M+'beetroot': M+'beetroot_seeds', M+'pumpkin': M+'pumpkin_seeds', M+'apple': M+'oak_sapling', M+'bowl': M+'oak_sapling', M+'dried_kelp': M+'kelp', M+'egg': M+'chicken_spawn_egg', M+'chicken': M+'chicken_spawn_egg',
+          M+'beef': M+'cow_spawn_egg', M+'porkchop': M+'pig_spawn_egg', F+'ham': M+'pig_spawn_egg', M+'mutton': M+'sheep_spawn_egg', M+'cod': M+'cod_bucket'}
+AUTRE = {M+'iron_ingot': 'sous-sol', M+'gold_ingot': 'sous-sol', M+'glowstone_dust': 'sous-sol', '~water': 'mer'}
+
+
+DEPART = {M+'wheat_seeds'}                                          # donné au départ, et l'herbe en redonne sans fin
+
+
+def acces():
+    """[(âge du premier usage, ingrédient brut, où le trouver)] pour toutes les quêtes et tous les contrats."""
+    vendu = {o: a + 1 for a, (_, t) in enumerate(K.SAISONS) for _, o, _ in t} | {i: 1 for i in DEPART}; out = []; vus = set()
+    for s, q in enumerate(K.QUESTS + K.CONTRACTS):
+        age = min(8, s // 5 + 1)
+        for i in sorted(set(Q.raw([q])) - vus):
+            vus.add(i)
+            if i in AUTRE: out.append((age, i, AUTRE[i])); continue
+            o = SOURCE.get(i); assert vendu.get(o, 99) <= age, ('ingrédient inaccessible', q[0], i, o, vendu.get(o))
+            out.append((age, i, 'départ' if o in DEPART else f'grainetier dès l’âge {vendu[o]} : {o.split(":")[1]}'))
+    for a in range(1, 9): assert sum(x[0] == a and x[2] != 'mer' for x in out) >= 3, ('trop peu de nouveaux ingrédients', a, [x for x in out if x[0] == a])
+    return out
+
+
 def check():
     """Refuse un pack bloquant, trop facile ou infaisable."""
-    Q.curve(K.QUESTS); R = report(); mean = lambda k: [sum(r[k] for r in R[5*a:5*a+5]) / 5 for a in range(8)]; m = mean('machine')
+    acces(); Q.curve(K.QUESTS); R = report(); mean = lambda k: [sum(r[k] for r in R[5*a:5*a+5]) / 5 for a in range(8)]; m = mean('machine')
     assert not any(r['late'] for r in R), ('ingrédient introuvable', [(r['name'], r['late']) for r in R if r['late']])
     assert all(x < y for x, y in zip(m, m[1:])), ('travail non croissant', m)
     last = [r['machine'] for r in R[35:]]; assert last == sorted(last) and last[-1] >= 3 * max(r['machine'] for r in R[:35]), ('fin trop facile', last)

@@ -14,7 +14,7 @@ elle gagne du terrain sur la mer jusqu'à former un cercle complet autour de ton
 
 ## Installer
 
-1. Télécharge [`dist/Archipel-1.3.1.mrpack`](dist/Archipel-1.3.1.mrpack).
+1. Télécharge [`dist/Archipel-1.4.0.mrpack`](dist/Archipel-1.4.0.mrpack).
 2. Ouvre-le avec **Modrinth App** ou **Prism Launcher** (Ajouter une instance → Importer).
 3. Crée un nouveau monde en laissant le type de monde **Par défaut** : c'est l'archipel. Attends quelques secondes que les îles se construisent.
 
@@ -25,9 +25,10 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Les mondes existants ne sont p
 - **Tout est cuisine** : la ville ne commande et n'achète que de la nourriture. On commence par des baies et du pain, on finit par un banquet assemblé sur 25 établis mécaniques.
 - **Le quai** : le tonneau à l'est avale chaque seconde les aliments. Un entonnoir Create suffit à l'alimenter. Plus une recette est longue, mieux elle paie. Le reste n'est pas accepté : filtre tes tapis.
 - **Quêtes** : la commande en cours est à droite de l'écran, l'ensemble dans les progrès (touche `L`). 5 quêtes par âge. La ville avance à chaque quart de commande livré : 4 étapes de chantier par quête, 20 par âge.
-- **Nouveaux plats** : une fois Farmer's Delight et les gourmandises de Create automatisés, ils deviennent les ingrédients de 18 plats inédits (triple burger, maki, pizza, lasagnes, macaron, opéra, repas orbital, banquet stellaire…), presque tous en assemblage séquencé. Les recettes sont dans JEI.
+- **Nouveaux plats** : une fois Farmer's Delight et les gourmandises de Create automatisés, ils deviennent les ingrédients de 19 plats inédits (triple burger, maki, pizza, lasagnes, macaron, opéra, repas orbital, banquet stellaire…), presque tous en assemblage séquencé. Les recettes sont dans JEI.
 - **Une fin exigeante** : à l'âge futuriste, la ville mange chaque minute 1 à 2 % de la commande en cours. Chaque quart atteint est acquis. Produis vite, ou stocke avant de livrer. Détails dans l'[audit](docs/audit.md).
-- **Boutique** : clic droit sur un comptoir. Agrandir l'île, commerce, terres fertiles, mine automatique, main-d'œuvre, négociation, impôts, colis mystère.
+- **Une famille d'ingrédients par âge** : du blé au chorus, chaque âge demande de nouvelles fermes. Le grainetier, à l'est de la boutique, en vend toutes les graines et les bêtes contre du blé.
+- **Boutique** : clic droit sur un comptoir. Nouveaux îlots (reliés par un pont, sans jamais toucher à tes constructions), commerce, terres fertiles, mine automatique, main-d'œuvre, négociation, impôts, colis mystère.
 - **Quai de la ville** : livrer là-bas (tapis, train, bateau…) paie +50 %.
 - **Sous-sol** : l'île de départ contient au moins deux fois les minerais nécessaires à toutes les quêtes et aux machines, blocs du Nether compris.
 - **Limite** : un courant te ramène si tu dépasses le quai de la ville (84 blocs). La ville se regarde grandir depuis l'eau.

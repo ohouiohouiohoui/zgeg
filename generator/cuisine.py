@@ -16,6 +16,7 @@ PLATS = {
  'barre_chocolatee': ('Barre chocolatée', 8, .7, 'barre', '9a5c38 74402a 53291d 341812', 'ffd772 f0a832 c07a22 7c4a18'),
  'tourte_crue': ('Tourte crue', 2, .2, 'tourte', 'f7ead0 e6cfa4 c2a473 8f7147', None),
  'tourte': ('Tourte de l’usine', 13, .9, 'tourte', 'f6c878 dc9c48 ab6a2a 6c3c18', None),
+ 'cornichon': ('Cornichons de cactus', 2, .3, 'frites', 'b8e070 86b848 58862e 34541c', None),
  'triple_burger': ('Triple burger', 16, 1.0, 'burger', 'f3bf6e d8913f a7622a 6c3a1a', '8b4a30 68331f 7fc24a ffd052'),
  'gamelle': ('Gamelle de l’ouvrier', 20, 1.1, 'gamelle', 'dfe5e8 a9b4ba 717d85 434c54', 'f2b93c c93a2c 6da33c 74402a'),
  'maki': ('Maki', 6, .7, 'maki', '4f6b4a 34503a 24382c 162420', 'ffffff eef0e4 f59a3a ffd84a'),
@@ -51,6 +52,7 @@ RECIPES = {
  F+'beef_stew': R('mix', 1, [F+'minced_beef', '#c:crops/carrot', '#c:crops/potato', M+'bowl', ('~water', 250)], heat=1),
  F+'ratatouille': R('mix', 1, ['#c:crops/tomato', '#c:crops/onion', '#c:crops/beetroot', '#c:crops/carrot', M+'bowl'], heat=1),
  F+'fish_stew': R('mix', 1, ['#c:foods/safe_raw_fish', F+'tomato_sauce', '#c:crops/onion', ('~water', 250)], heat=1),
+ F+'baked_cod_stew': R('mix', 1, ['#c:foods/raw_cod', '#c:crops/potato', '#c:eggs', '#c:crops/tomato', ('~water', 250)], heat=1),
  F+'pasta_with_meatballs': R('mix', 1, [F+'minced_beef', F+'raw_pasta', F+'tomato_sauce', ('~water', 250)], heat=1),
  F+'dumplings': R('mix', 2, [C+'dough', '#c:crops/cabbage', '#c:crops/onion', F+'minced_beef'], heat=1),
  '~milk': R('mix', 1000, [F+'rice', ('~water', 1000)], name='lait_de_riz'),
@@ -63,13 +65,14 @@ RECIPES = {
  A+'conserve_ragout': R('press', 1, [A+'conserve_ouverte']),
  A+'barre_chocolatee': R('chain', 1, [C+'bar_of_chocolate', '~create:honey:100', '+'+M+'cookie', '~create:chocolate:100', 'presse'], loops=1),
  A+'fromage': R('compact', 1, [('~milk', 500)]),
- A+'triple_burger': R('chain', 1, [F+'hamburger', '+'+F+'beef_patty', '+'+A+'fromage', '+'+F+'tomato_sauce', 'presse'], loops=2),
+ A+'cornichon': R('mix', 2, [M+'cactus', ('~water', 250)], heat=1),
+ A+'triple_burger': R('chain', 1, [F+'hamburger', '+'+F+'beef_patty', '+'+A+'fromage', '+'+A+'cornichon', '+'+F+'tomato_sauce', 'presse'], loops=2),
  A+'tourte_crue': R('chain', 1, [F+'pie_crust', '+'+F+'minced_beef', '+'+F+'onion', '+'+M+'brown_mushroom', 'presse', '+'+F+'pie_crust'], loops=1),
  A+'tourte': R('smelt', 1, [A+'tourte_crue']),
  A+'gamelle': R('chain', 1, [A+'boite_vide', '+'+A+'triple_burger', '+'+A+'frites', '+'+A+'barre_chocolatee', 'presse'], loops=1),
  # Moderne
  A+'pate_etalee': R('press', 1, [C+'dough']),
- A+'maki': R('chain', 4, [M+'dried_kelp', '+'+F+'cooked_rice', '+'+M+'carrot', '+'+F+'fried_egg', 'presse', 'coupe'], loops=2),
+ A+'maki': R('chain', 4, [M+'dried_kelp', '+'+F+'cooked_rice', '+'+M+'bamboo', '+'+F+'fried_egg', 'presse', 'coupe'], loops=2),
  A+'pizza_crue': R('chain', 1, [A+'pate_etalee', '+'+F+'tomato_sauce', '+'+A+'fromage', '+'+F+'beef_patty', '+'+F+'onion'], loops=1),
  A+'pizza': R('smelt', 1, [A+'pizza_crue']),
  A+'lasagnes_crues': R('chain', 1, [A+'pate_etalee', '+'+F+'minced_beef', '+'+F+'tomato_sauce', '+'+A+'fromage', '+'+A+'pate_etalee', 'presse'], loops=3),
@@ -79,13 +82,13 @@ RECIPES = {
  A+'coque': R('smelt', 1, [A+'pate_macaron']),
  A+'macaron': R('chain', 1, [A+'coque', '+'+A+'creme_patissiere', '+'+A+'coque', 'presse'], loops=1),
  A+'opera': R('chain', 1, [F+'cake_slice', '~create:tea:50', '+'+A+'creme_patissiere', '~create:chocolate:50', 'presse'], loops=4),
- A+'menu_gastronomique': R('chain', 1, [C+'golden_sheet', '+'+F+'ratatouille', '+'+A+'lasagnes', '+'+A+'pizza', '+'+A+'macaron', '+'+A+'opera', 'presse'], loops=1),
+ A+'menu_gastronomique': R('chain', 1, [C+'golden_sheet', '+'+F+'ratatouille', '+'+A+'lasagnes', '+'+A+'pizza', '+'+A+'macaron', '+'+A+'opera', '+'+M+'glow_berries', 'presse'], loops=1),
  # Futur
- A+'perle_saveur': R('mix', 4, [C+'chocolate_glazed_berries', A+'macaron', M+'glowstone_dust', ('~create:chocolate', 250), ('~create:honey', 250)], heat=2),
- A+'trame_proteique': R('mix', 2, [(F+'cooked_rice', 2), A+'fromage', F+'minced_beef', ('~milk', 250)], heat=2),
+ A+'perle_saveur': R('mix', 4, [C+'chocolate_glazed_berries', A+'macaron', M+'glowstone_dust', M+'nether_wart', ('~create:chocolate', 250), ('~create:honey', 250)], heat=2),
+ A+'trame_proteique': R('mix', 2, [(F+'cooked_rice', 2), A+'fromage', F+'minced_beef', M+'red_mushroom', ('~milk', 250)], heat=2),
  A+'steak_synthese_cru': R('chain', 1, [A+'trame_proteique', '+'+A+'perle_saveur', '~milk:100', '+'+A+'trame_proteique', 'presse'], loops=4),
  A+'steak_synthese': R('haunt', 1, [A+'steak_synthese_cru']),
- A+'cube_nutritif': R('compact', 4, [(A+'conserve_ragout', 2), A+'pizza', A+'steak_synthese', A+'perle_saveur'], heat=2),
+ A+'cube_nutritif': R('compact', 4, [(A+'conserve_ragout', 2), A+'pizza', A+'steak_synthese', A+'perle_saveur', M+'chorus_fruit'], heat=2),
  A+'repas_orbital': R('chain', 1, [C+'golden_sheet', '+'+A+'steak_synthese', '+'+A+'cube_nutritif', '~create:tea:100', '+'+A+'macaron', 'presse'], loops=3),
  A+'banquet_stellaire': R('grid', 1, ['PCOCP', 'BGMGS', 'ORNRO', 'TGMGH', 'PCOCP'], key={'P': A+'perle_saveur', 'C': M+'bread', 'O': A+'repas_orbital', 'B': M+'pumpkin_pie', 'S': F+'ratatouille', 'G': A+'gamelle',
         'M': A+'menu_gastronomique', 'R': A+'cube_nutritif', 'N': M+'cake', 'T': F+'shepherds_pie_block', 'H': F+'honey_glazed_ham_block'}),
@@ -96,6 +99,8 @@ KNOWN = {
  M+'baked_potato': R('cook', 1, [M+'potato']), M+'cooked_beef': R('cook', 1, [M+'beef']), M+'cooked_chicken': R('cook', 1, [M+'chicken']), M+'cooked_mutton': R('cook', 1, [M+'mutton']),
  M+'sugar': R('craft', 1, [M+'sugar_cane']), M+'cookie': R('craft', 8, [(M+'wheat', 2), M+'cocoa_beans']), M+'pumpkin_pie': R('craft', 1, [M+'pumpkin', M+'sugar', M+'egg']),
  F+'fried_egg': R('cook', 1, [M+'egg']), F+'egg_sandwich': R('craft', 1, [M+'bread', (F+'fried_egg', 2)]), F+'cabbage_leaf': R('cut', 2, [F+'cabbage']),
+ M+'beetroot_soup': R('craft', 1, [(M+'beetroot', 6), M+'bowl']), M+'melon_slice': R('cut', 9, [M+'melon']), F+'pumpkin_slice': R('cut', 4, [M+'pumpkin']),
+ F+'fruit_salad': R('craft', 1, [M+'apple', (M+'melon_slice', 2), (M+'sweet_berries', 2), F+'pumpkin_slice', M+'bowl']),
  F+'mixed_salad': R('craft', 1, [F+'cabbage_leaf', F+'tomato', M+'beetroot', M+'bowl']), F+'tomato_sauce': R('mix', 1, [(F+'tomato', 2)]),
  F+'pie_crust': R('mix', 1, [(M+'wheat', 3), ('~milk', 250)]), F+'apple_pie': R('craft', 1, [F+'pie_crust', (M+'apple', 3), (M+'wheat', 3), (M+'sugar', 2)]),
  F+'beef_patty': R('cook', 1, [F+'minced_beef']), F+'cooked_bacon': R('cook', 1, [F+'bacon']), F+'bacon_sandwich': R('craft', 1, [M+'bread', F+'cooked_bacon', F+'cabbage_leaf', F+'tomato']),
@@ -111,8 +116,8 @@ KNOWN = {
  '~createaddition:seed_oil': R('compact', 100, [M+'wheat_seeds']), C+'golden_sheet': R('press', 1, [M+'gold_ingot']), C+'iron_sheet': R('press', 1, [M+'iron_ingot']),
 }
 RAW = {M+'wheat': 2, M+'dried_kelp': 1, M+'carrot': 1, M+'potato': 1, M+'beetroot': 2, F+'tomato': 2, F+'onion': 2, F+'cabbage': 3, F+'rice': 2, M+'apple': 3, M+'sweet_berries': 1, M+'sugar_cane': 1, M+'cocoa_beans': 2, M+'egg': 4,
-       M+'pumpkin': 3, M+'brown_mushroom': 3, M+'cod': 4, M+'beef': 6, M+'chicken': 5, M+'mutton': 5, M+'porkchop': 6, F+'ham': 14, M+'wheat_seeds': 0, M+'bowl': 1, M+'gold_ingot': 12, M+'iron_ingot': 6, M+'glowstone_dust': 6, '~water': 0}
-TAGS = {'#c:crops/tomato': F+'tomato', '#c:crops/onion': F+'onion', '#c:crops/cabbage': F+'cabbage', '#c:crops/carrot': M+'carrot', '#c:crops/potato': M+'potato', '#c:crops/beetroot': M+'beetroot', '#c:eggs': M+'egg', '#c:foods/safe_raw_fish': M+'cod'}
+       M+'pumpkin': 3, M+'melon': 6, M+'brown_mushroom': 3, M+'red_mushroom': 3, M+'cactus': 2, M+'bamboo': 1, M+'glow_berries': 2, M+'nether_wart': 3, M+'chorus_fruit': 5, M+'cod': 4, M+'beef': 6, M+'chicken': 5, M+'mutton': 5, M+'porkchop': 6, F+'ham': 14, M+'wheat_seeds': 0, M+'bowl': 1, M+'gold_ingot': 12, M+'iron_ingot': 6, M+'glowstone_dust': 6, '~water': 0}
+TAGS = {'#c:crops/tomato': F+'tomato', '#c:crops/onion': F+'onion', '#c:crops/cabbage': F+'cabbage', '#c:crops/carrot': M+'carrot', '#c:crops/potato': M+'potato', '#c:crops/beetroot': M+'beetroot', '#c:eggs': M+'egg', '#c:foods/raw_cod': M+'cod', '#c:foods/safe_raw_fish': M+'cod'}
 WORK = dict(craft=1, cook=1, smelt=1, mill=1, cut=1.5, press=1.5, mix=2, fill=2.5, compact=2.5, deploy=3, haunt=6, chain=2.5, grid=80)   # valeur ajoutée d'un geste
 
 
