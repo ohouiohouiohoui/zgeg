@@ -3,7 +3,7 @@ import pathlib, sys, zipfile
 from . import pack, preview, city
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 
 
 def zip_to(path, files):
@@ -18,7 +18,12 @@ def main():
     zip_to(ROOT / f'dist/archipel-{VERSION}.jar', p.files)
     if '--images' in sys.argv:
         for a in range(9):
-            im = preview.render(states[5 * a], ROOT / f'docs/age{a}.png', s=5, top=78, bounds=(-70, 66, -66, 66))
+            g = states[a]
+            for x in range(-41, 42):
+                for z in range(-41, 42):
+                    q = pack.player_dist(x, z, 0)
+                    if q >= 0: g[x, 0, z] = 'sand' if q < 2.5 else 'grass_block'
+            preview.render(g, ROOT / f'docs/age{a}.png', s=2, top=80, bounds=(-216, 216, -216, 216))
     print(len(p.files), 'fichiers ; blocs changés par étape :', min(stats[1:]), 'à', max(stats))
     return p, states
 

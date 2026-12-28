@@ -7,7 +7,7 @@ C = dict(grass_block='6fa046', dirt='866043', coarse_dirt='775539', dirt_path='9
  stone='7d7d7d', cobblestone='7a7a7a', mossy_cobblestone='6b7a58', stone_bricks='7a7a79', gravel='837f7e', andesite='888889',
  polished_andesite='848786', smooth_stone='9e9e9e', packed_mud='8e6b50', mud_bricks='89684f', bone_block='e5e2cf', hay_block='a68b0c',
  oak='a2834f', spruce='725430', dark_oak='432b14', birch='c0af79', acacia='a85a32', mangrove='753630', cherry='e2b2ac', jungle='a07350',
- leaves='4f7f2c', cherry_leaves='e5add0', wheat='b9a339', farmland='51331a', quartz='ebe5de', calcite='dfe0dc', sandstone='d8cb9b',
+ leaves='4f7f2c', cherry_leaves='e5add0', short_grass='6fa046', wheat='b9a339', farmland='51331a', quartz='ebe5de', calcite='dfe0dc', sandstone='d8cb9b',
  terracotta='985e43', bricks='966153', brick='966153', copper='c06b4f', oxidized='52a284', iron_block='dcdcdc', iron_bars='888a88',
  deepslate='505052', blackstone='2a2329', glass='b5d9e6', sea_lantern='c4e0d6', glowstone='d6a95c', lantern='f0b050', campfire='e8842c',
  torch='ffd84a', prismarine='63a99b', dark_prismarine='335b4b', gold_block='f6d03d', purpur='a97da9', end_rod='f5efe0', amethyst_block='8561bf',

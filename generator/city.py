@@ -1,5 +1,6 @@
 """La ville voisine : 8 âges × 5 étapes (4 quartiers + centre)."""
 import math, random
+import numpy as np
 from .voxel import Grid
 
 AGES = ['Préhistoire', 'Âge du bronze', 'Antiquité', 'Moyen Âge', 'Renaissance',
@@ -579,102 +580,208 @@ def monument(a, r):
 
 
 # --- terrain & assemblage --------------------------------------------------
-def coast(x, z, rad, seed=0):
-    """Distance signée au rivage (positif = terre)."""
-    a = math.atan2(z, x)
-    n = 1.6 * math.sin(3 * a + seed) + 1.3 * math.sin(5 * a + 2 * seed + 1) + .9 * math.sin(9 * a + seed * 3)
-    return rad + n - (abs(x) ** 4 + abs(z) ** 4) ** .25
 
 
-CITY_R = 56
+# --- géographie : un anneau de terre naturel autour de l'île du joueur -----
+N = 216                                   # demi-côté de la carte
+RM = 144                                  # rayon moyen de l'anneau
+SPAN = [20, 43, 67, 91, 115, 139, 163, 200]   # demi-ouverture (degrés) de la ville à chaque âge ; 200 = cercle fermé
+STEPS = 20                                # étapes de chantier par âge (4 par quête)
+XX, ZZ = np.meshgrid(np.arange(-N, N + 1), np.arange(-N, N + 1), indexing='ij')
+RR = np.hypot(XX, ZZ); ANG = np.degrees(np.arctan2(ZZ, XX))
 
 
-def base_top():
-    """Couche de surface (y=0) de l'île vierge."""
-    g = Grid()
-    for x in range(-66, 67):
-        for z in range(-66, 67):
-            q = coast(x, z, CITY_R, 2)
-            if q >= 0: g.put(x, 0, z, 'sand' if q < 3 else 'grass_block')
-    return g
+def noise(scale, seed, octaves=3):
+    """Bruit fractal lissé, environ dans [-1, 1]."""
+    rng = np.random.default_rng(seed); out = np.zeros(XX.shape); amp = tot = 1.0; tot = 0
+    for _ in range(octaves):
+        n = int(2 * N / scale) + 3; g = rng.uniform(-1, 1, (n, n)); u, v = (XX + N) / scale, (ZZ + N) / scale
+        i, j = u.astype(int), v.astype(int); fu, fv = u - i, v - j; fu, fv = fu * fu * (3 - 2 * fu), fv * fv * (3 - 2 * fv)
+        out += amp * ((g[i, j] * (1 - fu) + g[i + 1, j] * fu) * (1 - fv) + (g[i, j + 1] * (1 - fu) + g[i + 1, j + 1] * fu) * fv)
+        tot += amp; amp *= .5; scale /= 2
+    return out / tot * 1.6
 
 
-def wild():
-    g = base_top(); r = R(11)
-    for _ in range(90):
-        x, z = r.randint(-42, 42), r.randint(-42, 42)
-        if not any((x + i, 2, z + j) in g for i in range(-3, 4) for j in range(-3, 4)): tree(g, x, z, r, r.choice(['oak', 'birch', 'oak']))
-    dock(g, 'oak_planks', 'oak_fence')
-    return g
+class Map:
+    """Tout ce qui ne dépend pas de l'âge : côtes, relief, parcelles, rues."""
+    def __init__(self, seed=7):
+        r = R(seed); rough = noise(46, seed) * 11 + noise(12, seed + 1, 2) * 2.5
+        thick = 43 + 5 * np.sin(np.radians(ANG * 3 + 40)) + 4 * np.sin(np.radians(ANG * 5 + 200))
+        v = RR - RM - 7 * np.sin(np.radians(ANG * 2 + 70)) - 5 * np.sin(np.radians(ANG * 5)); self.v = v
+        self.D = []
+        for span in SPAN:                                # distance au rivage : capsule arquée, bouts arrondis
+            over = np.maximum(0, np.radians(np.abs(ANG) - span + np.degrees(20 / RM)) * RM) if span < 180 else 0
+            self.D.append(np.minimum(thick - np.hypot(v, over) + rough, RR - 84 + noise(20, seed + 5) * 3))
+        for k in range(1, 8): self.D[k] = np.maximum(self.D[k], self.D[k - 1])
+        F = self.D[-1]; big = self.big = RM + 9 * np.sin(np.radians(ANG * 3 + 15)) + 5 * np.sin(np.radians(ANG * 7 + 80))
+        big[:] = big * np.clip(np.abs(ANG) / 12, 0, 1) + RM * (1 - np.clip(np.abs(ANG) / 12, 0, 1))
+        self.boul = np.abs(RR - big) <= 3.2; self.boul |= (np.abs(ZZ) <= 2) & (XX > 60) & (XX < RM)
+        # parcelles : (x0, z0, w, d, rot, genre) ; le monument, les places, puis des semis aléatoires
+        self.lots = [(RM - 12, -12, 25, 25, 3, 'monument')]; free = (F >= 5) & ~self.boul
+        for a in (31, 55, 79, 103, 127, 151, 180):
+            for sg in ((1, -1) if a < 180 else (1,)):
+                t = math.radians(a * sg); i = int(np.argmin(np.abs(ANG - a * sg) * 5 + np.abs(RR - big))); x, z = int(XX.flat[i]), int(ZZ.flat[i])
+                self.lots.append((x - 9, z - 9, 19, 19, 0, 'place'))
+        occupy = lambda l, m: free.__setitem__((slice(l[0] + N - m, l[0] + l[2] + N + m), slice(l[1] + N - m, l[1] + l[3] + N + m)), False)
+        for l in self.lots: occupy(l, 4)
+        for tries, sizes in ((14000, [(13, 13), (15, 13), (13, 13), (13, 11)]), (90000, [(13, 9), (13, 9), (11, 9)])):
+            for _ in range(tries):
+                w, d = r.choice(sizes); t, q = r.uniform(-math.pi, math.pi), r.uniform(82, 208); x, z = round(q * math.cos(t)) - w // 2, round(q * math.sin(t)) - d // 2
+                rot = r.randrange(4)
+                # façade tournée vers le boulevard
+                cx, cz = x + w // 2 + N, z + d // 2 + N
+                if not (20 < cx < 2 * N - 20 and 20 < cz < 2 * N - 20) or not free[cx, cz]: continue
+                s = 1 if RR[cx, cz] < big[cx, cz] else -1; dx, dz = s * math.cos(t), s * math.sin(t)
+                rot = (3 if dx > 0 else 1) if abs(dx) > abs(dz) else (0 if dz > 0 else 2)
+                if rot % 2: w, d = d, w; x, z = cx - N - w // 2, cz - N - d // 2
+                if free[x + N:x + w + N, z + N:z + d + N].all():
+                    l = (x, z, w, d, rot, 'grand' if min(w, d) > 10 else 'petit'); self.lots.append(l); occupy(l, 2)
+        # Voronoï des façades : les ruelles passent à égale distance des bâtiments
+        d1 = np.full(XX.shape, 999.); d2 = d1.copy(); own = self.owner = np.full(XX.shape, -1)
+        for i, (x, z, w, d, *_) in enumerate(self.lots):
+            sl = (slice(max(0, x + N - 60), x + w + N + 60), slice(max(0, z + N - 60), z + d + N + 60)); X, Z = XX[sl], ZZ[sl]
+            q = np.hypot(np.maximum(0, np.maximum(x - X, X - x - w + 1)), np.maximum(0, np.maximum(z - Z, Z - z - d + 1)))
+            a, b = d1[sl], d2[sl]; near = q < a
+            d2[sl] = np.where(near, a, np.minimum(b, q)); own[sl] = np.where(near, i, own[sl]); d1[sl] = np.where(near, q, a)
+        self.gap = d1; plaza = (own == 0) & (d1 <= 4); plaza |= np.isin(own, [i for i, l in enumerate(self.lots) if l[5] == 'place']) & (d1 <= 2)
+        self.street = ((d2 - d1 <= 1.6) & (d2 < 16) & (F >= 4)) | plaza
+        self.street &= d1 > 0; self.boul &= d1 > 0
+        # relief : petites collines, aplanies sous les bâtiments
+        H = np.clip((noise(70, seed + 9, 2) + .15) * 6, 0, 6) * np.clip((F - 3) / 14, 0, 1) * np.clip((np.hypot(XX - RM, ZZ) - 22) / 30, 0, 1) * np.clip((np.abs(ZZ) + np.maximum(0, XX - RM) - 6) / 20, 0, 1)
+        L = np.array([H[x + w // 2 + N, z + d // 2 + N] for x, z, w, d, *_ in self.lots]).round()
+        t = np.clip((d1 - 1) / 5, 0, 1); self.h = np.where(own >= 0, L[own] * (1 - t) + H * t, H).round().astype(int)
+        self.cells = [[] for _ in self.lots]
+        for i, j in zip(*np.nonzero((F >= 0) & (own >= 0))): self.cells[own[i, j]].append((int(i) - N, int(j) - N))
+
+    def at(self, arr, x, z): return arr[x + N, z + N].item()
 
 
-def dock(g, plank, post):
-    """Quai de la ville côté joueur (ouest) : les deux tonneaux de livraison y sont posés."""
-    g.box(-66, 0, -4, -51, 0, 4, plank)
-    for x in (-66, -62, -58):
-        for z in (-4, 4): g.box(x, -6, z, x, -1, z, 'oak_log[axis=y]'); g.put(x, 1, z, post); g.put(x, 2, z, 'lantern[hanging=false]')
+class World(dict):
+    """État absolu {(x,y,z): bloc} qui note l'ancienne valeur de tout ce qui change."""
+    def __init__(self): self.old = {}
+    def diff(self):
+        d = {p: self.get(p) for p, o in self.old.items() if self.get(p) != o}; self.old = {}
+        return d
 
 
-QUADS = [(-1, 1), (-1, -1), (1, 1), (1, -1)]      # d'abord les quartiers visibles depuis l'île du joueur
+class View(Grid):
+    """Accès de type Grid au monde, avec suivi du sommet de chaque colonne."""
+    def __init__(self, w): self.w, self.top = w, {}
+    def __contains__(self, p): return p in self.w
+    def __getitem__(self, p): return self.w[p]
+    def get(self, p, d=None): return self.w.get(p, d)
+    def __setitem__(self, p, b):
+        self.w.old.setdefault(p, self.w.get(p)); self.w[p] = b; c = p[0], p[2]
+        if p[1] > self.top.get(c, -1): self.top[c] = p[1]
+    def pop(self, p, d=None):
+        if p in self.w: self.w.old.setdefault(p, self.w[p]); return self.w.pop(p)
+        return d
+    def cut(self, x, z, h):
+        for y in range(h + 1, self.top.get((x, z), h) + 1): self.pop((x, y, z))
+        self.top[x, z] = h
+
+
 DOCKS = [('oak_planks', 'oak_fence'), ('packed_mud', 'mud_brick_wall'), ('smooth_sandstone', 'sandstone_wall'), ('cobblestone', 'cobblestone_wall'),
          ('polished_andesite', 'stone_brick_wall'), ('stone_bricks', 'create:brass_casing'), ('gray_concrete', 'iron_bars'), ('smooth_quartz', 'quartz_pillar[axis=y]')]
+TREES = ['oak', 'oak', 'birch', 'oak', 'birch', 'oak', 'oak', 'cherry']
+WILD = [.35, .25, .16, .08, .05, .03, .03, .03]       # part de parcelles laissées à la nature
 
 
-def clear(g, x0, z0, x1, z1):
-    for p in [p for p in g if p[1] > 0 and x0 <= p[0] <= x1 and z0 <= p[2] <= z1]: del g[p]
+def dock(g, m, age):
+    """Ponton de la ville, face à l'île du joueur (les tonneaux de livraison sont à son extrémité)."""
+    plank, post = DOCKS[age]
+    for x in range(78, 125):
+        for z in range(-4, 5):
+            if m.at(m.D[0], x, z) < 0 or x < 94: g[x, 0, z] = plank
+    for x in (78, 82, 86):
+        for z in (-4, 4): g.box(x, -6, z, x, -1, z, 'oak_log[axis=y]'); g[x, 1, z] = post; g[x, 2, z] = 'lantern[hanging=false]'
 
 
-def district(g, age, q):
-    sx, sz = QUADS[q]; r = R(age * 100 + q * 7 + 3); big, small = STYLES[age]
-    (x0, x1), (z0, z1) = sorted((sx * 4, sx * 45)), sorted((sz * 4, sz * 45))
-    plaza = {p: b for p, b in g.items() if max(abs(p[0]), abs(p[2])) <= 12}
-    clear(g, x0, z0, x1, z1); g.update(plaza)
-    main, alt, line = ROADS[age]
-    for x in range(4, 45):
-        for z in range(4, 45):
-            if x > 12 or z > 12: g.put(sx * x, 0, sz * z, main if (x in (13, 28) or z in (13, 28)) else 'grass_block')
-    lots = [(14, 14, 13, 13), (30, 14, 13, 13), (14, 30, 13, 13), (30, 30, 13, 13), (4, 14, 9, 13), (4, 30, 9, 13), (14, 4, 13, 9), (30, 4, 13, 9)]
-    bi, si = r.sample(range(len(big)), min(4, len(big))), [(k + q) % len(small) for k in range(4)]
-    for i, (x, z, w, d) in enumerate(lots):
-        f = big[bi[i % len(bi)]] if i < 4 else small[si[i - 4]]
-        # façade tournée vers l'avenue la plus proche
-        if w == d: rot = (1 if sx > 0 else 3) if (i + q) % 2 else (2 if sz > 0 else 0)
-        elif w < d: rot = 1 if sx > 0 else 3
-        else: rot = 2 if sz > 0 else 0
-        lw, ld = (13, 13) if w == d else (13, 9)
-        b = f(lw, ld, r)
-        X = x if sx > 0 else -(x + w - 1); Z = z if sz > 0 else -(z + d - 1)
-        b = Grid({p: v for p, v in b.items() if 0 <= p[0] < lw and 0 <= p[2] < ld})
-        g.stamp(b, X, Z, lw, ld, rot)
-    for x, z in ((28, 13), (13, 28), (28, 43), (43, 28), (43, 43)):
-        if LAMPS[age]:
-            lamp(g, sx * x, sz * z, LAMPS[age][0], LAMPS[age][1])
+def surface(g, m, a, cells):
+    """Sol naturel : colonnes de terre, herbe, sable au ras de l'eau."""
+    D = m.D[a]
+    for x, z in cells:
+        h = m.at(m.h, x, z); g.cut(x, z, h)
+        for y in range(h): g[x, y, z] = 'dirt' if y > h - 3 else 'stone'
+        g[x, h, z] = 'sand' if m.at(D, x, z) < 3.2 and h <= 1 else 'grass_block'
 
 
-def centre(g, age):
-    r = R(age + 900); clear(g, -12, -12, 12, 12)
-    main, alt, line = ROADS[age]
-    for a in range(-51, 51):
-        for b in range(-3, 4):
-            for x, z in ((a, b), (b, a)):
-                if (x, 0, z) in g and max(abs(x), abs(z)) > 12:
-                    for y in range(1, 8): g.pop((x, y, z), None)
-                    g.put(x, 0, z, line if line and b == 0 and a % 4 < 2 else alt if abs(b) == 3 else main)
-    g.stamp(monument(age, r), -12, -12, 25, 25, 3)
-    if LAMPS[age]:
-        for a in range(-44, 45, 8):
-            if abs(a) > 13:
-                for b in (-3, 3): lamp(g, a, b, *LAMPS[age]); lamp(g, b, a, *LAMPS[age])
-    for p in [p for p in g if p[0] < -51 and abs(p[2]) <= 4 and p[1] >= 0]: del g[p]
-    for (x, y, z), b in base_top().items():
-        if x < -51 and abs(z) <= 4: g[x, y, z] = b
-    dock(g, *DOCKS[age])
+def plant(g, m, a, cells, r, density, kind):
+    """Arbres et fleurs dans les espaces libres."""
+    ok = [(x, z) for x, z in cells if m.at(m.D[a], x, z) >= 4 and not m.at(m.boul, x, z) and not m.at(m.street, x, z)]
+    r.shuffle(ok); put = []
+    for x, z in ok:
+        if len(put) >= len(cells) * density: break
+        if all(abs(x - u) + abs(z - v) > 5 for u, v in put): put.append((x, z)); tree(g, x, z, r, kind, y=m.at(m.h, x, z) + 1)
+    for x, z in ok:
+        h = m.at(m.h, x, z)
+        if r.random() < .05 and (x, h + 1, z) not in g and g.get((x, h, z)) == 'grass_block': g[x, h + 1, z] = r.choice(['poppy', 'dandelion', 'cornflower', 'short_grass', 'short_grass'])
 
 
-def stages():
-    """Produit 41 états successifs : île vierge puis un par quête accomplie."""
-    g = wild(); yield Grid(g)
-    for age in range(8):
-        for q in range(4):
-            district(g, age, q); yield Grid(g)
-        centre(g, age); yield Grid(g)
+def place(age, i, r):
+    """Place secondaire 19×19 : un grand bâtiment de l'époque au milieu des pavés."""
+    g = Grid(); main, alt, _ = ROADS[age]
+    g.disc(9, 0, 9, 11, main); g.disc(9, 0, 9, 8.6, alt, 7.6)
+    stars = [[bones, hut], [granary, mudhouse], [temple, baths], [church, watchtower, windmill], [domed, garden], [factory, gasometer], [tower, stadium], [spire, hoverpad, biodome]][age]
+    f = stars[i % len(stars)]; g.stamp(f(13, 13, r), 3, 3, 13, 13, i % 4); return g
+
+
+def develop(g, m, a, i):
+    """Reconstruit la parcelle i (bâtiment, jardin et bouts de rues qui lui appartiennent) dans le style de l'âge a."""
+    x, z, w, d, rot, kind = m.lots[i]; r = R(a * 4001 + i); D = m.D[a]; main, alt, line = ROADS[a]
+    cells = [c for c in m.cells[i] if m.at(D, *c) >= 0]
+    if not cells: return
+    built = D[x + N:x + w + N, z + N:z + d + N].min() >= 3.5 and (kind in ('monument', 'place') or r.random() >= WILD[a])
+    surface(g, m, a, cells)
+    lamps = []
+    for c in cells:
+        bo, st = m.at(m.boul, *c), m.at(m.street, *c)
+        if not (bo or st) or m.at(D, *c) < 2: continue
+        h = m.at(m.h, *c); off = m.at(RR - m.big, *c); arc = m.at(ANG, *c) * 2.5
+        g[c[0], h, c[1]] = (line if line and abs(off) < .55 and arc % 4 < 2 else alt if abs(off) > 2.3 else main) if bo else (alt if (c[0] * 7 + c[1] * 13) % 5 == 0 and a < 6 else main)
+        if LAMPS[a] and (c[0] + 2 * c[1]) % 5 == 0 and (abs(off) > 2.3 if bo else m.at(m.gap, *c) >= 2) and all(abs(c[0] - u) + abs(c[1] - v) > 10 for u, v in lamps): lamps.append(c)
+    if built:
+        big, small = STYLES[a]; f = None; lw, ld = (w, d) if rot % 2 == 0 else (d, w); h = m.at(m.h, x + w // 2, z + d // 2)
+        if kind == 'monument': b = monument(a, R(a + 900))
+        elif kind == 'place': b = place(a, i, r)
+        else:
+            f = r.choice(big if kind == 'grand' else small); near = min(math.hypot(x - u, z - v) for u, v, *_, k in m.lots[:14])
+            b = f(lw, ld, r, h=int((44 if f is spire else 34) - min(near, 60) * .4 + r.randint(-4, 8))) if f in (tower, spire) else f(lw, ld, r)
+        b = Grid({(p[0], p[1] + h, p[2]): v for p, v in b.items() if (kind == 'place' or 0 <= p[0] < lw and 0 <= p[2] < ld) and p[1] >= 0})
+        g.stamp(b, x, z, lw, ld, rot)
+    outside = [c for c in cells if not (x - 3 <= c[0] < x + w + 3 and z - 3 <= c[1] < z + d + 3)] if built else cells
+    plant(g, m, a, outside, r, .006 if built else .025, TREES[a])
+    if built:
+        for u, v in lamps: lamp(g, u, v, *LAMPS[a], y=m.at(m.h, u, v) + 1)
+
+
+def steps():
+    """Produit (monde, diff, terres à remblayer, point de repère) pour l'île vierge puis chacune des 160 étapes."""
+    m = Map(); w = World(); g = View(w); r = R(3)
+    land = lambda a, sg=0: [(int(i) - N, int(j) - N) for i, j in zip(*np.nonzero((m.D[a] >= 0) & ((m.D[a - 1] < 3.2) if a else True) & ((ZZ * sg >= 0) if sg else True)))]
+    c0 = land(0); surface(g, m, 0, c0); plant(g, m, 0, c0, r, .012, 'oak'); dock(g, m, 0); yield m, w, w.diff(), [(0, 0)], (110, 0, 0)
+    order = sorted(range(1, len(m.lots)), key=lambda i: abs(m.at(ANG, m.lots[i][0] + m.lots[i][2] // 2, m.lots[i][1] + m.lots[i][3] // 2)) + r.uniform(-7, 7))
+    for a in range(8):
+        jobs = []; todo = [1, -1] if a else []
+        for i in order:
+            c = m.cells[i]
+            if not any(m.at(m.D[a], *p) >= 0 for p in c): continue
+            if todo and any(m.at(m.D[a - 1], *p) < 0 <= m.at(m.D[a], *p) for p in c): jobs += [(6, 'land', sg) for sg in todo]; todo = []
+            jobs.append((3 if m.lots[i][5] == 'place' else 1, 'lot', i))
+        jobs += [(6, 'land', sg) for sg in todo]
+        total = sum(j[0] for j in jobs) + .001; groups = [[] for _ in range(STEPS)]; acc = 0
+        n = 0
+        for k in range(STEPS):                           # parts égales, jamais d'étape vide
+            while n < len(jobs) and (not groups[k] or acc < total * (k + 1) / STEPS and len(jobs) - n > STEPS - k - 1):
+                groups[k].append(jobs[n]); acc += jobs[n][0]; n += 1
+        groups[-1] += jobs[n:]
+        groups[-1].append((0, 'lot', 0))
+        for grp in groups:
+            fills, at = [], (110, 0, 0)
+            for _, kind, n in grp:
+                if kind == 'land':
+                    c = land(a, n); surface(g, m, a, c); plant(g, m, a, c, R(a * 9 + n), .012, TREES[a]); fills.append((a, n))
+                else:
+                    develop(g, m, a, n); l = m.lots[n]; at = next(((u, m.at(m.h, u, v), v) for u, v in m.cells[n] if m.at(m.street, u, v) and m.at(m.D[a], u, v) > 4), at)
+            if grp and grp[-1][2] == 0 and grp[-1][1] == 'lot': dock(g, m, a)
+            yield m, w, w.diff(), fills, at

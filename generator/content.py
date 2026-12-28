@@ -147,7 +147,7 @@ TECH = [
 GUIDE = [
  '§lARCHIPEL§r\n\nTu as une île. En face, une tribu vient de s’installer.\n\nNourris-la, équipe-la, et regarde-la traverser les âges… jusqu’au futur.',
  '§lVendre§r\n\nLe tonneau du §6quai§r (à l’est) avale tout objet qui a de la valeur, chaque seconde.\n\nIl te paie en §6couronnes§r et fait avancer la quête en cours.\n\nUn entonnoir Create suffit à l’alimenter !',
- '§lLes quêtes§r\n\nLa commande en cours est affichée à droite de l’écran.\n\nToutes les quêtes : touche §9L§r.\n\nChaque quête finie transforme un quartier. Cinq quêtes = un nouvel âge.',
+ '§lLes quêtes§r\n\nLa commande en cours est affichée à droite de l’écran.\n\nToutes les quêtes : touche §9L§r.\n\nLa ville se construit à chaque quart de quête. Cinq quêtes = un nouvel âge : elle s’étend jusqu’à encercler ton île.',
  '§lLa boutique§r\n\nAu nord de l’île, fais un clic droit sur un comptoir pour acheter un boost.\n\nIls profitent à tous les joueurs.',
  '§lLe quai de la ville§r\n\nLes tonneaux posés sur le quai d’en face paient §6+50 %§r.\n\nTapis, train ou bateau : à toi de trouver comment livrer là-bas.',
  '§lAstuces§r\n\n• Les minerais sont sous tes pieds.\n• Maintiens §9W§r sur un objet Create pour voir son tutoriel.\n• Perdu ? Tape §9/trigger ile§r pour revenir.',
