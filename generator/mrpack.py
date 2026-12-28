@@ -1,7 +1,8 @@
 """python3 -m generator.mrpack [--lock | --ajout]  ->  dist/Archipel-<v>.mrpack
 --ajout : ne fige que les mods de modpack.json encore absents, sans toucher aux versions déjà testées.
+--complet : ajoute dist/complet/, deux packs qui contiennent déjà tous les mods (non publiés : Essential interdit la redistribution).
 --lock : interroge Modrinth et fige versions + empreintes dans mods.lock.json."""
-import json, sys, urllib.parse, urllib.request
+import hashlib, json, sys, urllib.parse, urllib.request
 from . import build
 
 ROOT = build.ROOT
@@ -38,6 +39,18 @@ def lock(ajout=False):
     (ROOT / 'mods.lock.json').write_text(json.dumps({'neoforge': nf, 'mods': mods}, indent=1, ensure_ascii=False))
 
 
+def complet(index, jar):
+    """Tous les mods sont dedans. Joueur 1 à gauche de l'écran, joueur 2 à droite."""
+    cache = ROOT / 'dist/complet/mods'; cache.mkdir(parents=True, exist_ok=True); files = {f'overrides/mods/{jar}': (ROOT / 'dist' / jar).read_bytes()}
+    for f in index['files']:
+        c = cache / f['path'].split('/')[-1]
+        if not c.exists(): c.write_bytes(get(f['downloads'][0]))
+        if hashlib.sha512(c.read_bytes()).hexdigest() != f['hashes']['sha512']: raise SystemExit(f'empreinte fausse : {c}')
+        files['overrides/' + f['path']] = c.read_bytes()
+    for nom, titre, plus in ((f'joueur-{i}', f'Archipel (joueur {i})', {'overrides/config/archipel-ecran.txt': place}) for i, place in ((1, b'GAUCHE'), (2, b'DROITE'))):
+        build.zip_to(ROOT / f'dist/complet/Archipel-{build.VERSION}-{nom}.mrpack', {**files, **plus, 'modrinth.index.json': json.dumps({**index, 'name': titre, 'files': []}, indent=1, ensure_ascii=False).encode()})
+
+
 def main():
     if '--lock' in sys.argv or '--ajout' in sys.argv: lock('--ajout' in sys.argv)
     p, _ = build.main()
@@ -47,6 +60,7 @@ def main():
              'dependencies': {'minecraft': json.loads((ROOT / 'modpack.json').read_text())['minecraft'], 'neoforge': lk['neoforge']}}
     jar = f'archipel-{build.VERSION}.jar'
     build.zip_to(ROOT / f'dist/Archipel-{build.VERSION}.mrpack', {'modrinth.index.json': json.dumps(index, indent=1, ensure_ascii=False).encode(), f'overrides/mods/{jar}': (ROOT / 'dist' / jar).read_bytes()})
+    if '--complet' in sys.argv: complet(index, jar)
     print('dist/Archipel-%s.mrpack' % build.VERSION, len(lk['mods']), 'mods')
 
 

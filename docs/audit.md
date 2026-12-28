@@ -122,3 +122,8 @@ Avant, 11 cultures ou élevages arrivaient aux âges 2 et 3, puis presque plus r
 - **Renaissance** : 10 étoiles, plus 2 par contrat infini rempli (20 au plus). Les six bonus coûtent 224 étoiles au total. Commandes et primes : +50 % à chaque fois.
 - **Limite technique** : tous les bonus empilés, une pile de 64 banquets triplée reste sous 2^31 (vérifié à la construction).
 - **Essayé en jeu** : 40 quêtes de suite, deux Renaissances (dont une coupée par un arrêt du serveur), trois joueurs connectés. 2 500 blocs contrôlés après effacement et 2 500 dans la seconde ville, sans écart. Le rythme réel reste à juger en jouant.
+
+## Manettes et écran partagé (1.7)
+
+- **Essayé en jeu** : deux clients sur le même écran avec deux manettes simulées par SDL. Chacune ne commande que son joueur, même quand sa fenêtre n'a pas le clavier. Livre, marché, `F7`, `F8`, une seule manette, monde fermé puis rouvert.
+- **Pas essayé** : de vraies manettes, Windows, et la vérification des deux comptes Minecraft.

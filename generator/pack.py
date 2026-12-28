@@ -732,15 +732,16 @@ def data(p):
 def mod_class(p):
     """Compile le petit mod Java si le serveur NeoForge local est présent, sinon reprend la dernière classe compilée."""
     import glob, os, shutil, subprocess, tempfile
-    here = os.path.join(os.path.dirname(__file__), 'mod'); src = sorted(glob.glob(os.path.join(here, '*.java')))
+    here = os.path.join(os.path.dirname(__file__), 'mod'); src = sorted(glob.glob(os.path.join(here, '**/*.java'), recursive=True))
     # le client d'abord : l'écran du livre de recettes en a besoin
-    jars = [j for d in ('server/client/libraries/net/neoforged/neoforge', 'server/client/libraries/net/minecraft/client', 'server/libraries') for j in glob.glob(d + '/**/*.jar', recursive=True)] + glob.glob('server/mods/create-*.jar')
+    jars = [j for d in ('server/client/libraries/net/neoforged/neoforge', 'server/client/libraries/net/minecraft/client', 'server/client/libraries/org/lwjgl', 'server/libraries') for j in glob.glob(d + '/**/*.jar', recursive=True)] + [j for m in ('create-*', 'controlify-*', 'dynamic-fps-*') for j in glob.glob(f'server/client/game/mods/{m}.jar')]
     if len(jars) > 1 and any(not os.path.exists(f[:-4] + 'class') or os.path.getmtime(f) > os.path.getmtime(f[:-4] + 'class') for f in src):
         with tempfile.TemporaryDirectory() as t:
             subprocess.run(['javac', '-proc:none', '-nowarn', '-d', t, '-cp', ':'.join(jars), *src], check=True)
-            for f in glob.glob(os.path.join(here, '*.class')): os.remove(f)
-            for f in glob.glob(t + '/archipel/*.class'): shutil.copy(f, here)
-    for f in sorted(glob.glob(os.path.join(here, '*.class'))): p.raw('archipel/' + os.path.basename(f), open(f, 'rb').read())
+            for f in glob.glob(os.path.join(here, '**/*.class'), recursive=True): os.remove(f)
+            for f in glob.glob(t + '/archipel/**/*.class', recursive=True): shutil.copy(f, os.path.join(here, os.path.relpath(f, t + '/archipel')))
+    for f in sorted(glob.glob(os.path.join(here, '**/*.class'), recursive=True)): p.raw('archipel/' + os.path.relpath(f, here), open(f, 'rb').read())
+    p.raw('archipel.mixins.json', json.dumps({'required': False, 'package': 'archipel.mixin', 'compatibilityLevel': 'JAVA_21', 'client': ['ControlifyMixin'], 'injectors': {'defaultRequire': 0}}))
 
 
 def build(version):
@@ -756,6 +757,8 @@ modId="archipel"
 version="{version}"
 displayName="Archipel"
 description="Nourris la ville d'en face, de la Préhistoire au futur."
+[[mixins]]
+config="archipel.mixins.json"
 [[dependencies.archipel]]
 modId="create"
 type="required"

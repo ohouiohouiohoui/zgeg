@@ -19,6 +19,7 @@
     "badoptimizations",
     "clumps",
     "dynamic-fps",
-    "essential"
+    "essential",
+    "controlify"
   ]
 }

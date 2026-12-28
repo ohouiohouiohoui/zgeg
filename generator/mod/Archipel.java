@@ -56,6 +56,6 @@ public class Archipel {
         NeoForge.EVENT_BUS.addListener(Renaissance::tick);
         NeoForge.EVENT_BUS.addListener(Renaissance::demarre);
         NeoForge.EVENT_BUS.addListener(Renaissance::arret);
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) FeteClient.init(NeoForge.EVENT_BUS);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) { FeteClient.init(NeoForge.EVENT_BUS); Ecran.init(bus, NeoForge.EVENT_BUS); }
     }
 }

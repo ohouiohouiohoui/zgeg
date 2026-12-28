@@ -251,7 +251,7 @@ def files(p):
             p.js(path, {'type': 'create:sequenced_assembly', 'ingredient': {'item': r['ing'][0]}, 'transitional_item': {'id': t}, 'sequence': seq, 'loops': r['loops'], 'results': [{'id': i, **({'count': n} if n > 1 else {})}]})
     # le Nether n'est pas nécessaire : un brûleur s'allume avec de la lave et de la glowstone du sous-sol
     p.js('archipel/recipe/bruleur', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': [{'item': C+'empty_blaze_burner'}, {'item': M+'lava_bucket'}, {'item': M+'glowstone_dust'}, {'item': M+'glowstone_dust'}], 'result': {'id': C+'blaze_burner', 'count': 1}})
-    lang = {'itemGroup.archipel': 'Archipel : la grande cuisine'}; rows = []
+    lang = {'itemGroup.archipel': 'Archipel : la grande cuisine', 'key.archipel.ecran': 'Écran partagé : changer de place', 'key.archipel.manette': 'Écran partagé : changer de manette'}; rows = []
     for i, (nm, food, sat, shape, a, b) in PLATS.items():
         ids = [(i, nm, food, sat, 'plat')] + ([(i + '_en_cours', nm + ' (en préparation)', 0, 0, 'chaine')] if i in CHAINES else [])
         for j, label, fo, sa, kind in ids:

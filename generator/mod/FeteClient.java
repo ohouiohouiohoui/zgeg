@@ -62,7 +62,7 @@ public class FeteClient {
             t = 0;
             if (pose && !p.isDeadOrDying()) { camera = EntityType.ARMOR_STAND.create(m.level); placer(0); placer(0); m.setCameraEntity(camera); }
         }
-        if (++t >= DUREE || t > 10 && m.options.keyShift.isDown() || camera != null && (m.getCameraEntity() != camera || p.isDeadOrDying())) { fin(); return; }
+        if (++t >= DUREE || t > 10 && (m.options.keyShift.isDown() || p.input.shiftKeyDown) || camera != null && (m.getCameraEntity() != camera || p.isDeadOrDying())) { fin(); return; }
         if (camera != null) placer(t);
         if (t % 7 == 0 && t < DUREE - 30) {
             double a = angle(t) + (R.nextDouble() - .5) * 1.1, r = 95 + R.nextInt(45);

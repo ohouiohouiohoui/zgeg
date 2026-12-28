@@ -46,7 +46,7 @@ public class LivreEcran extends Screen {
     Button precedent;
 
     static void ouvrir(List<Integer> n) {
-        Minecraft.getInstance().setScreen(new LivreEcran(n));
+        Minecraft.getInstance().setScreen(Ecran.CONTROLIFY ? Manette.livre(n) : new LivreEcran(n));
         son();
     }
 
