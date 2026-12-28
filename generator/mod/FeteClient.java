@@ -101,7 +101,8 @@ public class FeteClient {
         if (t < 0 || camera == null) {
             if (caisse < 0 || m.screen instanceof ChatScreen || m.getDebugOverlay().showDebugScreen()) return;
             g.renderItem(new ItemStack(Items.GOLD_INGOT), 4, g.guiHeight() - 20);
-            g.drawString(m.font, Component.literal(Marche.nombre(caisse)), 23, g.guiHeight() - 16, 0xFFAA00, true);
+            m.font.drawInBatch8xOutline(Component.literal(Marche.nombre(caisse)).getVisualOrderText(), 23, g.guiHeight() - 16, 0xFFFFAA00, 0xFF000000, g.pose().last().pose(), g.bufferSource(), 0xF000F0);
+            g.flush();
         }
         if (t < 0) return;
         List<String[]> l = new ArrayList<>(List.of(new String[]{"Temps", Fete.duree(bilan.temps())}, new String[]{"Plats vendus", Marche.nombre(bilan.plats())}, new String[]{"Couronnes gagnées", Marche.nombre(bilan.gains())}));

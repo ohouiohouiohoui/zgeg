@@ -387,7 +387,7 @@ def engine(p):
         for n, ids, _ in it:
             for i in ids: assert i in K.PRICES, i
     p.fn('load', ['scoreboard objectives add arc dummy', 'scoreboard objectives add arc.hud dummy "Archipel"', 'scoreboard objectives add ile trigger', 'scoreboard objectives add livre trigger',
-        'scoreboard objectives setdisplay sidebar arc.hud', *[f'scoreboard players set #{n} arc {n}' for n in (2, 3, 4, 5, 8, 10, 20, 25, 50, 60, 100, 150)],
+        'scoreboard objectives setdisplay sidebar arc.hud', *[f'scoreboard players set #{n} arc {n}' for n in (2, 3, 4, 5, 8, 10, 20, 25, 50, 60, 100, 150, 1000, 100000, 1000000, 100000000, 1000000000)],
         'data modify storage archipel:db prices set value {' + ','.join(f'"{k}":{v}' for k, v in K.PRICES.items()) + '}',
         'data modify storage archipel:db seuils set value {' + ','.join(f'"{k}":{v}' for k, v in K.livre().items()) + '}', 'data modify storage archipel:db livre set value {' + ','.join(f'"{k}":{n}' for n, k in enumerate(K.livre())) + '}',
         'scoreboard objectives add arc.v dummy', 'scoreboard objectives add arc.p dummy', 'scoreboard objectives add arc.a dummy', *[f'scoreboard players add #{v} arc 0' for v in 'livre xt xw xq xg etal b2 b4 b6 b7 ren etoiles e1 e2 e3 e4 e5 e6 ville q2 colis flux debit record agemax tage vage gage ct efface'.split()], 'function archipel:elan/charger', 'execute unless score #style arc matches 1.. run scoreboard players set #style arc 1',
@@ -462,7 +462,7 @@ def engine(p):
         '# prix × quantité × palier × multiplicateur / 100, en deux temps pour ne jamais dépasser 2^31', 'scoreboard players operation #prix arc *= #n arc', 'scoreboard players operation #prix arc *= #pal arc', 'scoreboard players operation #r arc = #prix arc', 'scoreboard players operation #r arc %= #100 arc', 'scoreboard players operation #r arc *= #mult arc', 'scoreboard players operation #r arc /= #100 arc',
         'scoreboard players operation #prix arc /= #100 arc', 'scoreboard players operation #prix arc *= #mult arc', 'scoreboard players operation #prix arc += #r arc', 'execute if score #b2 arc matches 20.. run function archipel:quai/jackpot', 'function archipel:elan/vente', 'scoreboard players operation #coins arc += #prix arc', 'execute if score #coins arc matches ..-1 run scoreboard players set #coins arc 2000000000',
         'execute if score #xt arc matches ..0 run return 0', 'scoreboard players set #i arc 0', '$execute store result score #i arc run data get storage archipel:express plats."$(id)"', 'execute if score #i arc matches 1 run function archipel:express/livre'])
-    elan(p); rythme(p); renaissance(p)
+    nombre(p); elan(p); rythme(p); renaissance(p)
     # quêtes
     q_text = lambda i, t: ([{'text': f'{city.AGES[i // 5]}, quête {i % 5 + 1}/5\n', 'color': 'gray'}] if i < 40 else [{'text': 'Mégalopole\n', 'color': 'gray'}])
     for i, (t, story, icon, items) in enumerate(quests):
@@ -513,7 +513,7 @@ def engine(p):
     # affichage
     p.fn('hud/maj', ['scoreboard players set #pct arc 0', 'scoreboard players set #k arc 0', *[f'execute if score #n{k} arc matches 1.. run function archipel:hud/ligne{k}' for k in (1, 2, 3)],
         'scoreboard players operation #pct arc /= #k arc', 'execute store result bossbar archipel:quete value run scoreboard players get #pct arc',
-        *[f'execute store result storage archipel:hud {n} int 1 run scoreboard players get #{n} arc' for n in ('coins', 'pop', 'age', 'debit', 'record', 'seuil')], 'scoreboard players operation #v arc = #combo arc', 'execute store result storage archipel:hud c1 int 0.01 run scoreboard players get #combo arc', 'scoreboard players operation #v arc %= #100 arc', 'execute store result storage archipel:hud c2 int 0.1 run scoreboard players get #v arc',
+        *[f'execute store result storage archipel:hud {n} int 1 run scoreboard players get #{n} arc' for n in ('age',)], *[l for n in ('pop', 'debit', 'record', 'seuil') for l in court(f'#{n}', f'archipel:hud {n}')], 'scoreboard players operation #v arc = #combo arc', 'execute store result storage archipel:hud c1 int 0.01 run scoreboard players get #combo arc', 'scoreboard players operation #v arc %= #100 arc', 'execute store result storage archipel:hud c2 int 0.1 run scoreboard players get #v arc',
         'data modify storage archipel:hud cn set value "Combo"', 'execute if score #combo arc matches ..100 run function archipel:hud/combo with storage archipel:hud', 'function archipel:hud/tete with storage archipel:hud'])
     p.fn('hud/tete', [l for n, (lab, val, c) in enumerate([('Ventes par minute', '$(debit)', 'gold'), ('Record', '$(record)', 'gray'), ('$(cn)', '×$(c1),$(c2)', 'light_purple'), ('Habitants', '$(pop)', 'yellow'), ('Âge', '$(age)/8', 'yellow')]) for l in
         (f'scoreboard players set h{n} arc.hud {12-n}', f'{"$" if "$" in lab else ""}scoreboard players display name h{n} arc.hud {J({"text": lab, "color": "white"})}', f'$scoreboard players display numberformat h{n} arc.hud fixed {J({"text": val, "color": c})}')])
@@ -539,7 +539,7 @@ def engine(p):
     for i, j in K.JALONS.items():
         for l, t in j.items(): p.fn(f'boost/jalon{i}_{l}', ['tellraw @a ' + J(['', {'text': f'{K.BOOSTS[i-1][0]}, niveau {l} : ', 'color': 'light_purple'}, {'text': t, 'color': 'white'}]), 'execute as @a at @s run playsound minecraft:ui.toast.challenge_complete master @s ~ ~ ~ 0.7 1.2'] + (['function archipel:quai/ouvrir'] if (i, l) == (2, 10) else []))
     p.fn('boutique/rafraichir', [f'function archipel:boutique/etiquette {{i:{i}}}' for i in range(1, 9)])
-    p.fn('boutique/etiquette', ['$data modify storage archipel:tmp b set value {i:$(i)}', 'function archipel:boutique/cout with storage archipel:tmp b', 'execute store result storage archipel:tmp b.c int 1 run scoreboard players get #cout arc', 'data modify storage archipel:tmp b.k set value "red"', 'data modify storage archipel:tmp b.j set value ""', 'execute if score #cout arc matches 1.. run function archipel:boutique/jalon with storage archipel:tmp b', 'execute if score #coins arc >= #cout arc run data modify storage archipel:tmp b.k set value "green"',
+    p.fn('boutique/etiquette', ['$data modify storage archipel:tmp b set value {i:$(i)}', 'function archipel:boutique/cout with storage archipel:tmp b', *court('#cout', 'archipel:tmp b.c'), 'data modify storage archipel:tmp b.k set value "red"', 'data modify storage archipel:tmp b.j set value ""', 'execute if score #cout arc matches 1.. run function archipel:boutique/jalon with storage archipel:tmp b', 'execute if score #coins arc >= #cout arc run data modify storage archipel:tmp b.k set value "green"',
         '$execute if score #cout arc matches 0 run function archipel:boutique/e$(i)max with storage archipel:tmp b', '$execute if score #cout arc matches 1.. run function archipel:boutique/e$(i) with storage archipel:tmp b'])
     p.fn('boutique/jalon', '$data modify storage archipel:tmp b.j set from storage archipel:db jalons.b$(i)[$(lvl)]')
     for i, (t, desc, _, costs) in enumerate(K.BOOSTS, 1):
@@ -547,6 +547,21 @@ def engine(p):
             lv = [{'text': 'Niveau maximum', 'color': 'gray'}] if mx else ([] if i == 8 else [{'text': f'Niveau $(lvl)/{len(costs)}\n', 'color': 'gray'}]) + [{'text': '$(c) couronnes', 'color': '$(k)'}]
             if not mx and i in K.JALONS: lv.insert(0, {'text': '$(j)', 'color': 'light_purple'})
             p.fn(f'boutique/e{i}{mx}', ('$' if '$(' in J(lv) else '') + f"data modify entity @e[type=text_display,tag=arc.l{i},limit=1] text set value '{J(['', {'text': t + chr(10), 'color': 'white'}, {'text': desc + chr(10), 'color': 'gray'}, *lv])}'".replace('\\n', '\\\\n'))
+
+
+def court(score, cible):
+    """Écrit un score en abrégé (9999, 12,3k, 100k, 1,5M, 2Md) dans un stockage."""
+    return [f'scoreboard players operation #x arc = {score} arc', 'function archipel:nombre/court', f'data modify storage {cible} set from storage archipel:tmp court']
+
+
+def nombre(p):
+    s = 'scoreboard players '; get = lambda k, v: f'execute store result storage archipel:tmp k.{k} int 1 run scoreboard players get #{v} arc'
+    p.fn('nombre/court', ['execute if score #x arc matches ..9999 run return run function archipel:nombre/entier', *[f'execute if score #x arc matches {a}..{b} run return run function archipel:nombre/{u}' for a, b, u in ((10000, 999999, 'k'), (1000000, 999999999, 'm'))], 'function archipel:nombre/md'])
+    p.fn('nombre/entier', [get('a', 'x'), 'function archipel:nombre/ecrire0 with storage archipel:tmp k'])
+    for f, d, u in (('k', 1000, 'k'), ('m', 10**6, 'M'), ('md', 10**9, 'Md')):
+        p.fn(f'nombre/{f}', [f'data modify storage archipel:tmp k.u set value "{u}"', s + 'operation #y arc = #x arc', s + f'operation #y arc /= #{d} arc', s + 'operation #x arc %= ' + f'#{d} arc', s + f'operation #x arc /= #{d // 10} arc', get('a', 'y'), get('b', 'x'),
+            'execute if score #y arc matches ..99 if score #x arc matches 1.. run return run function archipel:nombre/ecrire2 with storage archipel:tmp k', 'function archipel:nombre/ecrire1 with storage archipel:tmp k'])
+    for n, t in enumerate(('$(a)', '$(a)$(u)', '$(a),$(b)$(u)')): p.fn(f'nombre/ecrire{n}', f'$data modify storage archipel:tmp court set value "{t}"')
 
 
 def jalon(i, l):

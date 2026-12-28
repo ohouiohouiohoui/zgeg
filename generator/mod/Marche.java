@@ -97,7 +97,17 @@ public class Marche extends ChestMenu {
 
     static MutableComponent texte(String t, ChatFormatting c) { return Component.literal(t).withStyle(s -> s.withItalic(false).withColor(c)); }
 
-    static String nombre(int n) { return String.format(java.util.Locale.FRANCE, "%,d", n).replace('\u202f', ' ').replace('\u00a0', ' '); }
+    /** 9 999, 12,3k, 100k, 1,5M, 2Md : toujours arrondi en dessous, comme nombre/court (generator/pack.py). */
+    static String nombre(int n) {
+        for (int[] u : new int[][]{{1_000_000_000, 0}, {1_000_000, 1}, {1000, 2}}) {
+            if (n < Math.max(u[0], 10_000)) continue;
+            int e = n / u[0], d = e < 100 ? n % u[0] / (u[0] / 10) : 0;
+            return e + (d > 0 ? "," + d : "") + new String[]{"Md", "M", "k"}[u[1]];
+        }
+        return entier(n);
+    }
+
+    static String entier(int n) { return String.format(java.util.Locale.FRANCE, "%,d", n).replace('\u202f', ' ').replace('\u00a0', ' '); }
 
     static ItemStack carte(Item item, int n, Component nom, Component... lignes) {
         ItemStack s = new ItemStack(item, n);
