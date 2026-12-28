@@ -14,11 +14,11 @@ elle gagne du terrain sur la mer jusqu'à former un cercle complet autour de ton
 
 ## Installer
 
-1. Télécharge [`dist/Archipel-1.5.2.mrpack`](dist/Archipel-1.5.2.mrpack).
+1. Télécharge [`dist/Archipel-1.6.0.mrpack`](dist/Archipel-1.6.0.mrpack).
 2. Ouvre-le avec **Modrinth App** ou **Prism Launcher** (Ajouter une instance → Importer).
 3. Crée un nouveau monde en laissant le type de monde **Par défaut** : c'est l'archipel. Attends quelques secondes que les îles se construisent.
 
-Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée en 1.4 continue en 1.5 : l'étal et l'arbre s'ajoutent sans toucher à tes constructions.
+Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée en 1.4 ou 1.5 continue en 1.6, sans toucher à tes constructions.
 
 ## Jouer
 
@@ -33,10 +33,16 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée en 1.4 c
 - **Départ rapide** : un kit Create (roue à eau, arbres, rouages, meule, entonnoirs) et un arbre automatique qui pousse, se coupe et range son bois toutes les 20 secondes.
 - **Paliers** : un plat vendu en grand nombre se vend ×2, ×4 puis ×8.
 - **Livre de recettes** : chaque plat vendu pour la première fois rapporte +1 % sur toutes les ventes, pour toujours. Chaque joueur reçoit au départ un livre à double page : tous les plats en icônes à gauche, la recette du plat cliqué à droite, avec les ventes à jour. `/trigger livre` en redonne un.
+- **Ventes par minute** : un compteur à droite de l'écran, avec ton record. La caisse, commune à tous les joueurs, est en bas à gauche.
+- **Combo** : tant que les ventes par minute dépassent le seuil affiché, les prix montent jusqu'à ×3. Ils retombent si l'usine ralentit.
+- **Boosts à paliers** : 2e tonneau de vente et ventes triplées (Commerce 10 et 20), minerais fondus et mine doublée (Mine 5 et 8), express plus fréquentes (Négociation 5), impôts doublés et colis gratuits (Impôts 6 et 12).
+- **Fin d'âge** : survol de la ville, feux d'artifice et bilan de l'âge. S'accroupir pour passer.
+- **Renaissance** : après l'âge 8, le marchand propose de recommencer. La mer reprend la ville, une autre naît (deux villes différentes alternent). Tu gardes constructions, îlots, pouvoirs et livre de recettes, et tu gagnes des étoiles pour 6 bonus définitifs. À plusieurs, tous les joueurs présents doivent être d'accord.
+- **À plusieurs** : commandes, primes, impôts et prix des boosts valent ×1,6 à deux, ×2,2 à trois, ×2,7 à quatre, selon les joueurs présents à l'arrivée de la commande. Un colis mystère sert tout le monde.
 - **Commandes express** : toutes les 10 minutes, 8 minutes pour livrer un petit lot contre une prime.
 - **Pouvoirs** : un par âge, permanent, de la course rapide jusqu'au vol. L'île du port change aussi de style à chaque âge.
 - **Quai de la ville** : livrer là-bas (tapis, train, bateau…) paie +50 %.
-- **Sous-sol** : l'île de départ contient au moins deux fois les minerais nécessaires à toutes les quêtes et aux machines, blocs du Nether compris.
+- **Sous-sol** : l'île de départ contient au moins trois fois les minerais nécessaires à toutes les quêtes et aux machines d'un joueur seul, blocs du Nether compris.
 - **Limite** : un courant te ramène si tu dépasses le quai de la ville (84 blocs). La ville se regarde grandir depuis l'eau.
 - **Fluidité** : Sodium, Lithium, FerriteCore, ModernFix, EntityCulling, ImmediatelyFast, BadOptimizations, Clumps et Dynamic FPS sont inclus.
 - **Horizon** : une grande muraille ronde à 24 tours se dresse une quarantaine de blocs derrière la ville et ferme la carte. Pour la voir depuis l'île, règle la distance d'affichage sur 16 chunks ou plus.

@@ -191,6 +191,22 @@ STYLES = [('spruce_planks', 'stripped_spruce_wood', 'dark_oak_slab', 'stripped_d
  ('light_gray_concrete', 'white_concrete', 'smooth_quartz_slab', 'gray_concrete', 'smooth_stone', 'gray_concrete', 'light_gray_stained_glass_pane', 'lantern'),
  ('white_concrete', 'cyan_stained_glass', 'dark_prismarine_slab', 'sea_lantern', 'dark_prismarine', 'light_blue_concrete', 'cyan_stained_glass_pane', 'end_rod')]
 
+# À plusieurs : taille des commandes, primes, impôts et prix des boosts (%) selon le nombre de joueurs présents quand la commande arrive.
+JOUEURS = [100, 160, 220, 270, 310]
+
+# Combo : tant que les ventes de la dernière minute atteignent ce seuil (âges 1 à 8), +1 % toutes les 3 s jusqu'à ×3. En dessous, −2 % par seconde.
+COMBO = [40, 100, 200, 400, 800, 2000, 4000, 10000]
+
+# Boosts à paliers : {n° du boost: {niveau: effet ajouté}}
+JALONS = {2: {10: '2e tonneau de vente', 20: '1 vente sur 10 paie triple'}, 4: {5: 'minerais déjà fondus', 8: 'deux livraisons par minute'},
+          6: {5: 'commandes express 2 fois plus souvent'}, 7: {6: 'impôts doublés', 12: 'un colis gratuit toutes les 10 min'}}
+
+# Renaissance : étoiles gagnées = 10 + 2 par contrat infini rempli (20 au plus) ; chaque renaissance ajoute 50 % aux commandes et aux primes.
+# (nom, effet par niveau, icône, prix en étoiles de chaque niveau)
+ETOILES = [('Renommée', 'Ventes +25 %', M+'emerald', list(range(2, 12))), ('Trésor enterré', 'Repars avec 2 000 couronnes, ×5 par niveau', M+'chest', [2, 4, 6, 8, 10]), ('Grand combo', 'Combo maximum : +1', M+'blaze_powder', [8, 16]),
+           ('Remise fidélité', 'Boutique et marché −10 %', M+'gold_nugget', [3, 5, 7, 9, 11]), ('Réputation', 'Commandes de la ville −10 %', M+'writable_book', [5, 10, 15]), ('Vieux routier', 'Repars avec 2 niveaux de Commerce', M+'gold_ingot', [4, 6, 8, 10, 12])]
+TRESOR = [2000 * 5 ** l for l in range(5)]
+
 # Commandes express : toutes les 10 minutes, 8 minutes pour livrer un vingtième d'une commande récente.
 XP_ATTENTE, XP_DUREE = 600, 480
 
@@ -230,7 +246,7 @@ def prix_marche(marge, lot, valeur, age): return rond(marge * lot * valeur * INF
 
 GUIDE = [
  '§lARCHIPEL§r\n\nTu as une île. En face, une tribu vient de s’installer, et elle a faim.\n\nCuisine pour elle, et regarde-la traverser les âges… jusqu’au futur.',
- '§lVendre§r\n\nLe tonneau du §6quai§r (à l’est) avale chaque seconde tout ce qui se mange.\n\nPlus un plat est long à préparer, plus il rapporte de §6couronnes§r.\n\nUn entonnoir Create suffit à l’alimenter !',
+ '§lVendre§r\n\nLe tonneau du §6quai§r (à l’est) avale chaque seconde tout ce qui se mange.\n\nPlus un plat est long à préparer, plus il rapporte de §6couronnes§r.\n\nUn entonnoir Create suffit à l’alimenter !\n\nLa caisse, en bas à gauche, est §6commune§r.',
  '§lLes quêtes§r\n\nLa ville ne commande que de la nourriture, chaque fois plus élaborée.\n\nLa commande est à droite de l’écran. Toutes les quêtes : touche §9L§r.\n\nCinq quêtes = un nouvel âge.',
  '§lLa cuisine§r\n\n§6Âges 1-2§r : à la main\n§6Âges 3-4§r : Farmer’s Delight\n§6Âge 5§r : douceurs de Create\n§6Dès l’âge 5§r : plats inédits, faits avec les précédents\n\nGarde tes anciennes chaînes : tout ressert !',
  '§lAutomatiser§r\n\nLa marmite cuisine à la main. Un §6mélangeur§r sur un §6bassin chauffé§r fait les mêmes plats tout seul.\n\nVise un plat et tape §9R§r pour voir ses recettes, §9U§r pour ses usages.',
@@ -246,7 +262,10 @@ GUIDE = [
  '§lÀ cultiver (2)§r\n\n'+'\n'.join(f'§6Âge {i+5}§r : {x[0]}' for i, x in enumerate(SAISONS[4:])),
  '§lBien cultiver§r\n\n• §6Cacao§r : sur un tronc d’arbre de la jungle.\n• §6Riz§r : dans l’eau, sur de la terre.\n• §6Chou§r : coupe-le au couteau.\n• §6Verrue§r : sur du sable des âmes.\n• §6Chorus§r : sur de la pierre de l’End.',
  '§lLes îlots§r\n\nLa boutique fait surgir quatre îlots, là où flottent les bouées.\n\nRien de ce que tu as construit n’est remplacé.',
- '§lLa boutique§r\n\nAu nord de l’île, fais un clic droit sur un comptoir pour acheter un boost.\n\nIls profitent à tous les joueurs.',
+ '§lLa boutique§r\n\nAu nord de l’île, fais un clic droit sur un comptoir pour acheter un boost.\n\nIls profitent à tous les joueurs.\n\nÀ certains niveaux, un §6vrai effet§r s’ajoute : second tonneau, minerais fondus…',
+ '§lLe combo§r\n\nVends assez chaque minute et tes prix montent peu à peu, jusqu’à §6×3§r.\n\nLe seuil est à droite de l’écran. Si tes ventes ralentissent, le combo retombe.\n\nUne usine qui tourne sans arrêt gagne toujours.',
+ '§lÀ plusieurs§r\n\nLes commandes suivent le nombre de joueurs : §6×1,6§r à deux, §6×2,2§r à trois. Primes et boosts aussi.\n\nÀ trois, partagez-vous le travail : §6fermes§r, §6cuisine§r, §6livraison§r.\n\nUn colis mystère sert tout le monde.',
+ '§lRenaissance§r\n\nUne fois la ville achevée, le §6marchand§r propose de tout recommencer.\n\nTu gardes tes constructions, tes îlots et tes pouvoirs. La mer reprend la ville, une §6autre§r naît.\n\nTes §6étoiles§r achètent des bonus définitifs.',
  '§lLe quai de la ville§r\n\nLes tonneaux posés sur le quai d’en face paient §6+50 %§r.\n\nTapis, train ou bateau : à toi de trouver comment livrer là-bas.',
  '§lSous tes pieds§r\n\n§6Près du sol§r : charbon, fer, cuivre, zinc, andésite\n§6Plus bas§r : or, redstone, lapis\n§6Au fond§r : diamant, quartz, glowstone, obsidienne, netherrack\n\nInutile d’aller dans le Nether.\n\n§6Brûleur§r : brûleur vide + seau de lave + 2 poudres de glowstone.',
  '§lLes limites§r\n\nTu peux naviguer tout autour de ton île, jusqu’au quai de la ville.\n\nLa ville, elle, vit sa vie : elle se regarde grandir depuis l’eau.',

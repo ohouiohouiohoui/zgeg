@@ -98,9 +98,21 @@ def elan():
         _, _, q, g = K.express(i); assert g <= .6 * K.REWARDS[i], ('express trop payée', i, g); assert q <= max(4, .06 * max(x[2] for x in items))
 
 
+def rythme():
+    """Le combo demande une vraie production, sans être hors d'atteinte ; tout bonus empilé tient dans un entier de 32 bits."""
+    for a in range(8):
+        v = sum(K.PRICES[i[1][0]] * i[2] for q in K.QUESTS[5 * a:5 * a + 5] for i in q[3]); assert 15 <= v / K.COMBO[a] <= 130, ('seuil de combo', a + 1, v / K.COMBO[a])
+    mult = 150 * (100 + 20 * len(K.BOOSTS[1][3])) // 100 + 150 * len(K.livre()) // 100
+    mult = mult * (100 + 25 * len(K.ETOILES[0][3])) // 100 * (300 + 100 * len(K.ETOILES[2][3])) // 100
+    assert max(K.PRICES.values()) * 64 * 8 / 100 * mult * 3 < 2 ** 31, 'vente trop grosse'
+    assert max(K.BOOSTS[1][3]) * max(K.JOUEURS) < 2 ** 31
+    for i, j in K.JALONS.items(): assert max(j) <= len(K.BOOSTS[i - 1][3])
+    assert min(40, 10 + 40) < sum(sum(e[3]) for e in K.ETOILES) and 10 >= min(min(e[3]) for e in K.ETOILES)
+
+
 def check():
     """Refuse un pack bloquant, trop facile ou infaisable."""
-    acces(); marche(); elan(); Q.curve(K.QUESTS); R = report(); mean = lambda k: [sum(r[k] for r in R[5*a:5*a+5]) / 5 for a in range(8)]; m = mean('machine')
+    acces(); marche(); elan(); rythme(); Q.curve(K.QUESTS); R = report(); mean = lambda k: [sum(r[k] for r in R[5*a:5*a+5]) / 5 for a in range(8)]; m = mean('machine')
     assert not any(r['late'] for r in R), ('ingrédient introuvable', [(r['name'], r['late']) for r in R if r['late']])
     assert all(x < y for x, y in zip(m, m[1:])), ('travail non croissant', m)
     last = [r['machine'] for r in R[35:]]; assert last == sorted(last) and last[-1] >= 3 * max(r['machine'] for r in R[:35]), ('fin trop facile', last)

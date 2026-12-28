@@ -159,6 +159,7 @@ def monument(a, r):
 N = 216                                   # demi-côté de la carte
 RM = 144                                  # rayon moyen de l'anneau
 SPAN = [20, 43, 67, 91, 115, 139, 163, 200]   # demi-ouverture (degrés) de la ville à chaque âge ; 200 = cercle fermé
+SEL = 0                                    # décale les tirages : chaque Renaissance bâtit une autre ville
 STEPS = 20                                # étapes de chantier par âge (4 par quête)
 XX, ZZ = np.meshgrid(np.arange(-N, N + 1), np.arange(-N, N + 1), indexing='ij')
 RR = np.hypot(XX, ZZ); ANG = np.degrees(np.arctan2(ZZ, XX))
@@ -179,14 +180,14 @@ class Map:
     """Tout ce qui ne dépend pas de l'âge : côtes, relief, parcelles, rues."""
     def __init__(self, seed=7):
         r = R(seed); rough = noise(46, seed) * 11 + noise(12, seed + 1, 2) * 2.5
-        thick = 43 + 5 * np.sin(np.radians(ANG * 3 + 40)) + 4 * np.sin(np.radians(ANG * 5 + 200))
-        v = RR - RM - 7 * np.sin(np.radians(ANG * 2 + 70)) - 5 * np.sin(np.radians(ANG * 5)); self.v = v
+        ph = (seed - 7) * 47; thick = 43 + 5 * np.sin(np.radians(ANG * 3 + 40 + ph)) + 4 * np.sin(np.radians(ANG * 5 + 200 + ph))
+        v = RR - RM - 7 * np.sin(np.radians(ANG * 2 + 70 + ph)) - 5 * np.sin(np.radians(ANG * 5 + ph)); self.v = v
         self.D = []
         for span in SPAN:                                # distance au rivage : capsule arquée, bouts arrondis
             over = np.maximum(0, np.radians(np.abs(ANG) - span + np.degrees(20 / RM)) * RM) if span < 180 else 0
             self.D.append(np.minimum(thick - np.hypot(v, over) + rough, RR - 84 + noise(20, seed + 5) * 3))
         for k in range(1, 8): self.D[k] = np.maximum(self.D[k], self.D[k - 1])
-        F = self.D[-1]; big = self.big = RM + 9 * np.sin(np.radians(ANG * 3 + 15)) + 5 * np.sin(np.radians(ANG * 7 + 80))
+        F = self.D[-1]; big = self.big = RM + 9 * np.sin(np.radians(ANG * 3 + 15 + ph)) + 5 * np.sin(np.radians(ANG * 7 + 80 + ph))
         big[:] = big * np.clip(np.abs(ANG) / 12, 0, 1) + RM * (1 - np.clip(np.abs(ANG) / 12, 0, 1))
         self.boul = np.abs(RR - big) <= 3.2; self.boul |= (np.abs(ZZ) <= 2) & (XX > 60) & (XX < RM)
         # parcelles : (x0, z0, w, d, rot, genre) ; le monument, les places, puis des semis aléatoires
@@ -353,7 +354,7 @@ def maglev(g, m, cells):
 
 def develop(g, m, a, i):
     """Reconstruit la parcelle i (bâtiment, jardin et bouts de rues qui lui appartiennent) dans le style de l'âge a."""
-    x, z, w, d, rot, kind = m.lots[i]; r = R(a * 4001 + i); D = m.D[a]; main, alt, line = ROADS[a]
+    x, z, w, d, rot, kind = m.lots[i]; r = R(a * 4001 + i + SEL); D = m.D[a]; main, alt, line = ROADS[a]
     cells = [c for c in m.cells[i] if m.at(D, *c) >= 0]
     if not cells: return
     built = is_built(m, a, i, r)
@@ -376,7 +377,7 @@ def develop(g, m, a, i):
                     if not (m.lots[i][0] <= u < m.lots[i][0] + m.lots[i][2] and m.lots[i][1] <= v < m.lots[i][1] + m.lots[i][3]):
                         g.cut(u, v, h)
                         for y in range(max(0, m.at(m.h, u, v)), h + 1): g[u, y, v] = 'smooth_quartz' if y < h else 'white_concrete'
-        if kind == 'monument': b = monument(a, R(a + 900))
+        if kind == 'monument': b = monument(a, R(a + 900 + SEL))
         elif kind == 'place': b = place(a, i, r)
         else:
             f = r.choice(big if kind == 'grand' else small); near = min(math.hypot(x - u, z - v) for u, v, *_, k in m.lots[:14])
@@ -405,9 +406,10 @@ def develop(g, m, a, i):
         for u, v in lamps: street_lamp(g, a, u, m.at(m.h, u, v) + 1, v)
 
 
-def steps():
+def steps(seed=7):
     """Produit (monde, diff, terres à remblayer, point de repère) pour l'île vierge puis chacune des 160 étapes."""
-    m = Map(); w = World(); g = View(w); r = R(3)
+    global SEL
+    SEL = (seed - 7) * 100003; m = Map(seed); w = World(); g = View(w); r = R(3)
     land = lambda a, sg=0: [(int(i) - N, int(j) - N) for i, j in zip(*np.nonzero((m.D[a] >= 0) & ((m.D[a - 1] < 3.2) if a else True) & ((ZZ * sg >= 0) if sg else True)))]
     c0 = land(0); surface(g, m, 0, c0); plant(g, m, 0, c0, r, .012, 'oak'); dock(g, m, 0); yield m, w, w.diff(), [(0, 0)], (110, 0, 0)
     order = sorted(range(1, len(m.lots)), key=lambda i: abs(m.at(ANG, m.lots[i][0] + m.lots[i][2] // 2, m.lots[i][1] + m.lots[i][3] // 2)) + r.uniform(-7, 7))
@@ -417,7 +419,7 @@ def steps():
             c = m.cells[i]
             if sum(m.at(m.D[a], *p) >= 4 for p in c) < 12: continue             # quelques grains de sable : rien à voir
             if todo and any(m.at(m.D[a - 1], *p) < 0 <= m.at(m.D[a], *p) for p in c): jobs += [(6, 'land', sg) for sg in todo]; todo = []
-            jobs.append((3 if m.lots[i][5] == 'place' else 1 if is_built(m, a, i, R(a * 4001 + i)) else .1, 'lot', i))
+            jobs.append((3 if m.lots[i][5] == 'place' else 1 if is_built(m, a, i, R(a * 4001 + i + SEL)) else .1, 'lot', i))
         jobs += [(6, 'land', sg) for sg in todo]
         # une parcelle laissée à la nature accompagne le chantier voisin plutôt que d'occuper une étape à elle seule
         packs = []

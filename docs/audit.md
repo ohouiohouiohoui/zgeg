@@ -114,3 +114,11 @@ Avant, 11 cultures ou élevages arrivaient aux âges 2 et 3, puis presque plus r
 - Premier palier d'un plat : sa plus grosse commande, et au moins 1 500 couronnes de ventes. Les suivants : 8 et 64 fois plus.
 - Prime express : 10 % de la récompense de la quête d'origine, plus deux fois la valeur du lot.
 - Les couronnes n'avancent jamais une quête à elles seules : il faut toujours produire les plats. La construction échoue si l'une de ces règles n'est plus respectée.
+
+## Rythme, joueurs et Renaissance (1.6)
+
+- **Combo** : seuil de 40 à 10 000 couronnes par minute selon l'âge, soit les ventes de commandes d'un âge étalées sur 18 à 113 minutes. ×3 demande 10 minutes de production continue.
+- **Joueurs** : la taille des commandes est fixée quand la commande arrive. Une arrivée ou un départ compte à la suivante.
+- **Renaissance** : 10 étoiles, plus 2 par contrat infini rempli (20 au plus). Les six bonus coûtent 224 étoiles au total. Commandes et primes : +50 % à chaque fois.
+- **Limite technique** : tous les bonus empilés, une pile de 64 banquets triplée reste sous 2^31 (vérifié à la construction).
+- **Essayé en jeu** : 40 quêtes de suite, deux Renaissances (dont une coupée par un arrêt du serveur), trois joueurs connectés. 2 500 blocs contrôlés après effacement et 2 500 dans la seconde ville, sans écart. Le rythme réel reste à juger en jouant.

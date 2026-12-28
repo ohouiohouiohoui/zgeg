@@ -38,12 +38,17 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 public class Marche extends ChestMenu {
     record Offre(Item item, int lot, int age, int[] prix) {}
     record Rayon(String nom, Item icone, List<Offre> offres) {}
-    static final int CASES = 54, ONGLETS = 45, BOURSE = 53;
+    static final int CASES = 54, ONGLETS = 45, RENAITRE = 52, BOURSE = 53, BONUS = 10, AUTEL = 31;
+    record Etoile(Item icone, String nom, String effet, int[] prix) {}
+    static List<Etoile> etoiles;
+    /** Joueurs d'accord pour la Renaissance : il faut l'accord de tous les présents. */
+    static final java.util.Set<java.util.UUID> votes = new java.util.HashSet<>();
     static List<Rayon> rayons;
 
     final SimpleContainer vitrine;
     final MinecraftServer server;
-    int rayon, vu = Integer.MIN_VALUE, vuStage = -1;
+    int rayon, vu = Integer.MIN_VALUE, vuStage = -1, vuEtat = -1;
+    boolean arme;
 
     static Item item(String id) { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); }
 
@@ -82,7 +87,13 @@ public class Marche extends ChestMenu {
         return server.getScoreboard().getOrCreatePlayerScore(ScoreHolder.forNameOnly(nom), o);
     }
 
-    int age() { return Math.min(8, score("#stage").get() / 5 + 1); }
+    int val(String nom) { return Fete.score(server.getScoreboard(), nom, "arc"); }
+    /** Âge en cours : il fixe les prix. */
+    int age() { return Math.min(8, val("#stage") / 5 + 1); }
+    /** Âge le plus avancé jamais atteint : il fixe le catalogue, que la Renaissance ne referme pas. */
+    int catalogue() { return Math.max(age(), val("#agemax")); }
+    int prix(Offre o) { return Math.max(1, (int) Math.round(o.prix[age() - 1] * (1 - .1 * val("#e4")))); }
+    int etat() { return val("#etoiles") * 1000 + votes.size() * 10 + (val("#chantier") == 0 && val("#bati") == 160 ? 1 : 0); }
 
     static MutableComponent texte(String t, ChatFormatting c) { return Component.literal(t).withStyle(s -> s.withItalic(false).withColor(c)); }
 
@@ -99,9 +110,11 @@ public class Marche extends ChestMenu {
     static int lots(Offre o) { return Math.max(1, new ItemStack(o.item).getMaxStackSize() / o.lot); }
 
     void remplir() {
-        int or = score("#coins").get(), age = age();
-        vu = or; vuStage = age;
+        int or = score("#coins").get(), age = catalogue();
+        vu = or; vuStage = age(); vuEtat = etat();
         vitrine.clearContent();
+        onglets(or);
+        if (rayon == rayons().size()) { renaissance(); return; }
         List<Offre> l = rayons().get(rayon).offres();
         for (int i = 0; i < l.size(); i++) {
             Offre o = l.get(i);
@@ -109,18 +122,85 @@ public class Marche extends ChestMenu {
                 vitrine.setItem(i, carte(Items.GRAY_STAINED_GLASS_PANE, 1, new ItemStack(o.item).getHoverName().copy().withStyle(s -> s.withItalic(false).withColor(ChatFormatting.GRAY)), texte("En vente à l’âge " + o.age, ChatFormatting.DARK_GRAY)));
                 continue;
             }
-            int p = o.prix[age - 1], k = lots(o);
+            int p = prix(o), k = lots(o);
             List<Component> t = new ArrayList<>();
             t.add(texte("Clic : ×" + o.lot + " pour " + nombre(p) + " couronnes", or >= p ? ChatFormatting.GREEN : ChatFormatting.RED));
             if (k > 1) t.add(texte("Maj + clic : ×" + o.lot * k + " pour " + nombre(p * k), or >= p * k ? ChatFormatting.GREEN : ChatFormatting.RED));
             vitrine.setItem(i, carte(o.item, o.lot, null, t.toArray(new Component[0])));
         }
+    }
+
+    void onglets(int or) {
         for (int i = 0; i < rayons().size(); i++) {
             ItemStack s = carte(rayons().get(i).icone(), 1, texte(rayons().get(i).nom(), i == rayon ? ChatFormatting.YELLOW : ChatFormatting.WHITE), texte(i == rayon ? "Rayon ouvert" : "Clic pour ouvrir", ChatFormatting.GRAY));
             s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, i == rayon);
             vitrine.setItem(ONGLETS + i, s);
         }
-        vitrine.setItem(BOURSE, carte(Items.GOLD_INGOT, 1, texte(nombre(or) + " couronnes", ChatFormatting.GOLD), texte("Les prix suivent l’âge de la ville.", ChatFormatting.GRAY)));
+        ItemStack r = carte(Items.NETHER_STAR, 1, texte("Renaissance", rayon == rayons().size() ? ChatFormatting.YELLOW : ChatFormatting.WHITE), texte(nombre(val("#etoiles")) + " étoiles à dépenser", ChatFormatting.GRAY));
+        r.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, rayon == rayons().size());
+        vitrine.setItem(RENAITRE, r);
+        vitrine.setItem(BOURSE, carte(Items.GOLD_INGOT, 1, texte(nombre(or) + " couronnes", ChatFormatting.GOLD), texte("Caisse commune à tous les joueurs.", ChatFormatting.GRAY), texte("Les prix suivent l’âge de la ville.", ChatFormatting.GRAY)));
+    }
+
+    static List<Etoile> etoiles() {
+        if (etoiles != null) return etoiles;
+        List<Etoile> out = new ArrayList<>();
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(Marche.class.getResourceAsStream("/etoiles.txt"), StandardCharsets.UTF_8))) {
+            for (String l; (l = in.readLine()) != null; ) { String[] f = l.split(";"); out.add(new Etoile(item(f[0]), f[1], f[2], java.util.Arrays.stream(f[3].split(",")).mapToInt(Integer::parseInt).toArray())); }
+        } catch (IOException e) { throw new RuntimeException(e); }
+        return etoiles = out;
+    }
+
+    void renaissance() {
+        int e = val("#etoiles"), ren = val("#ren"), gain = 10 + 2 * Math.min(20, val("#contrats"));
+        vitrine.setItem(4, carte(Items.NETHER_STAR, 1, texte(nombre(e) + (e > 1 ? " étoiles" : " étoile"), ChatFormatting.LIGHT_PURPLE), texte(ren == 0 ? "Gagnées à chaque Renaissance." : "Renaissances accomplies : " + ren, ChatFormatting.GRAY)));
+        for (int i = 0; i < etoiles().size(); i++) {
+            Etoile b = etoiles().get(i);
+            int n = val("#e" + (i + 1));
+            boolean max = n >= b.prix.length;
+            vitrine.setItem(BONUS + i, carte(b.icone, Math.max(1, n), texte(b.nom, ChatFormatting.WHITE), texte(b.effet, ChatFormatting.GRAY), texte("Niveau " + n + "/" + b.prix.length, ChatFormatting.GRAY),
+                    max ? texte("Niveau maximum", ChatFormatting.GRAY) : texte("Clic : " + b.prix[n] + " étoiles", e >= b.prix[n] ? ChatFormatting.GREEN : ChatFormatting.RED)));
+        }
+        List<Component> t = new ArrayList<>(List.of(texte("La mer reprend la ville, une autre naît.", ChatFormatting.GRAY), texte("Tu gardes : constructions, îlots, pouvoirs, livre.", ChatFormatting.GREEN), texte("Tu perds : couronnes, boosts, paliers.", ChatFormatting.RED),
+                texte("Commandes et primes : +50 %", ChatFormatting.GRAY)));
+        if (val("#stage") < 40) t.add(texte("Termine d’abord les 8 âges.", ChatFormatting.RED));
+        else if (!pret()) t.add(texte("La ville finit ses travaux…", ChatFormatting.RED));
+        else {
+            int tous = server.getPlayerCount();
+            if (tous > 1) t.add(texte("D’accord : " + votes.size() + "/" + tous + " joueurs", ChatFormatting.YELLOW));
+            t.add(texte(arme ? "Clique encore pour confirmer" : "Clic : renaître", arme ? ChatFormatting.GOLD : ChatFormatting.GREEN));
+        }
+        vitrine.setItem(AUTEL, carte(pret() ? Items.TOTEM_OF_UNDYING : Items.GRAY_STAINED_GLASS_PANE, 1, texte("Renaître : +" + gain + " étoiles", ChatFormatting.LIGHT_PURPLE), t.toArray(new Component[0])));
+    }
+
+    boolean pret() { return val("#stage") >= 40 && val("#pret") == 1 && val("#chantier") == 0 && val("#bati") == 160; }
+
+    void clicRenaissance(int slot, Player player) {
+        int i = slot - BONUS;
+        if (i >= 0 && i < etoiles().size()) {
+            int n = val("#e" + (i + 1)), e = val("#etoiles");
+            int[] c = etoiles().get(i).prix;
+            if (n >= c.length || e < c[n]) { son(player, false); return; }
+            score("#etoiles").set(e - c[n]);
+            score("#e" + (i + 1)).set(n + 1);
+            ((ServerPlayer) player).playNotifySound(SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.MASTER, 1, 1.4f);
+            Renaissance.commande(server, "function archipel:quete/reputation");
+            remplir();
+        } else if (slot == AUTEL) {
+            if (!pret()) { son(player, false); return; }
+            if (!arme) { arme = true; son(player, true); remplir(); return; }
+            arme = false;
+            votes.add(player.getUUID());
+            votes.removeIf(u -> server.getPlayerList().getPlayer(u) == null);
+            if (votes.size() < server.getPlayerCount()) {
+                server.getPlayerList().broadcastSystemMessage(texte("", ChatFormatting.LIGHT_PURPLE).append(player.getDisplayName()).append(" veut renaître (" + votes.size() + "/" + server.getPlayerCount() + "). Donne ton accord chez le marchand."), false);
+                remplir();
+                return;
+            }
+            votes.clear();
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p.containerMenu instanceof Marche) p.closeContainer();
+            Renaissance.commande(server, "function archipel:renaissance/lancer");
+        }
     }
 
     @Override
@@ -128,7 +208,9 @@ public class Marche extends ChestMenu {
         if (type == ClickType.PICKUP_ALL || type == ClickType.QUICK_CRAFT) { sendAllDataToRemote(); return; }
         if (slot >= CASES || slot < 0) { if (type != ClickType.QUICK_MOVE) super.clicked(slot, button, type, player); return; }
         if (type == ClickType.PICKUP || type == ClickType.QUICK_MOVE) {
-            if (slot >= ONGLETS && slot - ONGLETS < rayons().size()) { rayon = slot - ONGLETS; remplir(); son(player, true); }
+            if (slot != AUTEL) arme = false;
+            if (slot == RENAITRE || slot >= ONGLETS && slot - ONGLETS < rayons().size()) { rayon = slot == RENAITRE ? rayons().size() : slot - ONGLETS; remplir(); son(player, true); }
+            else if (rayon == rayons().size()) clicRenaissance(slot, player);
             else if (slot < rayons().get(rayon).offres().size()) acheter(rayons().get(rayon).offres().get(slot), type == ClickType.QUICK_MOVE, player);
         }
         sendAllDataToRemote();
@@ -137,10 +219,10 @@ public class Marche extends ChestMenu {
     static void son(Player p, boolean ok) { ((ServerPlayer) p).playNotifySound(ok ? SoundEvents.UI_BUTTON_CLICK.value() : SoundEvents.VILLAGER_NO, SoundSource.MASTER, ok ? .4f : .8f, 1); }
 
     void acheter(Offre o, boolean pile, Player player) {
-        int age = age(), k = pile ? lots(o) : 1;
+        int age = catalogue(), k = pile ? lots(o) : 1;
         ScoreAccess or = score("#coins");
         if (o.age > age) { son(player, false); return; }
-        int p = o.prix[age - 1];
+        int p = prix(o);
         k = Math.min(k, or.get() / p);                                       // autant de lots que la bourse le permet
         if (k <= 0) { son(player, false); return; }
         or.set(or.get() - p * k);
@@ -152,7 +234,7 @@ public class Marche extends ChestMenu {
 
     @Override
     public void broadcastChanges() {                                         // les ventes du quai ou d'un ami changent la bourse
-        if (vitrine != null && (vu != score("#coins").get() || vuStage != age())) remplir();
+        if (vitrine != null && (vu != score("#coins").get() || vuStage != age() || vuEtat != etat())) remplir();
         super.broadcastChanges();
     }
 
