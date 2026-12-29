@@ -1,5 +1,16 @@
 # Patchnote d'Archipel
 
+## 1.9.1 : l'équilibrage
+
+- **Le phare.** Une île surgit à l'ouest. La ville y bâtit un phare de douze étages, payés en couronnes et en minerai. Chaque étage donne +5 % de ventes pour toujours, même après une Renaissance. Une fois allumé, son rayon s'allonge sans fin.
+- **Mine rééquilibrée.** Chaque niveau de foreuse coûte le double du précédent. La production double tous les 5 niveaux, avec une nouvelle machine à chaque fois. Le début est plus rapide, la fin ne noie plus sous le minerai.
+- **Réserves limitées.** Une foreuse attend quand sa réserve est pleine.
+- **Combo progressif.** Il suit la production de ton usine, comptée sans les bonus : ×2 à la moitié du seuil, ×3 au seuil. Production et seuil sont à droite de l'écran.
+- **Impôts** : revenu divisé par 2,5, premiers niveaux plus chers.
+- **Renaissance** : la mine se rebouche et repart de zéro, avec +25 % de production par Renaissance. Les silos gardent leur contenu.
+- **Gros achats** : pour le phare, la fonderie et les étages, un seul achat par passage sur la dalle.
+- **Parties en cours** : tes foreuses de la 1.9.0 sont converties selon ce que tu avais payé. Les étages et la fonderie restent ouverts.
+
 ## 1.9.0 : la mine
 
 - **Une vraie mine.** Une île surgit à l'est, avec une carrière à ciel ouvert. Elle remplace l'ancienne mine automatique.

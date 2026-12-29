@@ -145,7 +145,7 @@ Avant, 11 cultures ou élevages arrivaient aux âges 2 et 3, puis presque plus r
 - **Essayé en jeu** : achats, refus, paliers, quatre étages, fonderie, silo vidé par entonnoir, Renaissance, partie 1.8.1 reprise avec des blocs du joueur sur l'emplacement.
 - **Pas essayé** : le rythme réel sur une longue partie. Les durées sont calculées.
 
-## Audit d'équilibrage (après la 1.9)
+## Audit d'équilibrage de la 1.9.0
 
 `python3 -m generator.equilibre` joue une partie entière, minute par minute : ventes, paliers, combo, levain, impôts, ateliers, boutique et mine. Hypothèses : un joueur seul, qui ne vend que les commandes de la ville, met 20 % de ses gains dans la mine et achète toujours le boost le moins cher. Le temps de construction n'est pas compté : les durées sont des planchers. Rien n'a été chronométré en jeu.
 
@@ -164,3 +164,18 @@ Avant, 11 cultures ou élevages arrivaient aux âges 2 et 3, puis presque plus r
 Tient bien : la durée des âges monte sans mur (32 à 44 min, puis 87 à l'âge 8), chaque âge rapporte plus que le précédent, le marché ne permet aucune revente.
 
 Réglages essayés dans le simulateur, pas dans le jeu : combo mesuré avant bonus et impôts à 2 au lieu de 5 ramènent les impôts de 2,5 à 0,85 fois les ventes au quart du rythme, presque sans changer la durée (21,1 h au lieu de 20,8). Mine à +60 % par niveau, production divisée par 2, étages et fonderie 3 fois plus chers : fer à 29 fois le besoin au lieu de 282, et de 26 à 43 minutes d'attente par étage ou fonderie à partir de l'âge 2. C'est encore large : il faut aussi un débouché pour le minerai.
+
+## Après correction (1.9.1)
+
+`python3 -m generator.equilibre serie` joue en parallèle 400 parties de profils tirés au sort : 1 à 5 joueurs, rythme de 0,25 à 2 fois le seuil, 5 à 40 % des gains dans la mine, 0 à 20 minutes de chantier par quête, cinq façons de dépenser, vente de surplus, contrats infinis. Le joueur bâtit avec son minerai avant de le donner à la ville. Dernier tour, sur 2 000 parties d'un tirage jamais utilisé pour régler :
+
+| Critère | Résultat |
+|---|---|
+| Durée (5 % / médiane / 95 %) | 3,6 / 12,5 / 27,2 h |
+| Attente médiane d'un étage ou de la fonderie | 44 à 66 min |
+| Fer restant à la fin, contre le fer utile | ×23 (×282 en 1.9.0, au rythme plein) |
+| Impôts plus forts que les ventes à un âge | 3 % des parties, toutes avec les impôts achetés en premier |
+| Caisse finale au-dessus de deux chantiers du phare | 5 % des parties, surtout les plus rapides |
+| Écart entre les cinq façons de dépenser | 11,6 à 14,5 h |
+
+La construction échoue si ces critères ne tiennent plus (`mine.verifier`). Limites : l'âge 8 rapporte environ 9 fois l'âge 7, et le temps réel de construction reste à mesurer en jouant.
