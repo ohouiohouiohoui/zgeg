@@ -1,5 +1,7 @@
 # Archipel — modpack Create incrémental
 
+Nouveautés : [patchnote](PATCHNOTE.md)
+
 Tu apparais sur une île. En face, une tribu vient de s'installer. Automatise ta cuisine avec **Create** et **Farmer's Delight**,
 nourris la ville de plats de plus en plus élaborés, gagne des couronnes, achète des boosts, et regarde-la traverser **8 âges** en **160 étapes** :
 elle gagne du terrain sur la mer jusqu'à former un cercle complet autour de ton île.
@@ -37,6 +39,7 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée depuis l
 - **Une famille d'ingrédients par âge** : du blé au chorus, chaque âge demande de nouvelles fermes. Le grainetier, à l'est de la boutique, en vend toutes les graines et les bêtes contre du blé.
 - **Boutique** : clic droit sur un comptoir. Nouveaux îlots (reliés par un pont, sans jamais toucher à tes constructions), commerce, terres fertiles, mine automatique, main-d'œuvre, négociation, impôts, colis mystère.
 - **Marché** : clic droit sur le marchand, près du quai. Minerais, alliages, rouages, machines, logistique et fluides de Create, sans rien fabriquer. Clic : un lot ; Maj + clic : une pile. Le catalogue s'étoffe à chaque âge.
+- **Récolte au clic droit** : une culture mûre se récolte et se replante d'un clic droit (mod RightClickHarvest).
 - **Départ rapide** : un kit Create (roue à eau, arbres, rouages, meule, entonnoirs) et un arbre automatique qui pousse, se coupe et range son bois toutes les 20 secondes.
 - **Paliers** : un plat vendu en grand nombre se vend ×2, ×4 puis ×8.
 - **Livre de recettes** : chaque plat vendu pour la première fois rapporte +1 % sur toutes les ventes, pour toujours. Chaque joueur reçoit au départ un livre à double page : tous les plats en icônes à gauche, la recette du plat cliqué à droite, avec les ventes à jour. `/trigger livre` en redonne un.

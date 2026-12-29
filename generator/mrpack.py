@@ -55,8 +55,9 @@ def main():
     if '--lock' in sys.argv or '--ajout' in sys.argv: lock('--ajout' in sys.argv)
     p, _ = build.main()
     lk = json.loads((ROOT / 'mods.lock.json').read_text()); env = lambda v: 'unsupported' if v == 'unsupported' else 'required'
+    # côté client, tout est requis : en solo, le jeu héberge lui-même le serveur (certains mods se disent « serveur seulement »)
     index = {'formatVersion': 1, 'game': 'minecraft', 'versionId': build.VERSION, 'name': 'Archipel', 'summary': 'Create, une île, et une ville à faire traverser les âges.',
-             'files': [{'path': 'mods/' + m['file'], 'hashes': m['hashes'], 'env': {k: env(v) for k, v in m['env'].items()}, 'downloads': [m['url']], 'fileSize': m['size']} for m in lk['mods']],
+             'files': [{'path': 'mods/' + m['file'], 'hashes': m['hashes'], 'env': {'client': 'required', 'server': env(m['env']['server'])}, 'downloads': [m['url']], 'fileSize': m['size']} for m in lk['mods']],
              'dependencies': {'minecraft': json.loads((ROOT / 'modpack.json').read_text())['minecraft'], 'neoforge': lk['neoforge']}}
     jar = f'archipel-{build.VERSION}.jar'
     build.zip_to(ROOT / f'dist/Archipel-{build.VERSION}.mrpack', {'modrinth.index.json': json.dumps(index, indent=1, ensure_ascii=False).encode(), f'overrides/mods/{jar}': (ROOT / 'dist' / jar).read_bytes()})

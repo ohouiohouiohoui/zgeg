@@ -320,6 +320,54 @@
     "sha1": "fe270c9f6e0a8142cf316944087f5109cef08bbb",
     "sha512": "583de19b927ce8050c2b7d5e60b75accc69e325e5aac85c27994c82a9dec2e4e078343fa1d4c3a10d4bd7e0e524e0b3b246a18cf03db01e363a1e6f865adcf48"
    }
+  },
+  {
+   "slug": "rightclickharvest",
+   "titre": "RightClickHarvest",
+   "version": "4.7.2+1.21.1",
+   "env": {
+    "client": "unsupported",
+    "server": "required"
+   },
+   "file": "rightclickharvest-neoforge-4.7.2-1.21.1.jar",
+   "url": "https://cdn.modrinth.com/data/Cnejf5xM/versions/HyE2GtVg/rightclickharvest-neoforge-4.7.2-1.21.1.jar",
+   "size": 288106,
+   "hashes": {
+    "sha1": "e3a13ebe2468dd0cfd8485a57287ee8b1db725eb",
+    "sha512": "3179d1677baef40328ad3c46be047b6e00a0b3f8cb0a2ea3fd398642ad37d58b985b58463a5ef9cb90a26c76a1ac4dcf2707e05ac55baa1f332a208fa29ca632"
+   }
+  },
+  {
+   "slug": "architectury-api",
+   "titre": "Architectury API",
+   "version": "13.0.12+neoforge",
+   "env": {
+    "client": "required",
+    "server": "required"
+   },
+   "file": "architectury-13.0.12-neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/xGfBrBzj/architectury-13.0.12-neoforge.jar",
+   "size": 584731,
+   "hashes": {
+    "sha1": "646dace27624ac08ad8d229fe15f6601a8b7fbb2",
+    "sha512": "286127f99708d1e2723e1dcc9104ebcab258f04db92040fc2394e5b7faf36d731ef3b84e592d94ec0d0f7f899eca84f806b1e012223da4894d4d8af5030ffe0f"
+   }
+  },
+  {
+   "slug": "jamlib",
+   "titre": "JamLib",
+   "version": "1.3.6+1.21.1",
+   "env": {
+    "client": "required",
+    "server": "required"
+   },
+   "file": "jamlib-neoforge-1.3.6+1.21.1.jar",
+   "url": "https://cdn.modrinth.com/data/IYY9Siz8/versions/n6UM6TcS/jamlib-neoforge-1.3.6%2B1.21.1.jar",
+   "size": 188553,
+   "hashes": {
+    "sha1": "0e422dd29b3f82eaf2a450a0370ace82b8d00f82",
+    "sha512": "c544322a31b5f3fe045cf80eb39e6bd59f91f209a0e510731daa0a6403a273f582769bb26277ef767b4c1ca6438316959d31a6a08e5aa4b1b5a9184a370e5135"
+   }
   }
  ]
 }
