@@ -1,5 +1,12 @@
 # Patchnote d'Archipel
 
+## 1.11.1 : quatre bugs corrigés
+
+- **Joueur bloqué en spectateur** : quitter pendant la création de l'île ou pendant une Renaissance ne bloque plus. Un joueur déjà bloqué débarque tout seul à sa prochaine connexion.
+- **Ralentissements** : couper le jeu pendant que la mer reprend la ville ne laisse plus de zones chargées en trop. Les parties touchées se nettoient au prochain lancement.
+- **Prime de quête** : le nombre affiché est maintenant celui que tu reçois, à plusieurs et après une Renaissance.
+- **Contrats** : leur prime ne peut plus devenir négative après un très grand nombre de contrats.
+
 ## 1.11.0 : chaque bonus a son rôle
 
 - **Main-d'œuvre** : tes machines Create reçoivent 10 % de tours en plus par niveau, 8 niveaux. Presse, mélangeur, déployeur, bec, scie, meule, établi, roues et ventilateur. Mesuré sur deux chaînes de plats au niveau 8 : +32 % et +65 % de production. Au niveau 4, le combo retombe deux fois moins vite. Elle remplace la vitesse et la célérité, déjà offertes par les pouvoirs.

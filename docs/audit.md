@@ -250,7 +250,7 @@ Chaque système est lu dans le code, puis retiré seul du simulateur : 48 profil
 
 ## Bugs (1.11.0)
 
-Lecture du code Java et des fonctions, puis essais sur un vrai serveur. Rien n'est encore corrigé.
+Lecture du code Java et des fonctions, puis essais sur un vrai serveur. Les quatre bugs sont corrigés dans la 1.11.1.
 
 | Gravité | Bug | Preuve | Correction prévue |
 |---|---|---|---|
@@ -262,3 +262,5 @@ Lecture du code Java et des fonctions, puis essais sur un vrai serveur. Rien n'e
 **Vérifié sans défaut** : ventes au maximum de tous les bonus (1,87 milliard pour une pile du plat le plus cher, sous la limite) ; 58 fonctions à variables, toutes valides ; aucune fonction appelée n'est absente ; prix de la boutique ; chantier coupé puis repris ; mélangeur et presse sur bassin avec Main-d'œuvre 8, sans perte ni copie ; meule accélérée. Les lignes « Display entityNot a string » du journal viennent de Minecraft, pour tout texte affiché sans alignement.
 
 **Pas vérifié** : Windows, manettes réelles, plusieurs vrais joueurs en même temps, scie, établi mécanique et roues de broyage accélérés.
+
+**Après correction (1.11.1)**, sur un vrai serveur : le joueur parti pendant la création revient en survie sur l'île ; 48 tronçons forcés après une Renaissance coupée (40 pour l'île et le quai, 8 pour l'îlot acheté), et 25 tronçons ajoutés à la main sont rendus au rechargement ; quête 1 à trois joueurs : 220 affichées et reçues ; prime positive jusqu'à un million de contrats. Le multiplicateur des contrats est plafonné à ×900.
