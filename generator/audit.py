@@ -123,10 +123,11 @@ def rythme():
         v = sum(K.PRICES[i[1][0]] * i[2] for q in K.QUESTS[5 * a:5 * a + 5] for i in q[3]); assert 15 <= v / K.COMBO[a] <= 130, ('seuil de combo', a + 1, v / K.COMBO[a])
     mult = 150 * (100 + 20 * len(K.BOOSTS[1][3])) // 100 + 150 * len(K.livre()) // 100
     mult = mult * (100 + 25 * len(K.ETOILES[0][3])) // 100 * (300 + 100 * len(K.ETOILES[2][3])) // 100
-    assert max(K.PRICES.values()) * 64 * 8 / 100 * mult < 2 ** 31, 'vente trop grosse'     # goût, levain et musée : quai/facteur plafonne à 2 milliards
-    assert 999 * 10 * mult * (100 + K.LEVAIN[0] * K.LEVAIN[1]) // 100 * (100 + 16 * K.VESTIGE) // 100 < 2 ** 31, 'atelier trop gros'
+    assert max(K.PRICES.values()) * 64 * 8 / 100 * mult < 2 ** 31, 'vente trop grosse'     # goût, levain et phare : quai/facteur plafonne à 2 milliards
+    assert 999 * 10 * mult * (100 + K.LEVAIN[0] * K.LEVAIN[1]) // 100 < 2 ** 31, 'atelier trop gros'
     assert max(K.BOOSTS[1][3]) * max(K.JOUEURS) < 2 ** 31
     assert max(max(b[3]) for b in K.BOOSTS) * max(K.JOUEURS) // 100 * (1 + 16 * K.REN_PRIX // 100) < 2 ** 31, 'boutique trop chère'
+    assert f'PART = {K.OUVRIERS},' in open(__file__.replace('audit.py', 'mod/Cadence.java')).read(), 'Cadence.java et content.OUVRIERS diffèrent'
     for i, j in K.JALONS.items(): assert max(j) <= len(K.BOOSTS[i - 1][3])
     assert min(40, 10 + 40) < sum(sum(e[3]) for e in K.ETOILES) and 10 >= min(min(e[3]) for e in K.ETOILES)
 

@@ -21,14 +21,14 @@ def ventes(p):
     p.fn('gout/vente', ['$execute unless score #$(id) arc.g matches 1.. run scoreboard players set #$(id) arc.g 1000', '$scoreboard players operation #k arc = #$(id) arc.g', '# lassitude : un dixième d’envie par seuil de combo vendu, au prix de base', s + 'operation #d arc = #base arc', s + 'operation #d arc *= #100 arc', s + 'operation #u arc = #seuil arc', 'execute if score #u arc matches ..39 run scoreboard players set #u arc 40', s + 'operation #d arc /= #u arc',
         'scoreboard players set #gs arc 1', '# jamais lassée du plat qu’elle commande', '$execute if score #i arc matches 1.. run return run function archipel:gout/commande {id:"$(id)"}', '$scoreboard players operation #$(id) arc.g -= #d arc', f'$execute if score #$(id) arc.g matches ..{K.GOUT[0]-1} run scoreboard players set #$(id) arc.g {K.GOUT[0]}'])
     p.fn('gout/commande', ['execute if score #k arc matches ..1000 run return run scoreboard players set #k arc 1000', '$scoreboard players operation #$(id) arc.g -= #d arc', '$execute if score #$(id) arc.g matches ..999 run scoreboard players set #$(id) arc.g 1000'])
-    # bonus permanents : levain et musée, en millièmes avec le goût
-    p.fn('quai/bonus', [s + 'operation #lv arc = #levb arc', s + 'add #lv arc 100', s + 'operation #k arc *= #lv arc', s + 'operation #k arc /= #100 arc', s + 'operation #lv arc = #mus arc', s + f'operation #lv arc *= #{K.VESTIGE} arc', s + 'add #lv arc 100', s + 'operation #k arc *= #lv arc', s + 'operation #k arc /= #100 arc', '# phare', s + 'operation #lv arc = #phn arc', s + f'operation #lv arc *= #{K.PHARE_BONUS} arc', s + 'add #lv arc 100', s + 'operation #k arc *= #lv arc', s + 'operation #k arc /= #100 arc'])
+    # bonus permanents : levain et phare, en millièmes avec le goût
+    p.fn('quai/bonus', [s + 'operation #lv arc = #levb arc', s + 'add #lv arc 100', s + 'operation #k arc *= #lv arc', s + 'operation #k arc /= #100 arc', '# phare', s + 'operation #lv arc = #phn arc', s + f'operation #lv arc *= #{K.PHARE_BONUS} arc', s + 'add #lv arc 100', s + 'operation #k arc *= #lv arc', s + 'operation #k arc /= #100 arc'])
     p.fn('quai/facteur', ['# #prix × #k / 1000, plafonné à deux milliards', s + 'set #lim arc 2000000000', s + 'operation #lim arc /= #k arc', s + 'operation #r arc = #prix arc', s + 'operation #r arc %= #1000 arc', s + 'operation #prix arc /= #1000 arc', 'execute if score #prix arc >= #lim arc run return run scoreboard players set #prix arc 2000000000',
         s + 'operation #prix arc *= #k arc', s + 'operation #r arc *= #k arc', s + 'operation #r arc /= #1000 arc', s + 'operation #prix arc += #r arc'])
-    p.fn('gout/minute', ['archipel gouts']); p.raw('gouts.txt', '%d %d' % K.GOUT[1:])
+    p.fn('gout/minute', ['archipel gouts']); p.raw('gouts.txt', '%d %d %d' % (*K.GOUT[1:], K.ATELIER[0]))
     # ateliers : ce que la ville a copié à l'âge a rouvre dès qu'elle revient à cet âge
     p.fn('atelier/calcul', [s + 'set #prix arc 0', *[f'execute if score #age arc matches {a}.. run scoreboard players operation #prix arc += #im{a} arc' for a in range(1, 9)], 'execute if score #prix arc matches 0 run return run scoreboard players set #at arc 0',
-        s + 'set #bonus arc 100', 'function archipel:quai/mult', s + 'operation #k arc = #mult arc', s + 'operation #k arc *= #10 arc', 'function archipel:quai/bonus', 'function archipel:quai/facteur', s + 'operation #at arc = #prix arc'])
+        s + 'set #bonus arc 100', 'function archipel:quai/mult', s + 'operation #k arc = #mult arc', s + 'operation #k arc *= #10 arc', 'function archipel:quai/bonus', 'function archipel:quai/facteur', f'# boost Ateliers : +{K.ATELIER[1]} % par niveau, +{K.ATELIER[2]} % au niveau 6', s + 'operation #k arc = #b7 arc', s + f'operation #k arc *= #{K.ATELIER[1]} arc', s + 'add #k arc 100', s + 'operation #k arc *= #10 arc', f'execute if score #b7 arc matches 6.. run ' + s + 'operation #k arc *= #3 arc', f'execute if score #b7 arc matches 6.. run ' + s + 'operation #k arc /= #2 arc', 'function archipel:quai/facteur', s + 'operation #at arc = #prix arc'])
 
 
 def levain(p):
@@ -117,6 +117,9 @@ def reliques():
     out.append(('Le cristal', d)); return out
 
 
+PANNEAU = ['Musée', 'Chaque vestige :', f'+{K.VESTIGE} étoile', 'par Renaissance']
+
+
 def musee(p):
     from .pack import G, J, RAYON, player_dist, sign, summon_txt, terrain
     a, dist0, R = MUSEE; cx, cz = centre(); free = 'replace #archipel:remplacable'; r = random.Random(8); ux, uz = cx / math.hypot(cx, cz), cz / math.hypot(cx, cz)
@@ -134,9 +137,10 @@ def musee(p):
     for x, z in socles(): out += [f'fill {x-1} {G} {z-1} {x+1} {G} {z+1} chiseled_stone_bricks replace #archipel:terrain', f'fill {x-1} {G+1} {z-1} {x+1} {G+1} {z+1} polished_diorite {free}']
     out += [f'setblock {cx} {G+1} {cz} chiseled_stone_bricks keep', f'setblock {cx} {G+2} {cz} lantern keep']
     for k in (-2, 2): x, z = round(cx - ux * 6.5 - uz * k), round(cz - uz * 6.5 + ux * k); out += [f'setblock {x} {G+1} {z} stone_brick_wall keep', f'setblock {x} {G+2} {z} lantern keep']
-    x, z = round(cx - ux * 4), round(cz - uz * 4); out += [sign(x, G + 1, z, round(((math.degrees(math.atan2(-uz, -ux)) - 90) % 360) / 22.5) % 16, ['Musée', 'Un vestige par', 'Renaissance', f'Ventes +{K.VESTIGE} %']) + ' keep']
+    x, z = round(cx - ux * 4), round(cz - uz * 4); out += [sign(x, G + 1, z, round(((math.degrees(math.atan2(-uz, -ux)) - 90) % 360) / 22.5) % 16, PANNEAU) + ' keep']
     p.fn('musee/ile', out + ['gamerule commandModificationBlockLimit 32768', s + 'set #muile arc 1', f'particle minecraft:cloud {cx} {G+2} {cz} 6 1 6 0.05 200 force @a', f'playsound minecraft:entity.generic.explode master @a {cx} {G} {cz} 4 0.6', 'schedule function archipel:init/nettoyer 3s'])
-    p.fn('musee/seconde', ['execute if score #mus arc >= #ren arc run return 0', 'execute if score #mus arc matches 16.. run return 0', 'execute unless entity @a run return 0', 'execute unless score #muile arc matches 1 run function archipel:musee/ile', 'execute unless score #muile arc matches 1 run return 0', s + 'add #mus arc 1', *[f'execute if score #mus arc matches {n} run function archipel:musee/v{n}' for n in range(1, 17)]])
+    pan = sign(x, G + 1, z, round(((math.degrees(math.atan2(-uz, -ux)) - 90) % 360) / 22.5) % 16, PANNEAU); p.fn('musee/panneau', ['# parties d’avant la 1.11 : le musée donne des étoiles, plus des ventes', f'execute unless loaded {x} {G+1} {z} run return 0', s + 'set #mpan arc 1', f'execute if block {x} {G+1} {z} oak_sign run data merge block {x} {G+1} {z} ' + pan.split(']', 1)[1]])
+    p.fn('musee/seconde', ['execute if score #muile arc matches 1 unless score #mpan arc matches 1 run function archipel:musee/panneau', 'execute if score #mus arc >= #ren arc run return 0', 'execute if score #mus arc matches 16.. run return 0', 'execute unless entity @a run return 0', 'execute unless score #muile arc matches 1 run function archipel:musee/ile', 'execute unless score #muile arc matches 1 run return 0', s + 'add #mus arc 1', *[f'execute if score #mus arc matches {n} run function archipel:musee/v{n}' for n in range(1, 17)]])
     for n in range(1, 17):
         i = (n - 1) % 8; nom, blocs = reliques()[i]; x, z = socles()[i]; vx, vz = (cx - x, cz - z) if n <= 8 else (x - cx, z - cz); L = math.hypot(vx, vz); yaw = round(math.degrees(math.atan2(-vx, vz))); e = 1.75 / max(abs(vx) / L, abs(vz) / L)
         px, pz = x + .5 + vx / L * e, z + .5 + vz / L * e
@@ -144,6 +148,6 @@ def musee(p):
         # posé du bas vers le haut ; le campement et l'usine fument
         body += [f'setblock {x+dx} {G+2+dy} {z+dz} {b} keep' for (dx, dy, dz), b in sorted(blocs.items(), key=lambda q: q[0][1])] if n <= 8 else [f'fill {x-1} {G+1} {z-1} {x+1} {G+1} {z+1} gold_block replace polished_diorite']
         body += [f'kill @e[tag=arc.mus{n}]', f'function archipel:musee/plaque{n} with storage archipel:tmp mus', f'particle minecraft:totem_of_undying {x+.5} {G+4} {z+.5} 1 1.5 1 0.1 60 force @a', f'playsound minecraft:block.beacon.activate master @a {x} {G} {z} 4 1',
-                 s + 'operation #v arc = #mus arc', s + f'operation #v arc *= #{K.VESTIGE} arc', 'tellraw @a ' + J(['', {'text': 'Musée : ', 'color': 'light_purple'}, {'text': nom if n <= 8 else f'{nom} se couvre d’or', 'color': 'yellow'}, {'text': '. Ventes +' if n > 8 else ' rejoint la collection. Ventes +', 'color': 'gray'}, {'score': {'name': '#v', 'objective': 'arc'}, 'color': 'gold'}, {'text': ' %.', 'color': 'gray'}])]
+                 s + 'operation #v arc = #mus arc', s + f'operation #v arc *= #{K.VESTIGE} arc', 'tellraw @a ' + J(['', {'text': 'Musée : ', 'color': 'light_purple'}, {'text': nom if n <= 8 else f'{nom} se couvre d’or', 'color': 'yellow'}, {'text': '. Prochaine Renaissance : +' if n > 8 else ' rejoint la collection. Prochaine Renaissance : +', 'color': 'gray'}, {'score': {'name': '#v', 'objective': 'arc'}, 'color': 'gold'}, {'text': ' étoile' + 's' * (n > 1) + '.', 'color': 'gray'}])]
         p.fn(f'musee/v{n}', body)
         p.fn(f'musee/plaque{n}', '$' + summon_txt(round(px, 2), G + 1.2, round(pz, 2), f'arc.mus{n}', {'text': ''}, .55, yaw=yaw, width=230).replace("text:'" + '{"text": ""}' + "'", "text:'$(t)'"))

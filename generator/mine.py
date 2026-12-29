@@ -144,14 +144,14 @@ def verifier():
         R, mem, _ = E.partie(rythme=r); B = E.besoins(); reste = [(x - y) / b for x, y, b in zip(mem['stock'], mem['depense'], B)]
         assert mem['et'] == 4 and mem['fo'] == 3 and mem['phare'] >= 10, ('mine ou phare inachevé', r, mem['et'], mem['fo'], mem['phare'])
         assert reste[2] < 30 and reste[5] < 12 and reste[7] < 10, ('mine trop généreuse', r, reste)
-        assert R[-1]['caisse'] < 3 * K.PHARE[-1][1], ('couronnes sans emploi', r, R[-1]['caisse'])
+        assert R[-1]['caisse'] < chantier(mem['phare'])[1], ('couronnes sans emploi', r, R[-1]['caisse'])
         assert max(mem['niv']) < K.MINE_MAX, 'mine finie avant la ville'
-        assert all(x['impots'] < x['ventes'] for x in R), ('impôts plus forts que les ventes', r)
+        assert all(x['atelier'] < x['ventes'] for x in R), ('ateliers plus forts que les ventes', r)
     # des centaines de joueurs différents, pas seulement le joueur moyen
     S = E.serie(300, 11); med = lambda v: sorted(v)[len(v) // 2]; part = lambda f: sum(map(f, S)) / len(S)
-    assert part(lambda x: x['impots'] > 1) <= .06, 'impôts plus forts que la cuisine'
+    assert part(lambda x: x['atelier'] > .5) <= .06, 'ateliers trop forts'
     assert part(lambda x: x['caisse'] > 2) <= .08, 'couronnes sans emploi'
     assert part(lambda x: x['et'] == 4 and x['fo'] == 3 and x['phare'] >= 10) >= .97, 'mine ou phare hors d’atteinte'
     for nom in [e[0] for e in K.ETAGES + K.FONDERIE]: w = med([w for x in S for n, w in x['attente'] if n == nom]); assert 10 <= w <= 90, ('attente mal réglée', nom, w)
     for a in range(1, 8): assert med([x['gains'][a] / x['gains'][a - 1] for x in S]) >= 1.5, ('âge qui ne rapporte pas plus', a + 1)
-    h = [med([x['h'] for x in S if x['kw']['achats'] == s]) for s in ('moins cher', 'commerce', 'impôts', 'mine', 'îlots')]; assert max(h) < 1.6 * min(h), ('une stratégie écrase les autres', h)
+    h = [med([x['h'] for x in S if x['kw']['achats'] == s]) for s in ('moins cher', 'commerce', 'ateliers', 'machines', 'mine', 'îlots')]; assert max(h) < 1.6 * min(h), ('une stratégie écrase les autres', h)

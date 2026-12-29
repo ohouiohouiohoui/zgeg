@@ -71,7 +71,7 @@ public class Renaissance {
 
     static void demarre(ServerStartedEvent e) { if (Fete.score(e.getServer().getScoreboard(), "#efface", "arc") == 1) commande(e.getServer(), "function archipel:renaissance/reprendre"); else commande(e.getServer(), "function archipel:renaissance/refonte"); }
 
-    static void arret(ServerStoppedEvent e) { file = null; forces.clear(); Marche.votes.clear(); Fete.caisse = -1; Mine.arret(); }
+    static void arret(ServerStoppedEvent e) { file = null; forces.clear(); Marche.votes.clear(); Fete.caisse = -1; Mine.arret(); Cadence.machines = new java.util.IdentityHashMap<>(); }
 
     static void tick(ServerTickEvent.Post e) {
         if (file == null) return;

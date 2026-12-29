@@ -68,7 +68,7 @@ public class Ville {
         s.getCommandStorage().set(r, t);
     }
 
-    /** Fin d'âge : la ville copie le plat qui a le plus rapporté et qu'elle ne fait pas encore. Son atelier produit la moitié de la cadence de l'âge. */
+    /** Fin d'âge : la ville copie le plat qui a le plus rapporté et qu'elle ne fait pas encore. Son atelier produit une part de la cadence de l'âge (content.ATELIER). */
     static void imiter(MinecraftServer s, int age, int secondes) {
         Scoreboard b = s.getScoreboard();
         String plat = null;
@@ -79,7 +79,7 @@ public class Ville {
             if (n > mieux) { mieux = n; plat = f.id(); }
         }
         if (plat == null) return;
-        int gain = (int) Math.clamp(mieux / Math.max(10, secondes / 60) / 2, 1L, 20000L);
+        int gain = (int) Math.clamp(mieux / Math.max(10, secondes / 60) / reglage()[2], 1L, 20000L);
         poser(b, "#" + plat, "arc.c", age);
         poser(b, "#" + plat, "arc.g", Math.min(1000, gout(b, plat)));
         poser(b, "#im" + age, "arc", Math.min(100000, Fete.score(b, "#im" + age, "arc") + gain));

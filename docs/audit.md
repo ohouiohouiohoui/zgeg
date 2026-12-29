@@ -227,3 +227,23 @@ Chaque système est lu dans le code, puis retiré seul du simulateur : 48 profil
 **Se ressemblent sans se gêner** : paliers (spécialiser) contre goûts et livre (varier) ; quêtes, express et contrats (trois durées) ; contremaître, étages, fonderie et filon (tous montent la mine, mais se paient autrement) ; Grand combo (relève le plafond du combo). Habitants et record sont de simples affichages.
 
 **Constat de fond** : retirer un bonus de ventes ne change la durée d'une partie que de 0 à 2 %. Seule Négociation la raccourcit nettement (sans elle : +12 à +21 %). Les couronnes servent surtout à gagner plus de couronnes ; le phare en absorbe à lui seul 44 à 53 %. Limite : le simulateur fixe la cadence de cuisine, il ne compte donc pas le temps gagné en achetant des machines au marché.
+
+## Après correction des doublons (1.11.0)
+
+- **Main-d'œuvre** : +10 % de tours par niveau aux machines Create (`generator/mod/Cadence.java`), au lieu de la vitesse déjà offerte par les pouvoirs. Un tapis ne regarde une presse, un bec ou un déployeur qu'à un tour précis de leur cycle : ce tour n'est jamais sauté.
+- **Impôts → Ateliers**, **Vieux routier → Chef étoilé**, **musée → étoiles**, **Réputation → appétit de l'âge 8**. Chaque effet n'existe plus qu'à un endroit.
+- **Mesuré en jeu**, 40 secondes sur tapis, sans puis avec Main-d'œuvre 8, machines à 64 tr/min : ramen néon (quatre déployeurs) 38 puis 50 plats ; galette crue (déployeur, bec, presse) 17 puis 28. À 256 tr/min aussi, aucun plat n'est sorti sans avoir reçu toutes ses étapes.
+
+600 profils, 7 parties chacun, simulateur complété par l'appétit de l'âge 8 et la vitesse des machines (la moitié du bonus compte, le reste dépend des fermes et des tapis) :
+
+| Critère | 1.10.0 | 1.11.0 |
+|---|---|---|
+| Durée médiane, partie 1 / 2 / 4 / 7 | 13,5 / 18,8 / 23,4 / 28,5 h | 12,8 / 17,4 / 21,8 / 28,4 h |
+| Plus de la moitié des gains du dernier âge dort en caisse, parties 2 à 7 | 7 % | 6,5 % |
+| Boutique vidée avant l'âge 5 | 1 % des parties 5 | jamais |
+| Part des ateliers dans les revenus, partie 1 / 7 | 3 / 23 % | 2 / 23 % |
+| Écart entre les façons de dépenser, partie 7 | 26,8 à 30 h | 25,4 à 32,1 h |
+
+- **Limites** : à la septième partie, les ateliers dépassent les ventes à un âge chez 7 % des joueurs. Miser d'abord sur les ateliers est le choix le plus lent. Le phare demande 30 % de minerai en moins : sans cela, les joueurs qui accélèrent leurs machines manquaient de minerai et leurs couronnes dormaient.
+
+**Fermeture.** Quitter pendant que la ville se construit pouvait bloquer Minecraft sur la sauvegarde : il redemande sans fin un tronçon encore en génération. `generator/mod/Fermeture.java` les laisse finir d'abord. Mondes neufs fermés après 8, 9, 10 et 11 secondes, puis en plein chantier : 5 fermetures sur 5 en 4 secondes.

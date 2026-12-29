@@ -1,5 +1,16 @@
 # Patchnote d'Archipel
 
+## 1.11.0 : chaque bonus a son rôle
+
+- **Main-d'œuvre** : tes machines Create reçoivent 10 % de tours en plus par niveau, 8 niveaux. Presse, mélangeur, déployeur, bec, scie, meule, établi, roues et ventilateur. Mesuré sur deux chaînes de plats au niveau 8 : +32 % et +65 % de production. Au niveau 4, le combo retombe deux fois moins vite. Elle remplace la vitesse et la célérité, déjà offertes par les pouvoirs.
+- **Ateliers** : ce boost remplace les impôts. Chaque niveau ajoute 10 % à ce que la ville cuisine pour toi, puis +50 % au niveau 6. La copie de base est plus petite qu'avant (un sixième de ta cadence au lieu de la moitié). Il s'ouvre à la fin du premier âge.
+- **Musée** : chaque vestige donne +1 étoile à toutes les Renaissances suivantes, au lieu de +5 % de ventes.
+- **Chef étoilé** (étoiles) : remplace Vieux routier. À la Renaissance, un cinquième de tes plats par niveau garde son palier ×2, les moins chers d'abord.
+- **Réputation** (étoiles) : à l'âge 8, la ville mange un tiers de moins par niveau. Elle ne réduit plus les commandes, c'est le rôle de Négociation.
+- **Phare** : 30 % de minerai en moins à partir du deuxième étage.
+- **Correction** : quitter la partie pendant que la ville se construit pouvait rester bloqué sur la sauvegarde. Le monde finit maintenant de se créer avant de fermer.
+- **Parties en cours** : niveaux, étoiles et couronnes restent. Les bonus changés prennent leur nouvel effet, et les ateliers déjà ouverts passent au nouveau calcul.
+
 ## 1.10.0 : six nouvelles villes, six nouvelles cuisines
 
 - **Une nouvelle ville à chaque Renaissance.** Six villes se suivent, chacune avec ses tours, ses rues, son quai et son monument :

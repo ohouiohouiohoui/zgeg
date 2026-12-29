@@ -162,7 +162,7 @@ public class Marche extends ChestMenu {
     }
 
     void renaissance() {
-        int e = val("#etoiles"), ren = val("#ren"), gain = 10 + 2 * Math.min(20, val("#contrats"));
+        int e = val("#etoiles"), ren = val("#ren"), gain = 10 + 2 * Math.min(20, val("#contrats")) + val("#mus");
         vitrine.setItem(4, carte(Items.NETHER_STAR, 1, texte(nombre(e) + (e > 1 ? " étoiles" : " étoile"), ChatFormatting.LIGHT_PURPLE), texte(ren == 0 ? "Gagnées à chaque Renaissance." : "Renaissances accomplies : " + ren, ChatFormatting.GRAY)));
         for (int i = 0; i < etoiles().size(); i++) {
             Etoile b = etoiles().get(i);
@@ -172,7 +172,7 @@ public class Marche extends ChestMenu {
                     max ? texte("Niveau maximum", ChatFormatting.GRAY) : texte("Clic : " + b.prix[n] + " étoiles", e >= b.prix[n] ? ChatFormatting.GREEN : ChatFormatting.RED)));
         }
         List<Component> t = new ArrayList<>(List.of(texte("La mer reprend la ville, une autre naît.", ChatFormatting.GRAY), texte("Tu gardes : machines, îlots, mine, pouvoirs, livre,", ChatFormatting.GREEN), texte("levain, musée et ateliers de la ville.", ChatFormatting.GREEN), texte("Tu perds : couronnes, boosts, paliers.", ChatFormatting.RED),
-                texte("Commandes et primes : +30 %", ChatFormatting.GRAY), texte("Boutique : prix ×" + (4 + 3 * Math.min(15, ren)), ChatFormatting.GRAY), texte("Un vestige rejoint le musée : ventes +5 %", ChatFormatting.LIGHT_PURPLE)));
+                texte("Commandes et primes : +30 %", ChatFormatting.GRAY), texte("Boutique : prix ×" + (4 + 3 * Math.min(15, ren)), ChatFormatting.GRAY), texte("Musée : +" + val("#mus") + (val("#mus") > 1 ? " étoiles" : " étoile") + ", puis +1 de plus", ChatFormatting.LIGHT_PURPLE)));
         if (val("#stage") < 40) t.add(texte("Termine d’abord les 8 âges.", ChatFormatting.RED));
         else if (!pret()) t.add(texte("La ville finit ses travaux…", ChatFormatting.RED));
         else {

@@ -94,9 +94,9 @@ BOOSTS = [
  ('Commerce', '+20 % de couronnes par vente', M+'gold_ingot', geo(200, 1.6, 20)),
  ('Terres fertiles', 'Tout pousse plus vite', M+'bone_meal', geo(400, 2.6, 5)),
  ('Contremaître', 'Mine : +25 % de production', M+'iron_pickaxe', geo(600, 2.2, 8)),
- ('Main-d’œuvre', 'Célérité et vitesse sur ton île', M+'feather', geo(800, 4, 3)),
+ ('Main-d’œuvre', 'Machines Create 10 % plus rapides', C+'cogwheel', geo(1500, 3, 8)),
  ('Négociation', 'Commandes de la ville −5 %', M+'writable_book', geo(500, 3.2, 5)),
- ('Impôts', 'La ville te verse un revenu', M+'emerald', geo(1000, 1.7, 12)),
+ ('Ateliers', 'La ville cuisine +10 % pour toi', M+'emerald', geo(1000, 1.7, 12)),
  ('Colis mystère', 'Un lot surprise, selon l’âge', M+'chest', geo(150, 1.9, 8)),
 ]
 
@@ -113,11 +113,13 @@ FILON = 25                                                        # % de product
 ETAGES = [('Ardoise', 2, {0: 150, 1: 150, 2: 120}), ('Nether', 4, {3: 800, 4: 800, 5: 200}), ('End', 6, {6: 2000, 7: 2500, 8: 800})]
 FONDERIE = [('Broyeur', 1, {0: 20, 1: 12}), ('Laverie', 3, {2: 600, 3: 250}), ('Haut fourneau', 5, {4: 2800, 6: 1500})]
 # Le phare, grand chantier de la ville : (âge requis, couronnes, minerais). Douze étages, puis des rayons sans fin, PHARE_SUITE fois plus chers à chaque fois (couronnes, minerai). +PHARE_BONUS % de ventes chacun, pour toujours.
-PHARE = [(1, 200, {0: 30, 1: 15}), (2, 1500, {0: 370, 1: 320, 2: 90}), (3, 5000, {0: 750, 1: 480, 2: 220, 3: 40}), (4, 20000, {0: 3000, 1: 2800, 3: 500, 5: 120}), (4, 40000, {0: 6000, 1: 5600, 2: 3700, 4: 400}), (5, 80000, {1: 8800, 3: 3500, 4: 2800, 8: 300}),
-         (5, 130000, {0: 10000, 1: 8000, 2: 10000, 5: 700}), (6, 250000, {0: 12000, 3: 4000, 4: 3600, 8: 700}), (7, 600000, {1: 28000, 2: 24000, 5: 2500, 6: 3200}), (7, 1000000, {0: 21000, 3: 10000, 7: 2500, 8: 1700}), (8, 2000000, {2: 34000, 4: 6400, 6: 4000, 9: 420}), (8, 3500000, {1: 24000, 3: 8000, 4: 7200, 5: 3000, 11: 50})]
+PHARE = [(1, 200, {0: 30, 1: 15}), (2, 1500, {0: 260, 1: 220, 2: 63}), (3, 5000, {0: 520, 1: 340, 2: 150, 3: 28}), (4, 20000, {0: 2100, 1: 2000, 3: 350, 5: 84}), (4, 40000, {0: 4200, 1: 3900, 2: 2600, 4: 280}), (5, 80000, {1: 6200, 3: 2400, 4: 2000, 8: 210}),
+         (5, 130000, {0: 7000, 1: 5600, 2: 7000, 5: 490}), (6, 250000, {0: 8400, 3: 2800, 4: 2500, 8: 490}), (7, 600000, {1: 20000, 2: 17000, 5: 1800, 6: 2200}), (7, 1000000, {0: 15000, 3: 7000, 7: 1800, 8: 1200}), (8, 2000000, {2: 24000, 4: 4500, 6: 2800, 9: 290}), (8, 3500000, {1: 17000, 3: 5600, 4: 5000, 5: 2100, 11: 35})]
 PHARE_SUITE, PHARE_BONUS, PHARE_MAX = (1.6, 1.1), 5, 40
-# Impôts : (étape + 1) × niveau × IMPOT couronnes par minute.
-IMPOT = 2
+# Main-d'œuvre : % de tours en plus par niveau pour les machines Create (generator/mod/Cadence.java).
+OUVRIERS = 10
+# Ateliers de la ville : part de ta cadence qu'elle copie (une sur ATELIER[0]), % en plus par niveau du boost, % en plus au palier 6.
+ATELIER = (6, 10, 50)
 CRATE = [('bone_meal', 8, 16, 5), ('leather', 4, 8, 4), ('slime_ball', 4, 8, 4), ('ender_pearl', 1, 4, 3), ('blaze_powder', 2, 6, 3), ('experience_bottle', 4, 12, 4), ('bee_nest', 1, 1, 1), ('lava_bucket', 1, 1, 2),
          ('emerald', 2, 6, 2), ('diamond', 1, 2, 1), ('golden_apple', 1, 2, 1), ('saddle', 1, 1, 1)]
 # Chaque âge ouvre une famille d'ingrédients : de nouvelles fermes à bâtir, jamais toutes d'avance.
@@ -220,18 +222,18 @@ COMBO = [40, 100, 200, 400, 800, 2000, 4000, 10000]
 GOUT = (500, 2000, 20)
 # Levain : +2 % de ventes par niveau, 50 niveaux ; le niveau n demande 5 × n² minutes de jeu nourri.
 LEVAIN = (2, 50)
-# Musée : +5 % de ventes par vestige, 16 au plus.
-VESTIGE = 5
+# Musée : étoiles en plus à chaque Renaissance, par vestige déjà exposé ; 16 vestiges au plus.
+VESTIGE = 1
 
 # Boosts à paliers : {n° du boost: {niveau: effet ajouté}}
 JALONS = {2: {10: '2e tonneau de vente', 20: '1 vente sur 10 paie triple'}, 
-          6: {5: 'commandes express 2 fois plus souvent'}, 7: {6: 'impôts doublés', 12: 'un colis gratuit toutes les 10 min'}}
+          5: {4: 'le combo retombe 2 fois moins vite'}, 6: {5: 'commandes express 2 fois plus souvent'}, 7: {6: 'ateliers +50 %', 12: 'un colis gratuit toutes les 10 min'}}
 
 # Renaissance : étoiles gagnées = 10 + 2 par contrat infini rempli (20 au plus) ; chaque renaissance ajoute REN_COMMANDE % aux commandes et aux primes, et REN_PRIX % aux prix de la boutique, car les bonus gardés multiplient les ventes.
 REN_COMMANDE, REN_PRIX = 30, 300
-# (nom, effet par niveau, icône, prix en étoiles de chaque niveau)
+# (nom, effet par niveau, icône, prix en étoiles de chaque niveau). Chef étoilé : les plats les moins chers d'abord, un cinquième du livre par niveau.
 ETOILES = [('Renommée', 'Ventes +25 %', M+'emerald', list(range(2, 12))), ('Trésor enterré', 'Repars avec 2 000 couronnes, ×5 par niveau', M+'chest', [2, 4, 6, 8, 10]), ('Grand combo', 'Combo maximum : +1', M+'blaze_powder', [8, 16]),
-           ('Remise fidélité', 'Boutique et marché −10 %', M+'gold_nugget', [3, 5, 7, 9, 11]), ('Réputation', 'Commandes de la ville −10 %', M+'writable_book', [5, 10, 15]), ('Vieux routier', 'Repars avec 2 niveaux de Commerce', M+'gold_ingot', [4, 6, 8, 10, 12])]
+           ('Remise fidélité', 'Boutique et marché −10 %', M+'gold_nugget', [3, 5, 7, 9, 11]), ('Réputation', 'Âge 8 : la ville mange 1/3 de moins', M+'writable_book', [5, 10, 15]), ('Chef étoilé', 'Garde le palier ×2 d’un plat sur cinq', M+'gold_ingot', [4, 6, 8, 10, 12])]
 TRESOR = [2000 * 5 ** l for l in range(5)]
 
 # Commandes express : toutes les 10 minutes, 8 minutes pour livrer un vingtième d'une commande récente.
@@ -287,7 +289,7 @@ GUIDE = [
  '§lLes goûts de la ville§r\n\nElle se lasse de ce que tu vends trop : jusqu’à §6×0,5§r. Ce qui lui manque monte jusqu’à §6×2§r.\n\nSon envie du moment est à droite de l’écran, les autres dans ton livre de recettes.\n\nElle ne se lasse jamais de ce qu’elle commande.',
  '§lLe levain§r\n\nCette pâte vivante, près de la place, mange de la §6farine§r. Plus elle est vieille, plus toutes tes ventes rapportent.\n\nSans farine elle s’endort et son bonus s’arrête. Elle ne meurt jamais, même à la Renaissance.\n\nUn entonnoir peut la nourrir !',
  '§lLa ville t’imite§r\n\nÀ la fin de chaque âge, elle copie ton plat vedette et le cuisine §6seule, pour toujours§r : des couronnes chaque minute.\n\nCe plat ne lui manquera plus : passe à plus dur.\n\nAprès une Renaissance, chaque atelier rouvre à son âge.',
- '§lLe musée§r\n\nÀ chaque Renaissance, une île accueille un §6vestige§r de l’ancienne ville, avec tes records.\n\nChaque vestige : §6+5 %§r sur toutes tes ventes, pour toujours.',
+ '§lLe musée§r\n\nÀ chaque Renaissance, une île accueille un §6vestige§r de l’ancienne ville, avec tes records.\n\nChaque vestige exposé : §6+1 étoile§r à toutes les Renaissances suivantes.',
  '§lLa mine§r\n\nAu bout du pont, à l’est : marche sur une §6dalle jaune§r pour acheter ou améliorer une foreuse.\n\nTous les 5 niveaux : §6×2§r.\n\nChaque silo se vide à la main ou par entonnoir. Réserve pleine, la foreuse attend.',
  '§lDescendre§r\n\nLa §6fonderie§r multiplie le minerai jusqu’à ×4.\n\nCreuser un §6étage§r ouvre trois minerais et augmente toute la mine de 25 %.\n\nLa Renaissance ne touche pas à ta mine, et ajoute §6+25 %§r de production.',
  '§lLe phare§r\n\nÀ l’ouest, la ville bâtit un phare. Paie chaque étage en couronnes et en minerai, sur la dalle jaune.\n\nChaque étage : §6+5 %§r sur toutes tes ventes, pour toujours, même après une Renaissance.\n\nUne fois fini, tu peux allonger son rayon sans fin.',

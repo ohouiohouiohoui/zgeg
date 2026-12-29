@@ -3,7 +3,7 @@ import pathlib, sys, zipfile
 from . import pack, preview, city
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-VERSION = '1.10.0'
+VERSION = '1.11.0'
 
 
 def zip_to(path, files):
