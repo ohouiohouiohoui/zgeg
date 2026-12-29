@@ -93,20 +93,28 @@ BOOSTS = [
  ('Contremaître', 'Mine : +25 % de production', M+'iron_pickaxe', geo(600, 2.2, 8)),
  ('Main-d’œuvre', 'Célérité et vitesse sur ton île', M+'feather', geo(800, 4, 3)),
  ('Négociation', 'Commandes de la ville −5 %', M+'writable_book', geo(500, 3.2, 5)),
- ('Impôts', 'La ville te verse un revenu', M+'emerald', geo(300, 1.9, 12)),
+ ('Impôts', 'La ville te verse un revenu', M+'emerald', geo(1000, 1.7, 12)),
  ('Colis mystère', 'Un lot surprise, selon l’âge', M+'chest', geo(150, 1.9, 8)),
 ]
 
 # Butins : (objet, min, max, poids)
-# Foreuses de la mine, trois par étage : (nom, minerai, une fois fondu, bloc, production par minute et par niveau, prix du niveau 1). Chaque niveau coûte 25 % de plus ; tous les 10 niveaux, ×2.
-FOREUSES = [('Charbon', M+'coal', M+'coal', 'coal_ore', 2, 40), ('Cuivre', M+'raw_copper', M+'copper_ingot', 'copper_ore', 2, 60), ('Fer', M+'raw_iron', M+'iron_ingot', 'iron_ore', 1.5, 90),
-            ('Zinc', C+'raw_zinc', C+'zinc_ingot', 'create:deepslate_zinc_ore', 1.5, 250), ('Redstone', M+'redstone', M+'redstone', 'deepslate_redstone_ore', 2, 400), ('Or', M+'raw_gold', M+'gold_ingot', 'deepslate_gold_ore', 0.5, 800),
-            ('Quartz', M+'quartz', M+'quartz', 'nether_quartz_ore', 1.5, 2500), ('Glowstone', M+'glowstone_dust', M+'glowstone_dust', 'glowstone', 1.5, 3500), ('Lapis', M+'lapis_lazuli', M+'lapis_lazuli', 'lapis_ore', 1, 3000),
-            ('Obsidienne', M+'obsidian', M+'obsidian', 'crying_obsidian', 0.5, 10000), ('Émeraude', M+'emerald', M+'emerald', 'emerald_ore', 0.15, 15000), ('Diamant', M+'diamond', M+'diamond', 'diamond_ore', 0.15, 20000)]
-MINE_HAUSSE, MINE_MAX = 1.25, 40
+# Foreuses de la mine, trois par étage : (nom, minerai, une fois fondu, bloc, production par minute et par niveau, prix du niveau 1). Chaque niveau coûte MINE_HAUSSE fois le précédent ; tous les MINE_PALIER niveaux, ×2.
+FOREUSES = [('Charbon', M+'coal', M+'coal', 'coal_ore', 1.3, 40), ('Cuivre', M+'raw_copper', M+'copper_ingot', 'copper_ore', 1.3, 60), ('Fer', M+'raw_iron', M+'iron_ingot', 'iron_ore', 1.2, 90),
+            ('Zinc', C+'raw_zinc', C+'zinc_ingot', 'create:deepslate_zinc_ore', .75, 250), ('Redstone', M+'redstone', M+'redstone', 'deepslate_redstone_ore', .75, 400), ('Or', M+'raw_gold', M+'gold_ingot', 'deepslate_gold_ore', .4, 800),
+            ('Quartz', M+'quartz', M+'quartz', 'nether_quartz_ore', .75, 2500), ('Glowstone', M+'glowstone_dust', M+'glowstone_dust', 'glowstone', 1, 3500), ('Lapis', M+'lapis_lazuli', M+'lapis_lazuli', 'lapis_ore', .4, 3000),
+            ('Obsidienne', M+'obsidian', M+'obsidian', 'crying_obsidian', .2, 10000), ('Émeraude', M+'emerald', M+'emerald', 'emerald_ore', .06, 15000), ('Diamant', M+'diamond', M+'diamond', 'diamond_ore', .06, 20000)]
+MINE_HAUSSE, MINE_PALIER, MINE_MAX = 2, 5, 25
+RESERVE = (3000, 45)                                              # une foreuse s'arrête quand sa réserve atteint 45 minutes de production, et au moins 3 000
+FILON = 25                                                        # % de production en plus par Renaissance
 # Se paient en minerai : (nom, âge requis, {n° de foreuse: quantité})
-ETAGES = [('Ardoise', 2, {0: 100, 1: 100, 2: 80}), ('Nether', 4, {3: 400, 4: 500, 5: 64}), ('End', 6, {6: 600, 7: 600, 8: 300})]
-FONDERIE = [('Broyeur', 1, {0: 40, 1: 40}), ('Laverie', 3, {2: 300, 3: 200}), ('Haut fourneau', 5, {4: 1200, 6: 250})]
+ETAGES = [('Ardoise', 2, {0: 150, 1: 150, 2: 120}), ('Nether', 4, {3: 800, 4: 800, 5: 200}), ('End', 6, {6: 2000, 7: 2500, 8: 800})]
+FONDERIE = [('Broyeur', 1, {0: 20, 1: 12}), ('Laverie', 3, {2: 600, 3: 250}), ('Haut fourneau', 5, {4: 2800, 6: 1500})]
+# Le phare, grand chantier de la ville : (âge requis, couronnes, minerais). Douze étages, puis des rayons sans fin, PHARE_SUITE fois plus chers à chaque fois (couronnes, minerai). +PHARE_BONUS % de ventes chacun, pour toujours.
+PHARE = [(1, 200, {0: 30, 1: 15}), (2, 1500, {0: 370, 1: 320, 2: 90}), (3, 5000, {0: 750, 1: 480, 2: 220, 3: 40}), (4, 20000, {0: 3000, 1: 2800, 3: 500, 5: 120}), (4, 40000, {0: 6000, 1: 5600, 2: 3700, 4: 400}), (5, 80000, {1: 8800, 3: 3500, 4: 2800, 8: 300}),
+         (5, 130000, {0: 10000, 1: 8000, 2: 10000, 5: 700}), (6, 250000, {0: 12000, 3: 4000, 4: 3600, 8: 700}), (7, 600000, {1: 28000, 2: 24000, 5: 2500, 6: 3200}), (7, 1000000, {0: 21000, 3: 10000, 7: 2500, 8: 1700}), (8, 2000000, {2: 34000, 4: 6400, 6: 4000, 9: 420}), (8, 3500000, {1: 24000, 3: 8000, 4: 7200, 5: 3000, 11: 50})]
+PHARE_SUITE, PHARE_BONUS, PHARE_MAX = (2, 1.1), 5, 30
+# Impôts : (étape + 1) × niveau × IMPOT couronnes par minute.
+IMPOT = 2
 CRATE = [('bone_meal', 8, 16, 5), ('leather', 4, 8, 4), ('slime_ball', 4, 8, 4), ('ender_pearl', 1, 4, 3), ('blaze_powder', 2, 6, 3), ('experience_bottle', 4, 12, 4), ('bee_nest', 1, 1, 1), ('lava_bucket', 1, 1, 2),
          ('emerald', 2, 6, 2), ('diamond', 1, 2, 1), ('golden_apple', 1, 2, 1), ('saddle', 1, 1, 1)]
 # Chaque âge ouvre une famille d'ingrédients : de nouvelles fermes à bâtir, jamais toutes d'avance.
@@ -199,7 +207,7 @@ STYLES = [('spruce_planks', 'stripped_spruce_wood', 'dark_oak_slab', 'stripped_d
 # À plusieurs : taille des commandes, primes, impôts et prix des boosts (%) selon le nombre de joueurs présents quand la commande arrive.
 JOUEURS = [100, 160, 220, 270, 310]
 
-# Combo : tant que les ventes de la dernière minute atteignent ce seuil (âges 1 à 8), +1 % toutes les 3 s jusqu'à ×3. En dessous, −2 % par seconde.
+# Combo : plafond = 1 + 2 × ventes de la dernière minute (au prix de base) / ce seuil (âges 1 à 8), ×3 au plus. +1 % toutes les 3 s jusqu'au plafond, −2 % par seconde au-dessus.
 COMBO = [40, 100, 200, 400, 800, 2000, 4000, 10000]
 
 # Goûts de la ville, en millièmes : plancher, plafond, envie qui revient chaque minute. Vendre pour un seuil de combo (prix de base) en retire 100.
@@ -273,15 +281,16 @@ GUIDE = [
  '§lLe levain§r\n\nCette pâte vivante, près de la place, mange de la §6farine§r. Plus elle est vieille, plus toutes tes ventes rapportent.\n\nSans farine elle s’endort et son bonus s’arrête. Elle ne meurt jamais, même à la Renaissance.\n\nUn entonnoir peut la nourrir !',
  '§lLa ville t’imite§r\n\nÀ la fin de chaque âge, elle copie ton plat vedette et le cuisine §6seule, pour toujours§r : des couronnes chaque minute.\n\nCe plat ne lui manquera plus : passe à plus dur.\n\nAprès une Renaissance, chaque atelier rouvre à son âge.',
  '§lLe musée§r\n\nÀ chaque Renaissance, une île accueille un §6vestige§r de l’ancienne ville, avec tes records.\n\nChaque vestige : §6+5 %§r sur toutes tes ventes, pour toujours.',
- '§lLa mine§r\n\nAu bout du pont, à l’est : marche sur une §6dalle jaune§r pour acheter ou améliorer une foreuse.\n\nTous les 10 niveaux : §6×2§r.\n\nChaque silo se vide à la main ou par entonnoir. Le minerai ne se vend pas : il sert à bâtir.',
- '§lDescendre§r\n\nLa §6fonderie§r multiplie le minerai jusqu’à ×4.\n\nCreuser un §6étage§r ouvre trois nouveaux minerais et augmente toute la mine de 25 %.\n\nLes deux se paient en minerai. Le §6contremaître§r de la boutique ajoute 25 % par niveau.',
+ '§lLa mine§r\n\nAu bout du pont, à l’est : marche sur une §6dalle jaune§r pour acheter ou améliorer une foreuse.\n\nTous les 5 niveaux : §6×2§r.\n\nChaque silo se vide à la main ou par entonnoir. Réserve pleine, la foreuse attend.',
+ '§lDescendre§r\n\nLa §6fonderie§r multiplie le minerai jusqu’à ×4.\n\nCreuser un §6étage§r ouvre trois minerais et augmente toute la mine de 25 %.\n\nLa Renaissance rebouche la mine, mais chacune laisse §6+25 %§r de production.',
+ '§lLe phare§r\n\nÀ l’ouest, la ville bâtit un phare. Paie chaque étage en couronnes et en minerai, sur la dalle jaune.\n\nChaque étage : §6+5 %§r sur toutes tes ventes, pour toujours, même après une Renaissance.\n\nUne fois fini, tu peux allonger son rayon sans fin.',
  '§lTes pouvoirs§r\n\n' + '\n'.join(f'§6{a}.§r {n}' for a, (n, _, _) in enumerate(POUVOIRS, 1)) + '\n\nUn par âge atteint, à vie. L’île du port change aussi de style.',
  '§lÀ cultiver (1)§r\n\n'+'\n'.join(f'§6Âge {i+1}§r : {x[0]}' for i, x in enumerate(SAISONS[:4])),
  '§lÀ cultiver (2)§r\n\n'+'\n'.join(f'§6Âge {i+5}§r : {x[0]}' for i, x in enumerate(SAISONS[4:])),
  '§lBien cultiver§r\n\n• §6Cacao§r : sur un tronc d’arbre de la jungle.\n• §6Riz§r : dans l’eau, sur de la terre.\n• §6Chou§r : coupe-le au couteau.\n• §6Verrue§r : sur du sable des âmes.\n• §6Chorus§r : sur de la pierre de l’End.',
  '§lLes îlots§r\n\nLa boutique fait surgir quatre îlots, là où flottent les bouées.\n\nRien de ce que tu as construit n’est remplacé.',
  '§lLa boutique§r\n\nAu nord de l’île, fais un clic droit sur un comptoir pour acheter un boost.\n\nIls profitent à tous les joueurs.\n\nÀ certains niveaux, un §6vrai effet§r s’ajoute : second tonneau, ventes triplées…',
- '§lLe combo§r\n\nVends assez chaque minute et tes prix montent peu à peu, jusqu’à §6×3§r.\n\nLe seuil est à droite de l’écran. Si tes ventes ralentissent, le combo retombe.\n\nUne usine qui tourne sans arrêt gagne toujours.',
+ '§lLe combo§r\n\nPlus tu produis chaque minute, plus tes prix montent, jusqu’à §6×3§r au seuil.\n\nÀ droite de l’écran : ta production et le seuil, au prix de base, sans tes bonus. À mi-chemin, le combo va jusqu’à ×2.\n\nSi l’usine ralentit, il retombe.',
  '§lÀ plusieurs§r\n\nLes commandes suivent le nombre de joueurs : §6×1,6§r à deux, §6×2,2§r à trois. Primes et boosts aussi.\n\nÀ trois, partagez-vous le travail : §6fermes§r, §6cuisine§r, §6livraison§r.\n\nUn colis mystère sert tout le monde.',
  '§lRenaissance§r\n\nUne fois la ville achevée, le §6marchand§r propose de tout recommencer.\n\nTu gardes tes constructions, tes îlots et tes pouvoirs. La mer reprend la ville, une §6autre§r naît.\n\nTes §6étoiles§r achètent des bonus définitifs.',
  '§lLe quai de la ville§r\n\nLes tonneaux posés sur le quai d’en face paient §6+50 %§r.\n\nTapis, train ou bateau : à toi de trouver comment livrer là-bas.',
