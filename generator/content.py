@@ -1,5 +1,6 @@
 """Tout l'équilibrage du modpack : quêtes, prix, boosts, butins. C'est le fichier à modifier."""
-from . import cuisine
+import sys
+from . import cuisine, cartes
 M, C, F, A = 'minecraft:', 'create:', 'farmersdelight:', 'archipel:'
 MEAT = [M+f'cooked_{m}' for m in ('beef', 'porkchop', 'mutton', 'chicken', 'cod', 'salmon', 'rabbit')]
 LEGUMES = [M+'carrot', M+'potato', M+'beetroot', F+'tomato', F+'onion', F+'cabbage', M+'apple', M+'sweet_berries']
@@ -80,9 +81,11 @@ POP = [round(5 * (400000 ** (i / 40))) for i in range(41)]
 
 # Le quai n'accepte que ce qui se mange. Prix = ingrédients + travail de chaque machine traversée (cuisine.cost).
 PRICES = {i: max(1, round(cuisine.cost(i))) for i in [*cuisine.RAW, *cuisine.KNOWN, *cuisine.RECIPES]
-          if i[0] != '~' and i not in {M+x for x in 'wheat_seeds bowl gold_ingot iron_ingot glowstone_dust beef chicken mutton porkchop cod egg sugar_cane cactus bamboo nether_wart melon red_mushroom brown_mushroom'.split()} | {C+'golden_sheet', C+'iron_sheet', A+'boite_vide', A+'conserve_ouverte', F+'ham', F+'pumpkin_slice'}}
+          if i[0] != '~' and i not in cartes.INVENDABLE | {M+'bone_meal'} | {M+x for x in 'wheat_seeds bowl gold_ingot iron_ingot glowstone_dust beef chicken mutton porkchop cod egg sugar_cane cactus bamboo nether_wart melon red_mushroom brown_mushroom'.split()} | {C+'golden_sheet', C+'iron_sheet', A+'boite_vide', A+'conserve_ouverte', F+'ham', F+'pumpkin_slice'}}
 PRICES |= {i: 7 for i in MEAT} | {M+'melon_slice': 1, M+'mushroom_stew': 8, M+'golden_carrot': 8, F+'grilled_salmon': 16, F+'chicken_soup': 14, F+'noodle_soup': 20, F+'fried_rice': 14,
            F+'stuffed_pumpkin_block': 24, F+'steak_and_potatoes': 18, F+'mutton_wrap': 16, F+'chicken_sandwich': 16, F+'sweet_berry_cheesecake': 30, F+'rice_roll_medley_block': 40, F+'cod_roll': 6, F+'salmon_roll': 6}
+
+COMMANDES = {v: cartes.commandes(v, sys.modules[__name__]) for v in range(1, len(cartes.VILLES) + 1)}   # {ville: {étape: (plats, prime)}}
 
 def geo(base, k, n): return [round(base * k ** i / 10) * 10 for i in range(n)]
 # (titre, description, icône, coûts par niveau)
@@ -112,7 +115,7 @@ FONDERIE = [('Broyeur', 1, {0: 20, 1: 12}), ('Laverie', 3, {2: 600, 3: 250}), ('
 # Le phare, grand chantier de la ville : (âge requis, couronnes, minerais). Douze étages, puis des rayons sans fin, PHARE_SUITE fois plus chers à chaque fois (couronnes, minerai). +PHARE_BONUS % de ventes chacun, pour toujours.
 PHARE = [(1, 200, {0: 30, 1: 15}), (2, 1500, {0: 370, 1: 320, 2: 90}), (3, 5000, {0: 750, 1: 480, 2: 220, 3: 40}), (4, 20000, {0: 3000, 1: 2800, 3: 500, 5: 120}), (4, 40000, {0: 6000, 1: 5600, 2: 3700, 4: 400}), (5, 80000, {1: 8800, 3: 3500, 4: 2800, 8: 300}),
          (5, 130000, {0: 10000, 1: 8000, 2: 10000, 5: 700}), (6, 250000, {0: 12000, 3: 4000, 4: 3600, 8: 700}), (7, 600000, {1: 28000, 2: 24000, 5: 2500, 6: 3200}), (7, 1000000, {0: 21000, 3: 10000, 7: 2500, 8: 1700}), (8, 2000000, {2: 34000, 4: 6400, 6: 4000, 9: 420}), (8, 3500000, {1: 24000, 3: 8000, 4: 7200, 5: 3000, 11: 50})]
-PHARE_SUITE, PHARE_BONUS, PHARE_MAX = (2, 1.1), 5, 30
+PHARE_SUITE, PHARE_BONUS, PHARE_MAX = (1.6, 1.1), 5, 40
 # Impôts : (étape + 1) × niveau × IMPOT couronnes par minute.
 IMPOT = 2
 CRATE = [('bone_meal', 8, 16, 5), ('leather', 4, 8, 4), ('slime_ball', 4, 8, 4), ('ender_pearl', 1, 4, 3), ('blaze_powder', 2, 6, 3), ('experience_bottle', 4, 12, 4), ('bee_nest', 1, 1, 1), ('lava_bucket', 1, 1, 2),
@@ -174,16 +177,19 @@ TECH = [
 # Livre de recettes et paliers de production : chaque plat vendu pour la première fois rapporte +1 % sur toutes les ventes ;
 # un plat vendu S, 8·S puis 64·S fois se vend ×2, ×4 puis ×8. S = la plus grosse commande de ce plat, et au moins 1 500 couronnes de ventes.
 SANS_PALIER = {F+x for x in 'wheat_dough cabbage_leaf pie_crust beef_patty minced_beef raw_pasta bacon cake_slice salmon_roll grilled_salmon rice_roll_medley_block'.split()} | {C+x for x in 'dough wheat_flour'.split()} | {M+x for x in 'sugar melon_slice cooked_salmon cooked_rabbit'.split()} \
-    | {A+x for x in 'batonnets tourte_crue pate_etalee pizza_crue lasagnes_crues creme_patissiere pate_macaron coque trame_proteique steak_synthese_cru'.split()}
+    | {A+x for x in 'batonnets tourte_crue pate_etalee pizza_crue lasagnes_crues creme_patissiere pate_macaron coque trame_proteique steak_synthese_cru'.split()} | cartes.PREPARATIONS
 
 
 def livre():
-    """{plat: seuil du premier palier}, du plat le moins cher au plus cher."""
+    """{plat: seuil du premier palier}, du plat le moins cher au plus cher ; les spécialités des villes d'après viennent à la fin, ville par ville."""
     from .cuisine import RAW
-    out = {}
+    out = {}; villes = [x for l, *_ in cartes.VILLES for x in l]
     for i, p in sorted(PRICES.items(), key=lambda x: x[1]):
-        if i in RAW or i in SANS_PALIER: continue
+        if i in RAW or i in SANS_PALIER or i in villes: continue
         out[i] = max([rond(1500 / p)] + [n for q in QUESTS for _, ids, n in q[3] if i in ids])
+    for v in range(1, len(cartes.VILLES) + 1):
+        c = [x for s, (l, _) in COMMANDES[v].items() if s < 40 for x in l]
+        for i in cartes.VILLES[v - 1][0]: out[i] = max([rond(1500 / PRICES[i])] + [n for _, ids, n in c if i in ids])
     return out
 
 
@@ -221,7 +227,8 @@ VESTIGE = 5
 JALONS = {2: {10: '2e tonneau de vente', 20: '1 vente sur 10 paie triple'}, 
           6: {5: 'commandes express 2 fois plus souvent'}, 7: {6: 'impôts doublés', 12: 'un colis gratuit toutes les 10 min'}}
 
-# Renaissance : étoiles gagnées = 10 + 2 par contrat infini rempli (20 au plus) ; chaque renaissance ajoute 50 % aux commandes et aux primes.
+# Renaissance : étoiles gagnées = 10 + 2 par contrat infini rempli (20 au plus) ; chaque renaissance ajoute REN_COMMANDE % aux commandes et aux primes, et REN_PRIX % aux prix de la boutique, car les bonus gardés multiplient les ventes.
+REN_COMMANDE, REN_PRIX = 30, 300
 # (nom, effet par niveau, icône, prix en étoiles de chaque niveau)
 ETOILES = [('Renommée', 'Ventes +25 %', M+'emerald', list(range(2, 12))), ('Trésor enterré', 'Repars avec 2 000 couronnes, ×5 par niveau', M+'chest', [2, 4, 6, 8, 10]), ('Grand combo', 'Combo maximum : +1', M+'blaze_powder', [8, 16]),
            ('Remise fidélité', 'Boutique et marché −10 %', M+'gold_nugget', [3, 5, 7, 9, 11]), ('Réputation', 'Commandes de la ville −10 %', M+'writable_book', [5, 10, 15]), ('Vieux routier', 'Repars avec 2 niveaux de Commerce', M+'gold_ingot', [4, 6, 8, 10, 12])]
@@ -282,7 +289,7 @@ GUIDE = [
  '§lLa ville t’imite§r\n\nÀ la fin de chaque âge, elle copie ton plat vedette et le cuisine §6seule, pour toujours§r : des couronnes chaque minute.\n\nCe plat ne lui manquera plus : passe à plus dur.\n\nAprès une Renaissance, chaque atelier rouvre à son âge.',
  '§lLe musée§r\n\nÀ chaque Renaissance, une île accueille un §6vestige§r de l’ancienne ville, avec tes records.\n\nChaque vestige : §6+5 %§r sur toutes tes ventes, pour toujours.',
  '§lLa mine§r\n\nAu bout du pont, à l’est : marche sur une §6dalle jaune§r pour acheter ou améliorer une foreuse.\n\nTous les 5 niveaux : §6×2§r.\n\nChaque silo se vide à la main ou par entonnoir. Réserve pleine, la foreuse attend.',
- '§lDescendre§r\n\nLa §6fonderie§r multiplie le minerai jusqu’à ×4.\n\nCreuser un §6étage§r ouvre trois minerais et augmente toute la mine de 25 %.\n\nLa Renaissance rebouche la mine, mais chacune laisse §6+25 %§r de production.',
+ '§lDescendre§r\n\nLa §6fonderie§r multiplie le minerai jusqu’à ×4.\n\nCreuser un §6étage§r ouvre trois minerais et augmente toute la mine de 25 %.\n\nLa Renaissance ne touche pas à ta mine, et ajoute §6+25 %§r de production.',
  '§lLe phare§r\n\nÀ l’ouest, la ville bâtit un phare. Paie chaque étage en couronnes et en minerai, sur la dalle jaune.\n\nChaque étage : §6+5 %§r sur toutes tes ventes, pour toujours, même après une Renaissance.\n\nUne fois fini, tu peux allonger son rayon sans fin.',
  '§lTes pouvoirs§r\n\n' + '\n'.join(f'§6{a}.§r {n}' for a, (n, _, _) in enumerate(POUVOIRS, 1)) + '\n\nUn par âge atteint, à vie. L’île du port change aussi de style.',
  '§lÀ cultiver (1)§r\n\n'+'\n'.join(f'§6Âge {i+1}§r : {x[0]}' for i, x in enumerate(SAISONS[:4])),
@@ -292,7 +299,7 @@ GUIDE = [
  '§lLa boutique§r\n\nAu nord de l’île, fais un clic droit sur un comptoir pour acheter un boost.\n\nIls profitent à tous les joueurs.\n\nÀ certains niveaux, un §6vrai effet§r s’ajoute : second tonneau, ventes triplées…',
  '§lLe combo§r\n\nPlus tu produis chaque minute, plus tes prix montent, jusqu’à §6×3§r au seuil.\n\nÀ droite de l’écran : ta production et le seuil, au prix de base, sans tes bonus. À mi-chemin, le combo va jusqu’à ×2.\n\nSi l’usine ralentit, il retombe.',
  '§lÀ plusieurs§r\n\nLes commandes suivent le nombre de joueurs : §6×1,6§r à deux, §6×2,2§r à trois. Primes et boosts aussi.\n\nÀ trois, partagez-vous le travail : §6fermes§r, §6cuisine§r, §6livraison§r.\n\nUn colis mystère sert tout le monde.',
- '§lRenaissance§r\n\nUne fois la ville achevée, le §6marchand§r propose de tout recommencer.\n\nTu gardes tes constructions, tes îlots et tes pouvoirs. La mer reprend la ville, une §6autre§r naît.\n\nTes §6étoiles§r achètent des bonus définitifs.',
+ '§lRenaissance§r\n\nUne fois la ville achevée, le §6marchand§r propose de tout recommencer.\n\nTu gardes constructions, îlots et pouvoirs. Une §6autre ville§r naît, plus dense et plus tôt futuriste : six t’attendent.\n\nTes §6étoiles§r achètent des bonus définitifs.',
  '§lLe quai de la ville§r\n\nLes tonneaux posés sur le quai d’en face paient §6+50 %§r.\n\nTapis, train ou bateau : à toi de trouver comment livrer là-bas.',
  '§lSous tes pieds§r\n\n§6Près du sol§r : charbon, fer, cuivre, zinc, andésite\n§6Plus bas§r : or, redstone, lapis\n§6Au fond§r : diamant, quartz, glowstone, obsidienne, netherrack\n\nInutile d’aller dans le Nether.\n\n§6Brûleur§r : brûleur vide + seau de lave + 2 poudres de glowstone.',
  '§lLes limites§r\n\nTu peux naviguer tout autour de ton île, jusqu’au quai de la ville.\n\nLa ville, elle, vit sa vie : elle se regarde grandir depuis l’eau.',

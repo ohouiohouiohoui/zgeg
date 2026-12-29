@@ -91,32 +91,6 @@ public class Mine {
         com(s, "tellraw @a [\"\",{\"text\":\"Mine rééquilibrée : \",\"color\":\"gold\"},{\"text\":\"les niveaux coûtent plus cher et la production double tous les " + pas + " niveaux. Tes foreuses ont été converties.\",\"color\":\"gray\"}]");
     }
 
-    /** Renaissance : la mine se rebouche et repart de zéro. Les silos gardent leur contenu, le phare reste. */
-    static void zero(MinecraftServer s) {
-        lire();
-        Scoreboard b = s.getScoreboard();
-        if (arc(b, "mine") != 1) return;
-        for (int i = 0; i < NF; i++) {
-            set(b, "n" + i, 0);
-            set(b, "s" + i, 0);
-            com(s, "kill @e[tag=arc.mf" + i + "]");
-        }
-        for (int k = 0; k < PHARE; k++) {
-            if (val(b, "v" + k) == 0) continue;
-            set(b, "v" + k, 0);
-            com(s, "kill @e[tag=arc.ml" + k + "]");
-            BlockPos d = dalle(k);
-            com(s, "fill " + pos(d) + " " + pos(d) + " air replace light_weighted_pressure_plate");
-            for (String c : new String[]{"yellow", "black"}) com(s, "fill " + (d.getX() - 1) + " " + SOL + " " + (d.getZ() - 1) + " " + (d.getX() + 1) + " " + SOL + " " + (d.getZ() + 1) + " polished_andesite replace " + c + "_concrete");
-        }
-        com(s, "kill @e[tag=arc.mfo]");
-        set(b, "etage", 1);
-        set(b, "fond", 0);
-        arret();
-        com(s, "function archipel:mine/combler");
-        suite(s);
-    }
-
     /** Montre les dalles que le joueur peut désormais viser : la foreuse suivante, puis la fonderie et la descente. */
     static void suite(MinecraftServer s) {
         Scoreboard b = s.getScoreboard();

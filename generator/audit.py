@@ -72,6 +72,25 @@ def acces():
     return out
 
 
+def cartes_():
+    """Chaque ville d'après demande des plats plus longs, faits d'ingrédients qu'on peut tous produire à ce moment-là."""
+    from . import cartes as V
+    base = set(Q.raw(K.QUESTS)); out = []
+    neuf = {}; mine_ = {M+'obsidian', M+'gold_nugget'}
+    for v, (plats, dons, _, troc) in enumerate(V.VILLES, 1):
+        donne = {x.split('*')[0] for x in dons} | {o for _, o, _ in troc} | ({M+'honeycomb'} if any('bee_nest' in x for x in dons) else set()) | ({M+'amethyst_shard'} if any('budding' in x for x in dons) else set())
+        for x in donne: neuf.setdefault(x, v)
+        for p in plats:                                                       # chaque plat passe sous un déployeur ou un bec verseur, lui ou sa version crue
+            gestes = lambda i: ((Q.recipe(i) or {}).get('ing') if (Q.recipe(i) or {}).get('kind') == 'chain' else [])
+            assert any(e[0] in '+~' for i in [p, *[x for x, _ in Q.needs(p)[0]]] if i in Q.RECIPES for e in gestes(i)[1:]), ('plat sans déployeur ni bec verseur', p)
+        for s, (items, gain) in K.COMMANDES[v].items():
+            raw = Q.raw([(0, 0, 0, items)]); perdus = [i for i in raw if i not in base | mine_ and neuf.get(i, 9) > v]; assert not perdus, ('ingrédient inaccessible', v, s, perdus)
+            q = (K.QUESTS + K.CONTRACTS)[s]; assert Q.steps(*[i[1][0] for i in items]) > Q.steps(*[i[1][0] for i in q[3]]) and gain > K.REWARDS[s], ('pas plus dur', v, s)
+        out.append(max(Q.steps(p) for p in plats))
+    assert out[-1] == max(out) > 1.5 * Q.steps(A+'banquet_stellaire'), out
+    return out
+
+
 def marche():
     """Le marché dépanne sans remplacer la mine ni l'atelier : un lot coûte une part raisonnable de ce que rapporte l'âge."""
     gain = [sum(K.REWARDS[5 * a:5 * a + 5]) + sum(K.PRICES[i[1][0]] * i[2] for q in K.QUESTS[5 * a:5 * a + 5] for i in q[3]) for a in range(8)]; out = []
@@ -107,13 +126,14 @@ def rythme():
     assert max(K.PRICES.values()) * 64 * 8 / 100 * mult < 2 ** 31, 'vente trop grosse'     # goût, levain et musée : quai/facteur plafonne à 2 milliards
     assert 999 * 10 * mult * (100 + K.LEVAIN[0] * K.LEVAIN[1]) // 100 * (100 + 16 * K.VESTIGE) // 100 < 2 ** 31, 'atelier trop gros'
     assert max(K.BOOSTS[1][3]) * max(K.JOUEURS) < 2 ** 31
+    assert max(max(b[3]) for b in K.BOOSTS) * max(K.JOUEURS) // 100 * (1 + 16 * K.REN_PRIX // 100) < 2 ** 31, 'boutique trop chère'
     for i, j in K.JALONS.items(): assert max(j) <= len(K.BOOSTS[i - 1][3])
     assert min(40, 10 + 40) < sum(sum(e[3]) for e in K.ETOILES) and 10 >= min(min(e[3]) for e in K.ETOILES)
 
 
 def check():
     """Refuse un pack bloquant, trop facile ou infaisable."""
-    acces(); marche(); elan(); rythme(); mine.verifier(); Q.curve(K.QUESTS); R = report(); mean = lambda k: [sum(r[k] for r in R[5*a:5*a+5]) / 5 for a in range(8)]; m = mean('machine')
+    acces(); cartes_(); marche(); elan(); rythme(); mine.verifier(); Q.curve(K.QUESTS); R = report(); mean = lambda k: [sum(r[k] for r in R[5*a:5*a+5]) / 5 for a in range(8)]; m = mean('machine')
     assert not any(r['late'] for r in R), ('ingrédient introuvable', [(r['name'], r['late']) for r in R if r['late']])
     assert all(x < y for x, y in zip(m, m[1:])), ('travail non croissant', m)
     last = [r['machine'] for r in R[35:]]; assert last == sorted(last) and last[-1] >= 3 * max(r['machine'] for r in R[:35]), ('fin trop facile', last)

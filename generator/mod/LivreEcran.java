@@ -62,7 +62,9 @@ public class LivreEcran extends Screen {
         plats = p.size();
         vendus = (int) p.stream().filter(f -> ventes.get(f.id()) > 0).count();
         envies = p.stream().filter(f -> ventes.get(f.id()) > 0 && gout(f) >= 1100).sorted(java.util.Comparator.comparingLong(f -> -(long) f.prix() * palier(f) * gout(f))).limit(5).toList();
-        ranger("Les plats", p);
+        ranger("Les plats", p.stream().filter(f -> f.ville() == 0).toList());
+        List<Livre.Fiche> r = p.stream().filter(f -> f.ville() > 0).toList();
+        feuilles.add(new Feuille("Les villes d’après", java.util.stream.IntStream.range(0, r.size()).mapToObj(i -> r.get(i % COL * 4 + i / COL)).toList()));   // une colonne par ville
         ranger("Préparations", q);
         feuille = Math.min(feuille, feuilles.size() - 1);
     }
@@ -180,11 +182,16 @@ public class LivreEcran extends Screen {
             if (copie(f)) l.add(Component.literal("La ville en cuisine seule").withStyle(ChatFormatting.LIGHT_PURPLE));
             if (ventes.get(f.id()) == 0) l.add(gris("Jamais vendu : +1 % à la première vente"));
         }
+        if (f.ville() > 0) l.add(Component.literal(ville(f)).withStyle(ChatFormatting.AQUA));
         if (f.seuil() > 0) for (String q : palierSuivant(f)) l.add(Component.literal(q).withStyle(ChatFormatting.GREEN));
         l.add(gris(f.methode() + ", donne " + f.donne()));
         l.add(Component.literal("Clic : voir la recette").withStyle(ChatFormatting.DARK_GRAY));
         return l;
     }
+
+    static final String[] VILLES = {"Ville Néon", "Ville Canopée", "Ville Cristal", "Ville Orbitale", "Ville Solaire", "Singularité"};
+
+    static String ville(Livre.Fiche f) { return VILLES[f.ville() - 1] + ", Renaissance " + f.ville(); }
 
     String prix(Livre.Fiche f) { int p = f.prix() * palier(f); return Marche.nombre(p) + (p > 1 ? " couronnes" : " couronne"); }
 
@@ -230,6 +237,7 @@ public class LivreEcran extends Screen {
             if (copie(f)) h = texte(g, "La ville aussi", x + 34, h, 84, 0xFF7A3FA0);
         } else h = texte(g, "Préparation", x + 34, h, 84, GRIS);
         y = Math.max(h, y + 32) + 3;
+        if (f.ville() > 0) y = texte(g, ville(f), x, y, 116, 0xFF1F6F8F);
         if (f.seuil() > 0) for (String l : palierSuivant(f)) y = texte(g, l, x, y, 116, VERT);
         g.fill(x, y, x + 114, y + 1, 0x60705030);
         y += 4;

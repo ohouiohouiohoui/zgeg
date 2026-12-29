@@ -22,7 +22,7 @@ def partie(rythme=1., part_mine=.2, ren=0, etoiles=(0,) * 6, memoire=None, min_q
     for a in range(8):
         r = dict(age=a + 1, t0=t, base=0., ventes=0., primes=0., impots=0., atelier=0., mine=0., boosts=0., comb=0, mult=[]); vus = {}; s0 = list(mem['stock'])
         for q in [*range(5 * a, 5 * a + 5), *(range(40, 40 + contrats) if a == 7 else ())]:
-            rythme = fort * (1 + hasard.uniform(-bruit, bruit)); sup = max(.05, 1 - .05 * b[5] - .1 * e5) * (1 + .5 * ren + (.25 * (q - 40) if q > 40 else 0)); com = K.QUESTS[q][3] if q < 40 else K.CONTRACTS[hasard.randrange(len(K.CONTRACTS))][3]
+            rythme = fort * (1 + hasard.uniform(-bruit, bruit)); sup = max(.05, 1 - .05 * b[5] - .1 * e5) * (1 + K.REN_COMMANDE / 100 * ren + (.25 * (q - 40) if q > 40 else 0)); e = q if q < 40 else 40 + hasard.randrange(len(K.CONTRACTS)); com, prime = K.COMMANDES[(ren - 1) % 6 + 1].get(e, (0, 0)) if ren else (0, 0); com = com or (K.QUESTS + K.CONTRACTS)[e][3]; prime = prime or K.REWARDS[e]
             reste = [[x[1][0], max(1, x[2] * sup), K.PRICES[x[1][0]]] for x in com]; pause = min_quete
             while pause > 0 or any(n > 1e-6 for _, n, _ in reste):
                 t += 1; mem['lev'] += 1; gain = 0.; cad = rythme * K.COMBO[a]; mult = (1 + .2 * b[1] + .01 * len(mem['livre'])) * (1 + .25 * e1) * combo / 100 * lev() * (1 + .05 * min(16, ren)) * (1 + K.PHARE_BONUS / 100 * mem['phare']) * (1.2 if b[1] >= 20 else 1)
@@ -47,7 +47,7 @@ def partie(rythme=1., part_mine=.2, ren=0, etoiles=(0,) * 6, memoire=None, min_q
                 r['ventes'] += gain; r['impots'] += imp; r['atelier'] += at; caisse += (gain + imp + at) * (1 - part_mine); bourse += (gain + imp + at) * part_mine
                 # boutique : le moins cher d'abord
                 while True:
-                    c = [(K.BOOSTS[i][3][b[i]] * (1 - .1 * e4), i) for i in range(7) if b[i] < len(K.BOOSTS[i][3])]
+                    c = [(K.BOOSTS[i][3][b[i]] * (1 - .1 * e4) * (1 + K.REN_PRIX / 100 * min(16, ren)), i) for i in range(7) if b[i] < len(K.BOOSTS[i][3])]
                     if not c: fini = fini or (a + 1, t); break
                     c = [x for x in c if x[1] in PRIO] or c
                     if min(c)[0] > caisse: break
@@ -76,7 +76,7 @@ def partie(rythme=1., part_mine=.2, ren=0, etoiles=(0,) * 6, memoire=None, min_q
                     if age > a + 1 or caisse < or_ or any(mem['stock'][i] - depense[i] < c for i, c in ore.items()): break
                     mem.setdefault('avant', []).append([x - y for x, y in zip(mem['stock'], depense)]); caisse -= or_; r['phare'] = r.get('phare', 0) + or_; mem['phare'] += 1; r.setdefault('ouvre', []).append(f"Phare {mem['phare']} à {t} min")
                     for i, c in ore.items(): depense[i] += c
-            p = K.REWARDS[min(q, 40)] * sup; caisse += p * (1 - part_mine); bourse += p * part_mine; r['primes'] += p
+            p = prime * sup; caisse += p * (1 - part_mine); bourse += p * part_mine; r['primes'] += p
         if vus: mem['im'][a] += min(20000, max(vus.values()) / max(10, t - r['t0']) / 2)
         r.update(manque=[round(1 - b / (B * BATIR[a]), 2) for b, B in zip(bati, BES)], t1=t, caisse=caisse, bourse=bourse, b=list(b), niv=list(mem['niv']), et=mem['et'], fo=mem['fo'], pris=[round(x - y) for x, y in zip(mem['stock'], s0)], use=list(depense), moy=sum(r['mult']) / max(1, len(r['mult']))); out.append(r)
     return out, mem, fini
@@ -93,7 +93,6 @@ def renaissances(n=3, **kw):
     """n parties de suite, les étoiles (10 par partie) toujours dans le bonus le moins cher."""
     mem, et, solde, out = None, [0] * 6, 0, []
     for r in range(n):
-        if mem: mem.update(niv=[0] * 12, et=1, fo=0, stock=[0.] * 12, depense=[0.] * 12)
         R, mem, fini = partie(ren=r, etoiles=tuple(et), memoire=mem, **kw); out.append((R, copy.deepcopy(mem), fini)); solde += 10
         while c := [(K.ETOILES[i][3][et[i]], i) for i in range(6) if et[i] < len(K.ETOILES[i][3])]:
             if min(c)[0] > solde: break

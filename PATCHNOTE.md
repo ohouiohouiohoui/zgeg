@@ -1,5 +1,28 @@
 # Patchnote d'Archipel
 
+## 1.10.0 : six nouvelles villes, six nouvelles cuisines
+
+- **Une nouvelle ville à chaque Renaissance.** Six villes se suivent, chacune avec ses tours, ses rues, son quai et son monument :
+  1. **Ville Néon** : tours sombres, écrans et enseignes. Futuriste dès l'âge 7.
+  2. **Ville Canopée** : tours-forêts autour de l'Arbre-Monde. Dès l'âge 6.
+  3. **Ville Cristal** : cristaux géants, géodes et Grand Prisme. Dès l'âge 5.
+  4. **Ville Orbitale** : soucoupes, fusées et ascenseur spatial. Dès l'âge 4.
+  5. **Ville Solaire** : or, cuivre, pyramides et Soleil captif. Dès l'âge 3.
+  6. **Singularité** : monolithes, cubes flottants et trou noir. Dès l'âge 2.
+- **Bien plus denses.** Moins d'espace entre les immeubles, des tours dans chaque vide, et une ville plus haute à l'arrière pour tout voir depuis ton île.
+- **Voitures volantes** au-dessus des boulevards, et un anneau suspendu tout autour de la ville au dernier âge.
+- **Parties en cours** : si tu es déjà dans ta deuxième ville, la mer la reprend et la Ville Néon se bâtit jusqu'à ton âge. Quêtes, couronnes et constructions ne bougent pas.
+- **24 nouveaux plats, 4 par ville.** Ils s'ajoutent aux commandes à partir de la première Renaissance et se fabriquent avec les plats d'avant : tes anciennes machines servent toujours. Le plus long, « Le dernier repas », demande 49 établis mécaniques et plus de deux fois le travail du banquet stellaire.
+- **De vraies chaînes Create.** Chaque nouveau plat passe sous un déployeur ou un bec verseur, souvent plusieurs tours, avec presse, scie, ventilateur (lavage et feu des âmes), meule ou roues de concassage.
+- **Une ferme nouvelle par ville** : champignons biscornus, pétales et miel, améthyste, cornichons de mer, tournesols, champignons écarlates. La ville te donne de quoi démarrer, le grainetier vend le reste.
+- **Engrais** : 8 graines de blé, 1 algue séchée et de l'eau au mélangeur chauffé donnent 2 poudres d'os. De quoi nourrir les fermes sans monstres.
+- **Rien ne quitte ton île.** Machines, constructions et mine restent en place à la Renaissance : la mine ne se rebouche plus.
+- **Livre de recettes** : une page « Les villes d'après », une colonne par ville.
+- **Équilibrage, 600 séries de 7 parties simulées** :
+  - commandes et primes : +30 % par Renaissance au lieu de +50 %, car les plats sont plus durs ;
+  - boutique : ses prix montent à chaque Renaissance (×4, ×7, ×10…). Elle ne se vide plus dès l'âge 2 ;
+  - phare : chaque rayon coûte 1,6 fois le précédent au lieu de 2, et il y en a 10 de plus.
+
 ## 1.9.1 : l'équilibrage
 
 - **Le phare.** Une île surgit à l'ouest. La ville y bâtit un phare de douze étages, payés en couronnes et en minerai. Chaque étage donne +5 % de ventes pour toujours, même après une Renaissance. Une fois allumé, son rayon s'allonge sans fin.

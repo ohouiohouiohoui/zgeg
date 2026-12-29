@@ -78,11 +78,6 @@ def mine(p):
     p.fn('mine/ile', out + ['gamerule commandModificationBlockLimit 32768', 'schedule function archipel:init/nettoyer 3s', 'archipel mine', 'scoreboard players set #mine arc 1', f'playsound minecraft:entity.generic.explode master @a {cx} {G} {cz} 4 0.6',
         'tellraw @a ' + J(['', {'text': 'Une mine ', 'color': 'gold'}, {'text': 'a surgi à l’est, au bout du pont. Marche sur la dalle jaune pour acheter ta première foreuse.', 'color': 'gray'}])])
     for e in (1, 2, 3): p.fn(f'mine/etage{e+1}', ['gamerule commandModificationBlockLimit 4000000'] + creuser(e) + ['gamerule commandModificationBlockLimit 32768', f'particle minecraft:explosion_emitter {cx} {SOLS[e]+3} {cz} 3 1 3 0 8 force @a', f'playsound minecraft:entity.generic.explode master @a {cx} {G} {cz} 4 0.6', 'schedule function archipel:init/nettoyer 3s'])
-    # Renaissance : les étages 2 à 4 se rebouchent, sans toucher aux blocs des joueurs ; personne ne reste enterré
-    bas = [f'execute as @a[x={cx-9},y=30,z={cz-9},dx=18,dy={SOLS[0]-30},dz=18] run tp @s {cx-8} {G+1} {cz-9}', 'gamerule commandModificationBlockLimit 4000000']
-    for e in (3, 2, 1):
-        bas.append(f'fill {cx-RAYONS[e]} {SOLS[e]+1} {cz} {cx-RAYONS[e]} {SOLS[e-1]} {cz} air replace ladder'); bas += rows(cx, cz, RAYONS[e] + .3, SOLS[e] + 1, SOLS[e-1] - 1, PAROI[e][0], 'air') + rows(cx, cz, RAYONS[e] + .3, SOLS[e-1], SOLS[e-1], SOL[e-1], 'air')
-    p.fn('mine/combler', bas + ['gamerule commandModificationBlockLimit 32768'])
     p.raw('mine.txt', config())
 
 

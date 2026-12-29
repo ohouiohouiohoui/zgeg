@@ -179,3 +179,22 @@ Réglages essayés dans le simulateur, pas dans le jeu : combo mesuré avant bon
 | Écart entre les cinq façons de dépenser | 11,6 à 14,5 h |
 
 La construction échoue si ces critères ne tiennent plus (`mine.verifier`). Limites : l'âge 8 rapporte environ 9 fois l'âge 7, et le temps réel de construction reste à mesurer en jouant.
+
+## Renaissances (1.10.0)
+
+600 profils tirés au sort, joués en parallèle. Chacun enchaîne sept parties : la première, puis les six villes, avec leurs recettes et la mine conservée. Soit 4 200 parties.
+
+| Critère | Avant réglage | Après |
+|---|---|---|
+| Durée médiane, partie 1 / 2 / 4 / 7 | 13,5 / 19,9 / 27,6 / 36 h | 13,5 / 18,8 / 23,4 / 28,5 h |
+| Âge où la boutique est vidée, partie 5 | 2 à 4 | 5 à 7 (1 % à l'âge 4) |
+| Plus de la moitié des gains du dernier âge dort en caisse, parties 2 à 7 | 31 % des parties | 7 % |
+| Impôts plus forts que les ventes à un âge, partie 1 | 2,7 % | 2,7 % |
+| Impôts plus forts que les ventes, parties 2 à 7 | 3 parties | 0 |
+| Écart entre les cinq façons de dépenser, partie 7 | 34 à 37,6 h | 26,8 à 30 h |
+
+Réglages : quantités et primes +30 % par Renaissance (50), prix de la boutique × (1 + 3 × Renaissances), rayon du phare × 1,6 (2), quatre sucres de cristal par éclat d'améthyste (2).
+
+- **Difficulté** : à chaque étape concernée, la commande demande plus de gestes que dans la première ville. Plat le plus long de chaque ville : 84, 100, 103, 169, 200, 395 gestes (banquet stellaire : 159). Vérifié à la construction (`audit.cartes_`).
+- **Limites** : le fer s'accumule loin au-delà du besoin après plusieurs Renaissances, ce qui est voulu puisque la mine reste. L'âge 8 prend près d'un tiers de la durée d'une partie. Le temps de construction des nouvelles chaînes n'est pas simulé : les durées sont des planchers.
+- **Essayé en jeu** : 36 recettes chargées, 138 étapes de commande contrôlées dans les six villes, 40 quêtes de suite, six villes comparées bloc à bloc sans écart, île et mine comparées avant et après une Renaissance (3 blocs sur 104 519), partie 1.9.1 reprise dans sa deuxième ville, fermes récoltées par des machines. Seule la meule a été essayée parmi les nouvelles recettes ; les chaînes complètes n'ont pas été fabriquées de bout en bout, ni la foreuse mobile sur l'améthyste. Les champignons poussent lentement : prévoir plusieurs plateaux de nylium.

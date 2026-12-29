@@ -1,7 +1,6 @@
-"""Grille de blocs, rotation des blockstates et écriture de structures NBT."""
-import gzip, struct, re
+"""Grille de blocs et rotation des blockstates."""
+import re
 
-DATA_VERSION = 3955  # Minecraft 1.21.1
 _ROT = {'north': 'east', 'east': 'south', 'south': 'west', 'west': 'north'}
 
 
@@ -109,41 +108,3 @@ class Grid(dict):
             else:
                 p = (c, w - 1 - a)
             self[x + p[0], y, z + p[1]] = rotate_state(b, rot)
-
-
-# --- NBT minimal -----------------------------------------------------------
-def _s(t):
-    t = t.encode()
-    return struct.pack('>H', len(t)) + t
-
-
-def _tag(v):
-    if isinstance(v, int):
-        return 3, struct.pack('>i', v)
-    if isinstance(v, str):
-        return 8, _s(v)
-    if isinstance(v, dict):
-        out = b''
-        for k, x in v.items():
-            t, d = _tag(x)
-            out += bytes([t]) + _s(k) + d
-        return 10, out + b'\0'
-    parts = [_tag(x) for x in v]
-    return 9, bytes([parts[0][0] if parts else 0]) + struct.pack('>i', len(parts)) + b''.join(p[1] for p in parts)
-
-
-def structure_bytes(cells):
-    """cells: {(x,y,z): bloc} -> (origine, octets .nbt)."""
-    mn = [min(p[i] for p in cells) for i in range(3)]
-    mx = [max(p[i] for p in cells) for i in range(3)]
-    pal, idx, blocks = [], {}, []
-    for p in sorted(cells, key=lambda p: (p[1], p[0], p[2])):
-        b = cells[p]
-        if b not in idx:
-            n, pr = parse(b)
-            idx[b] = len(pal)
-            pal.append({'Name': n, **({'Properties': pr} if pr else {})})
-        blocks.append({'state': idx[b], 'pos': [p[i] - mn[i] for i in range(3)]})
-    root = {'DataVersion': DATA_VERSION, 'size': [mx[i] - mn[i] + 1 for i in range(3)],
-            'palette': pal, 'blocks': blocks, 'entities': []}
-    return mn, gzip.compress(b'\x0a\0\0' + _tag(root)[1], mtime=0)

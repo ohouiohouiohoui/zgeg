@@ -1,6 +1,7 @@
 package archipel;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
@@ -50,10 +51,10 @@ public class Fete {
                 .then(Commands.literal("fete").then(Commands.argument("age", IntegerArgumentType.integer(1, 8)).executes(c -> { bilan(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "age")); return 1; })))
                 .then(Commands.literal("gouts").executes(c -> { Ville.minute(c.getSource().getServer()); return 1; }))
                 .then(Commands.literal("mine").executes(c -> { Mine.ouvrir(c.getSource().getServer()); return 1; })
-                    .then(Commands.literal("zero").executes(c -> { Mine.zero(c.getSource().getServer()); return 1; }))
                     .then(Commands.literal("phare").executes(c -> { Mine.reveler(c.getSource().getServer(), Mine.PHARE); return 1; })))
                 .then(Commands.literal("envie").executes(c -> { Ville.envie(c.getSource().getServer()); return 1; }))
                 .then(Commands.literal("vestige").executes(c -> { Ville.vestige(c.getSource().getServer()); return 1; }))
+                .then(Commands.literal("batir").then(Commands.argument("etape", StringArgumentType.word()).then(Commands.argument("tranche", IntegerArgumentType.integer(0)).executes(c -> Cite.batir(c.getSource().getServer().overworld(), StringArgumentType.getString(c, "etape"), IntegerArgumentType.getInteger(c, "tranche"))))))
                 .then(Commands.literal("effacer").executes(c -> { Renaissance.effacer(c.getSource().getServer()); return 1; })));
     }
 

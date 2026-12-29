@@ -1,7 +1,7 @@
 """La ville voisine : 8 âges × 5 étapes (4 quartiers + centre)."""
 import math, random
 import numpy as np
-from . import prefabs as F
+from . import futur, prefabs as F
 from .voxel import Grid
 
 AGES = ['Préhistoire', 'Âge du bronze', 'Antiquité', 'Moyen Âge', 'Renaissance',
@@ -33,6 +33,7 @@ LAMPS = [None, ('mud_brick_wall', 'campfire[lit=true]'), ('sandstone_wall', 'lan
 
 def street_lamp(g, a, x, y, z):
     """Réverbère de l'époque : socle, fût, bras et lanterne suspendue."""
+    if T and fut(a): g.box(x, y, z, x, y + 2, z, T.lampe[0]); g.put(x, y + 3, z, T.lampe[1]); return
     post, head = LAMPS[a]
     if a in (3, 4, 5):
         base = {3: 'cobblestone_wall', 4: 'chiseled_stone_bricks', 5: 'polished_blackstone_bricks'}[a]; g.put(x, y, z, base); g.box(x, y + 1, z, x, y + 3, z, post); g.put(x + 1, y + 3, z, post); g.put(x + 1, y + 2, z, 'lantern[hanging=true]')
@@ -159,6 +160,8 @@ def monument(a, r):
 N = 216                                   # demi-côté de la carte
 RM = 144                                  # rayon moyen de l'anneau
 SPAN = [20, 43, 67, 91, 115, 139, 163, 200]   # demi-ouverture (degrés) de la ville à chaque âge ; 200 = cercle fermé
+T = None                                   # thème d'après une Renaissance (generator/futur.py) ; None : la première ville
+fut = lambda a: a == 7 if T is None else a >= T.fut
 SEL = 0                                    # décale les tirages : chaque Renaissance bâtit une autre ville
 STEPS = 20                                # étapes de chantier par âge (4 par quête)
 XX, ZZ = np.meshgrid(np.arange(-N, N + 1), np.arange(-N, N + 1), indexing='ij')
@@ -178,7 +181,7 @@ def noise(scale, seed, octaves=3):
 
 class Map:
     """Tout ce qui ne dépend pas de l'âge : côtes, relief, parcelles, rues."""
-    def __init__(self, seed=7):
+    def __init__(self, seed=7, dense=False):
         r = R(seed); rough = noise(46, seed) * 11 + noise(12, seed + 1, 2) * 2.5
         ph = (seed - 7) * 47; thick = 43 + 5 * np.sin(np.radians(ANG * 3 + 40 + ph)) + 4 * np.sin(np.radians(ANG * 5 + 200 + ph))
         v = RR - RM - 7 * np.sin(np.radians(ANG * 2 + 70 + ph)) - 5 * np.sin(np.radians(ANG * 5 + ph)); self.v = v
@@ -232,13 +235,13 @@ class Map:
         put = lambda l: full.__setitem__((slice(l[0] + N, l[0] + l[2] + N), slice(l[1] + N, l[1] + l[3] + N)), True)
         for l in self.lots: put(l)
         self.grown = [list(l) for l in self.lots]
-        for _ in range(4):
+        for _ in range(7 if dense else 4):
             for l in self.grown:
                 if l[5] in ('monument', 'place'): continue
                 for sx, sz, lim in ((-1, 0, 2), (1, 0, 2), (0, -1, 3), (0, 1, 3)):
                     x, z, w, d = l[:4]; X, Z = x + N, z + N
                     if (w if sx else d) >= 19: continue
-                    k = 3                                                    # largeur minimale d'une ruelle
+                    k = 2 if dense else 3                                    # largeur minimale d'une ruelle
                     strip = (slice(X - k, X) if sx < 0 else slice(X + w, X + w + k) if sx > 0 else slice(X - 2, X + w + 2), slice(Z - k, Z) if sz < 0 else slice(Z + d, Z + d + k) if sz > 0 else slice(Z - 2, Z + d + 2))
                     if full[strip].any() or not ok[strip].all(): continue
                     if sx: l[2] += 1; l[0] += min(sx, 0)
@@ -250,7 +253,7 @@ class Map:
             for _ in range(tries):
                 w, d = size if r.random() < .5 else size[::-1]; t, q = r.uniform(-math.pi, math.pi), r.uniform(84, 206); x, z = round(q * math.cos(t)), round(q * math.sin(t)); X, Z = x + N, z + N
                 if not (20 < X < 2 * N - 20 and 20 < Z < 2 * N - 20): continue
-                m = (slice(X - 2, X + w + 2), slice(Z - 2, Z + d + 2)); i = int(own[X + w // 2, Z + d // 2])
+                e = 1 if dense else 2; m = (slice(X - e, X + w + e), slice(Z - e, Z + d + e)); i = int(own[X + w // 2, Z + d // 2])
                 if full[m].any() or not ok[m].all() or i <= 0 or plaza[m].any(): continue
                 self.infill[i].append((x, z, w, d, r.randrange(4))); put((x, z, w, d)); self.taken[X:X + w, Z:Z + d] = i
 
@@ -290,7 +293,7 @@ WILD = [.1, .2, .16, .08, .05, .03, .03, .03]       # part de parcelles laissée
 
 def dock(g, m, age):
     """Ponton de la ville, face à l'île du joueur (les tonneaux de livraison sont à son extrémité)."""
-    plank, post = DOCKS[age]
+    plank, post = T.quai if T and fut(age) else DOCKS[age]
     for x in range(78, 125):
         for z in range(-4, 5):
             if m.at(m.D[0], x, z) < 0 or x < 94: g[x, 0, z] = plank
@@ -330,7 +333,12 @@ def place(age, i, r):
 def is_built(m, a, i, r):
     """Vrai si la parcelle porte un bâtiment à l'âge a (sinon elle reste à la nature)."""
     x, z, w, d, _, kind = m.lots[i]
-    return m.D[a][x + N:x + w + N, z + N:z + d + N].min() >= 3.5 and (kind in ('monument', 'place') or r.random() >= WILD[a])
+    return m.D[a][x + N:x + w + N, z + N:z + d + N].min() >= 3.5 and (kind in ('monument', 'place') or r.random() >= (0 if T and fut(a) else WILD[a]))
+
+
+def hauteur(x, z):
+    """Amphithéâtre : bas près de l'eau, plus haut derrière, pour que tout se voie depuis l'île."""
+    return .5 + .75 * min(1, max(0, (math.hypot(x, z) - 92) / 85))
 
 
 MAGLEV = 17                                             # altitude du viaduc
@@ -338,11 +346,12 @@ MAGLEV = 17                                             # altitude du viaduc
 
 def maglev(g, m, cells):
     """Train magnétique suspendu : viaduc blanc à fil lumineux au-dessus du boulevard, piles en Y et rames en route."""
+    axe, bord, verre = T.rail if T else ('sea_lantern', 'smooth_quartz', 'light_blue_stained_glass')
     for c in cells:
         if not m.at(m.boul, *c) or m.at(m.D[7], *c) < 4 or abs(c[1]) <= 2 and c[0] < RM: continue
         off = m.at(RR - m.big, *c); arc = m.at(ANG, *c) * 2.5; x, z = c
         if abs(off) > 2.4: continue
-        g[x, MAGLEV, z] = 'sea_lantern' if abs(off) < .55 else 'smooth_quartz' if abs(off) < 1.6 else 'light_blue_stained_glass'
+        g[x, MAGLEV, z] = axe if abs(off) < .55 else bord if abs(off) < 1.6 else verre
         if arc % 15 < .5 and abs(off) < .8:
             for y in range(m.at(m.h, x, z) + 1, MAGLEV): g[x, y, z] = 'smooth_quartz' if y > 5 else 'light_gray_concrete'
         elif arc % 15 < .5: g[x, MAGLEV - 1, z] = 'smooth_quartz'
@@ -352,32 +361,63 @@ def maglev(g, m, cells):
             if k < .5 or k > 12.5: g[x, MAGLEV + 1, z] = 'sea_lantern'
 
 
+COURSES = ['yellow_concrete', 'white_concrete', 'red_concrete', 'light_blue_concrete', 'lime_concrete', 'orange_concrete', 'black_concrete']
+
+
+def trafic(g, m, a, cells):
+    """Villes d'après : voitures volantes sur deux couloirs et, au dernier âge, l'anneau suspendu qui ceint toute la ville."""
+    for x, z in cells:
+        if not m.at(m.boul, x, z) or m.at(m.D[a], x, z) < 2 or abs(z) <= 3 and x < RM + 14: continue
+        off = m.at(RR - m.big, x, z); arc = m.at(ANG, x, z) * 2.5 + 500
+        for y, o, pas in ((25, 1.5, 19), (30, -1.5, 23)):
+            n = int(arc // pas); k = arc % pas - (n * 7 % 5); c = COURSES[n * 5 % 7]
+            if not 0 <= k < 5 or abs(off - o) >= 1.4: continue
+            c2 = abs(off - o) < .6; g[x, y, z] = ('ochre_froglight[axis=y]' if o > 0 else 'shroomlight') if k < .8 and not c2 else 'shroomlight' if k >= 4.2 and not c2 else c
+            if 1 <= k < 4 and c2: g[x, y + 1, z] = 'black_stained_glass'
+        if a == 7 and abs(off) <= 3.2:
+            y = 44; g[x, y, z] = T.rail[0] if abs(off) < .6 else T.F[-1] if abs(off) < 2.3 else T.A[0]
+            if abs(off) >= 2.3: g[x, y + 1, z] = T.rail[2]
+            elif int(arc) % 9 == 0 and abs(off) > 1.4: g[x, y - 1, z] = T.L[0]
+
+
 def develop(g, m, a, i):
     """Reconstruit la parcelle i (bâtiment, jardin et bouts de rues qui lui appartiennent) dans le style de l'âge a."""
-    x, z, w, d, rot, kind = m.lots[i]; r = R(a * 4001 + i + SEL); D = m.D[a]; main, alt, line = ROADS[a]
+    x, z, w, d, rot, kind = m.lots[i]; r = R(a * 4001 + i + SEL); D = m.D[a]; main, alt, line = T.rue if T and fut(a) else ROADS[a]
     cells = [c for c in m.cells[i] if m.at(D, *c) >= 0]
     if not cells: return
     built = is_built(m, a, i, r)
-    if a == 7:                                           # chaque chantier possède aussi le sol de ses tours de comblement
+    ferme = lambda l: m.D[a][l[0] + N:l[0] + l[2] + N, l[1] + N:l[1] + l[3] + N].min() >= 3.5
+    comble = [l for l in m.infill[i] if not T or ferme(l)]
+    if T and fut(a):                                     # toutes ses cases, bâties ou non : l'âge d'avant y a peut-être laissé une tour
+        if built and ferme(m.grown[i]): x, z, w, d = m.grown[i][:4]
+        cells = [c for c in cells if m.at(m.taken, *c) in (-1, i)] + [(u, v) for l in m.infill[i] + [m.grown[i]] for u in range(l[0], l[0] + l[2]) for v in range(l[1], l[1] + l[3]) if m.at(m.owner, u, v) != i and m.at(D, u, v) >= 0]
+    elif a == 7:                                         # chaque chantier possède aussi le sol de ses tours de comblement
         if built: x, z, w, d = m.grown[i][:4]
         cells = [c for c in cells if m.at(m.taken, *c) in (-1, i)] + [(u, v) for l in (m.infill[i] if built else []) + ([m.grown[i]] if built else []) for u in range(l[0], l[0] + l[2]) for v in range(l[1], l[1] + l[3]) if m.at(m.owner, u, v) != i]
     surface(g, m, a, cells)
     lamps = []
     for c in cells:
         bo, st = m.at(m.boul, *c), m.at(m.street, *c)
-        if not (bo or st) or m.at(D, *c) < 2 or a == 7 and m.at(m.taken, *c) >= 0: continue
+        if m.at(D, *c) < 2 or fut(a) and m.at(m.taken, *c) >= 0: continue
+        if not (bo or st):
+            if T and fut(a) and built and m.at(D, *c) >= 4: g[c[0], m.at(m.h, *c), c[1]] = T.sol[(c[0] // 2 + c[1] // 2) % 5 == 0]      # cours dallées
+            continue
         h = m.at(m.h, *c); off = m.at(RR - m.big, *c); arc = m.at(ANG, *c) * 2.5
-        g[c[0], h, c[1]] = (line if line and abs(off) < .55 and arc % 4 < 2 else alt if abs(off) > 2.3 else main) if bo else (alt if (c[0] * 7 + c[1] * 13) % 5 == 0 and a < 6 else main)
+        g[c[0], h, c[1]] = (line if line and abs(off) < .55 and arc % 4 < 2 else alt if abs(off) > 2.3 else main) if bo else (alt if (c[0] * 7 + c[1] * 13) % 5 == 0 and (a < 6 or T) else main)
         if LAMPS[a] and (c[0] + 2 * c[1]) % 5 == 0 and (abs(off) > 2.3 if bo else m.at(m.gap, *c) >= 2) and all(abs(c[0] - u) + abs(c[1] - v) > 10 for u, v in lamps): lamps.append(c)
     if built:
         big, small = F.STYLES[a]; f = None; lw, ld = (w, d) if rot % 2 == 0 else (d, w); h = m.at(m.h, m.lots[i][0] + m.lots[i][2] // 2, m.lots[i][1] + m.lots[i][3] // 2)
-        if a == 7:                                       # la parcelle agrandie est remise à niveau
+        if fut(a):                                       # la parcelle agrandie est remise à niveau
             for u in range(x, x + w):
                 for v in range(z, z + d):
                     if not (m.lots[i][0] <= u < m.lots[i][0] + m.lots[i][2] and m.lots[i][1] <= v < m.lots[i][1] + m.lots[i][3]):
                         g.cut(u, v, h)
                         for y in range(max(0, m.at(m.h, u, v)), h + 1): g[u, y, v] = 'smooth_quartz' if y < h else 'white_concrete'
-        if kind == 'monument': b = monument(a, R(a + 900 + SEL))
+        if T and fut(a):
+            s = (a - T.fut + 1) / (8 - T.fut)            # chaque âge futuriste rebâtit plus haut
+            H = T.haut * (.42 + .58 * s) * hauteur(x + w // 2, z + d // 2)
+            b = F.tidy(T.mon(T, R(900 + SEL), s)) if kind == 'monument' else T.bati([T.places[i % len(T.places)]] if kind == 'place' else T.grand if kind == 'grand' else T.petit, lw, ld, r, int(H * (1.25 if kind == 'place' else r.uniform(.72, 1.12))))
+        elif kind == 'monument': b = monument(a, R(a + 900 + SEL))
         elif kind == 'place': b = place(a, i, r)
         else:
             f = r.choice(big if kind == 'grand' else small); near = min(math.hypot(x - u, z - v) for u, v, *_, k in m.lots[:14])
@@ -386,30 +426,31 @@ def develop(g, m, a, i):
         b = Grid({(p[0], p[1] + h, p[2]): v for p, v in b.items() if (kind == 'place' or 0 <= p[0] < lw and 0 <= p[2] < ld or p[1] >= 3 and -1 <= p[0] <= lw and -1 <= p[2] <= ld) and 0 <= p[1] and (v or p[1])})
         g.stamp(b, x, z, lw, ld, rot)
     taken = set()
-    if a == 7 and built:                                 # la ville futuriste se densifie jusque dans les cours
-        for x1, z1, w1, d1, rot1 in m.infill[i]:
+    if fut(a) and built:                                 # la ville futuriste se densifie jusque dans les cours
+        for x1, z1, w1, d1, rot1 in comble:
             h1 = max(m.at(m.h, u, v) for u in (x1, x1 + w1 - 1) for v in (z1, z1 + d1 - 1)); q1 = R(x1 * 977 + z1); f = q1.choice(F.COMBLEMENT if min(w1, d1) >= 7 else F.COMBLEMENT[:4])
             for u in range(x1, x1 + w1):
                 for v in range(z1, z1 + d1):
                     taken.add((u, v))
                     for y in range(m.at(m.h, u, v), h1): g[u, y, v] = 'smooth_quartz'
             lw1, ld1 = (w1, d1) if rot1 % 2 == 0 else (d1, w1); near = min(math.hypot(x1 - u, z1 - v) for u, v, *_, k in m.lots[:14])
-            b = F.build(f, lw1, ld1, q1, int(40 - min(near, 60) * .25 + q1.randint(-7, 7)) if f in F.TALL else None)
+            b = T.bati([None], lw1, ld1, q1, int(T.haut * (.42 + .58 * s) * hauteur(x1, z1) * q1.uniform(.4, .85))) if T else F.build(f, lw1, ld1, q1, int(40 - min(near, 60) * .25 + q1.randint(-7, 7)) if f in F.TALL else None)
             g.stamp(Grid({(p[0], p[1] + h1, p[2]): v for p, v in b.items() if 0 <= p[0] < lw1 and 0 <= p[2] < ld1 and p[1] >= 0}), x1, z1, lw1, ld1, rot1)
-    if a == 7: maglev(g, m, cells)
+    if fut(a): maglev(g, m, cells)
+    if T and fut(a): trafic(g, m, a, cells)
     outside = [c for c in cells if c not in taken and not (x - 3 <= c[0] < x + w + 3 and z - 3 <= c[1] < z + d + 3)] if built else cells
     if not built:                                        # rocher et buissons : une parcelle sauvage se remarque aussi
         ok = [c for c in cells if m.at(D, *c) >= 5 and not m.at(m.boul, *c) and not m.at(m.street, *c)]
         for u, v in r.sample(ok, min(2, len(ok))): F.boulder(g, u, v, r, m.at(m.h, u, v) + 1)
-    plant(g, m, a, outside, r, (.004 if a == 7 else .006) if built else .025, TREES[a])
+    plant(g, m, a, outside, r, (.004 if fut(a) else .006) if built else .025, T.arbre if T and fut(a) else TREES[a])
     if built:
         for u, v in lamps: street_lamp(g, a, u, m.at(m.h, u, v) + 1, v)
 
 
-def steps(seed=7):
+def steps(seed=7, theme=None):
     """Produit (monde, diff, terres à remblayer, point de repère) pour l'île vierge puis chacune des 160 étapes."""
-    global SEL
-    SEL = (seed - 7) * 100003; m = Map(seed); w = World(); g = View(w); r = R(3)
+    global SEL, T
+    T = theme; SEL = (seed - 7) * 100003; m = Map(seed, bool(theme)); w = World(); g = View(w); r = R(3)
     land = lambda a, sg=0: [(int(i) - N, int(j) - N) for i, j in zip(*np.nonzero((m.D[a] >= 0) & ((m.D[a - 1] < 3.2) if a else True) & ((ZZ * sg >= 0) if sg else True)))]
     c0 = land(0); surface(g, m, 0, c0); plant(g, m, 0, c0, r, .012, 'oak'); dock(g, m, 0); yield m, w, w.diff(), [(0, 0)], (110, 0, 0)
     order = sorted(range(1, len(m.lots)), key=lambda i: abs(m.at(ANG, m.lots[i][0] + m.lots[i][2] // 2, m.lots[i][1] + m.lots[i][3] // 2)) + r.uniform(-7, 7))

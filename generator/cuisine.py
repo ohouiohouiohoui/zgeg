@@ -1,6 +1,7 @@
 """Cuisine : nouveaux plats, recettes Create, complexité et prix. Chaque plat de fin de partie se bâtit sur les précédents."""
 import io, json, math
 from functools import lru_cache
+from . import cartes
 A, C, F, M = 'archipel:', 'create:', 'farmersdelight:', 'minecraft:'
 
 # id : (nom, nutrition, saturation, forme, palette claire → foncée, palette de garniture)
@@ -57,6 +58,8 @@ RECIPES = {
  F+'dumplings': R('mix', 2, [C+'dough', '#c:crops/cabbage', '#c:crops/onion', F+'minced_beef'], heat=1),
  '~milk': R('mix', 1000, [F+'rice', ('~water', 1000)], name='lait_de_riz'),
  '~create:honey': R('mix', 500, [(M+'sugar', 2), ('~water', 500)], heat=1, name='sirop'),
+ # engrais des fermes : la poudre d'os sans monstres
+ M+'bone_meal': R('mix', 2, [(M+'wheat_seeds', 8), M+'dried_kelp', ('~water', 250)], heat=1, name='engrais'),
  # Industrie
  A+'boite_vide': R('cut', 2, [C+'iron_sheet']),
  A+'batonnets': R('cut', 2, [M+'potato']),
@@ -118,7 +121,10 @@ KNOWN = {
 RAW = {M+'wheat': 2, M+'dried_kelp': 1, M+'carrot': 1, M+'potato': 1, M+'beetroot': 2, F+'tomato': 2, F+'onion': 2, F+'cabbage': 3, F+'rice': 2, M+'apple': 3, M+'sweet_berries': 1, M+'sugar_cane': 1, M+'cocoa_beans': 2, M+'egg': 4,
        M+'pumpkin': 3, M+'melon': 6, M+'brown_mushroom': 3, M+'red_mushroom': 3, M+'cactus': 2, M+'bamboo': 1, M+'glow_berries': 2, M+'nether_wart': 3, M+'chorus_fruit': 5, M+'cod': 4, M+'beef': 6, M+'chicken': 5, M+'mutton': 5, M+'porkchop': 6, F+'ham': 14, M+'wheat_seeds': 0, M+'bowl': 1, M+'gold_ingot': 12, M+'iron_ingot': 6, M+'glowstone_dust': 6, '~water': 0}
 TAGS = {'#c:crops/tomato': F+'tomato', '#c:crops/onion': F+'onion', '#c:crops/cabbage': F+'cabbage', '#c:crops/carrot': M+'carrot', '#c:crops/potato': M+'potato', '#c:crops/beetroot': M+'beetroot', '#c:eggs': M+'egg', '#c:foods/raw_cod': M+'cod', '#c:foods/safe_raw_fish': M+'cod'}
-WORK = dict(craft=1, cook=1, smelt=1, mill=1, cut=1.5, press=1.5, mix=2, fill=2.5, compact=2.5, deploy=3, haunt=6, chain=2.5, grid=80)   # valeur ajoutée d'un geste
+WORK = dict(craft=1, cook=1, smelt=1, mill=1, crush=1, wash=2, cut=1.5, press=1.5, mix=2, fill=2.5, compact=2.5, deploy=3, haunt=6, chain=2.5, grid=80)   # valeur ajoutée d'un geste
+
+for d in ('PLATS', 'RECIPES', 'KNOWN', 'RAW'): globals()[d] |= getattr(cartes, d)
+CHAINES += cartes.CHAINES
 
 
 def recipe(i): return RECIPES.get(i) or KNOWN.get(i)
@@ -187,14 +193,14 @@ FICHES = {
  F+'chicken_sandwich': R('craft', 1, [M+'bread', M+'cooked_chicken', F+'cabbage_leaf', M+'carrot']), F+'sweet_berry_cheesecake': R('craft', 1, [F+'pie_crust', (M+'sweet_berries', 6), ('~milk', 500)]), F+'cod_roll': R('craft', 2, [(F+'cod_slice', 2), F+'cooked_rice']),
  F+'cod_slice': R('cut', 2, [M+'cod']),
 }
-GESTES = dict(craft='Établi', cook='Four ou fumoir', smelt='Four ou fumoir', mill='Meule', cut='Scie mécanique', press='Presse mécanique', board='Planche à découper', mix='Mélangeur', pot='Marmite', fill='Bec verseur', compact='Compactage', deploy='Déployeur', haunt='Ventilateur, feu des âmes', chain='Assemblage', grid='Établis mécaniques')
-ICONES = dict(craft=M+'crafting_table', cook=M+'smoker', smelt=M+'smoker', mill=C+'millstone', cut=C+'mechanical_saw', board=F+'cutting_board', press=C+'mechanical_press', mix=C+'mechanical_mixer', pot=F+'cooking_pot', fill=C+'spout', compact=C+'mechanical_press', deploy=C+'deployer', haunt=C+'encased_fan', chain=C+'deployer', grid=C+'mechanical_crafter')
+GESTES = dict(craft='Établi', cook='Four ou fumoir', smelt='Four ou fumoir', mill='Meule', crush='Roues de concassage', wash='Ventilateur, à travers l’eau', cut='Scie mécanique', press='Presse mécanique', board='Planche à découper', mix='Mélangeur', pot='Marmite', fill='Bec verseur', compact='Compactage', deploy='Déployeur', haunt='Ventilateur, feu des âmes', chain='Assemblage', grid='Établis mécaniques')
+ICONES = dict(craft=M+'crafting_table', cook=M+'smoker', smelt=M+'smoker', mill=C+'millstone', crush=C+'crushing_wheel', wash=C+'encased_fan', cut=C+'mechanical_saw', board=F+'cutting_board', press=C+'mechanical_press', mix=C+'mechanical_mixer', pot=F+'cooking_pot', fill=C+'spout', compact=C+'mechanical_press', deploy=C+'deployer', haunt=C+'encased_fan', chain=C+'deployer', grid=C+'mechanical_crafter')
 LIQUIDES = {'water': 'Eau', 'milk': 'Lait', 'create:honey': 'Miel', 'create:chocolate': 'Chocolat', 'create:tea': 'Thé', 'createaddition:seed_oil': 'Huile'}
 
 
 def livre(p, K):
     """livre.txt : objet;prix;seuil;quantité;méthode;machines;étapes. Les plats d'abord, puis leurs préparations."""
-    fiche = lambda i: FICHES.get(i) or recipe(i); plats = K.livre(); prep = []; vus = set(plats)
+    fiche = lambda i: FICHES.get(i) or recipe(i); plats = K.livre(); prep = []; vus = set(plats); ville = {x: str(n) for n, (l, *_) in enumerate(cartes.VILLES, 1) for x in l}
     def etapes(r):
         if r['kind'] == 'grid':
             c = [r['key'][x] for l in r['ing'] for x in l]; return [f'{x}*{c.count(x)}' if c.count(x) > 1 else x for x in dict.fromkeys(c)]
@@ -215,8 +221,8 @@ def livre(p, K):
     for i in plats: creuse(i)
     rows = []
     for i in [*plats, *prep]:
-        r = fiche(i); h = {1: ' chauffé', 2: ' surchauffé'}.get(r.get('heat'), ''); g = 'board' if r['kind'] == 'cut' and i not in RECIPES else r['kind']; m = [ICONES[g]] + ([M+'soul_campfire'] if g == 'haunt' else []) + ([C+'blaze_cake' if r['heat'] == 2 else C+'blaze_burner'] if h else [])
-        rows.append(f"{i};{K.PRICES.get(i, 0)};{plats.get(i, 0)};{r['n']};{GESTES[g]}{h}{', ' + str(r['loops']) + ' tours' if r.get('loops', 1) > 1 else ''};{','.join(m)};{','.join(etapes(r))}")
+        r = fiche(i); h = {1: ' chauffé', 2: ' surchauffé'}.get(r.get('heat'), ''); g = 'board' if r['kind'] == 'cut' and i not in RECIPES else r['kind']; m = [ICONES[g]] + ([M+'soul_campfire'] if g == 'haunt' else [M+'water_bucket'] if g == 'wash' else []) + ([C+'blaze_cake' if r['heat'] == 2 else C+'blaze_burner'] if h else [])
+        rows.append(f"{i};{K.PRICES.get(i, 0)};{plats.get(i, 0)};{r['n']};{GESTES[g]}{h}{', ' + str(r['loops']) + ' tours' if r.get('loops', 1) > 1 else ''};{','.join(m)};{','.join(etapes(r))};{ville.get(i, 0)}")
     p.raw('livre.txt', '\n'.join(rows) + '\n')
 
 
@@ -234,9 +240,9 @@ def files(p):
         k, n = r['kind'], r['n']; name = r.get('name') or i.split(':')[1]
         res = [{'id': 'minecraft:milk' if i == '~milk' else i[1:], 'amount': n}] if i[0] == '~' else [{'id': i, **({'count': n} if n > 1 else {})}]
         path = f'archipel/recipe/{name}'
-        if k in ('mix', 'compact', 'cut', 'press', 'deploy', 'haunt'):
-            t = dict(mix='mixing', compact='compacting', cut='cutting', press='pressing', deploy='deploying', haunt='haunting')[k]
-            p.js(path, {'type': 'create:' + t, **({'heat_requirement': HEAT[r['heat']]} if r.get('heat') else {}), 'ingredients': [y for x in r['ing'] for y in ingr(x)], **({'processing_time': 50} if k == 'cut' else {}), 'results': res})
+        if k in ('mix', 'compact', 'cut', 'press', 'deploy', 'haunt', 'mill', 'wash'):
+            t = dict(mix='mixing', compact='compacting', cut='cutting', press='pressing', deploy='deploying', haunt='haunting', mill='milling', wash='splashing')[k]
+            p.js(path, {'type': 'create:' + t, **({'heat_requirement': HEAT[r['heat']]} if r.get('heat') else {}), 'ingredients': [y for x in r['ing'] for y in ingr(x)], **({'processing_time': 50 if k == 'cut' else 100} if k in ('cut', 'mill') else {}), 'results': res})
         elif k == 'smelt':
             for t, s, d in (('smelting', '', 200), ('smoking', '_fumoir', 100), ('campfire_cooking', '_feu', 600)):
                 p.js(path + s, {'type': 'minecraft:' + t, 'category': 'food', 'ingredient': {'item': r['ing'][0]}, 'result': {'id': i}, 'experience': .5, 'cookingtime': d})
@@ -289,6 +295,8 @@ SPR = {
  'capsule': '................\n......4444......\n....44111244....\n...4111112234...\n..411111222234..\n..4dddddddddd4..\n..daaabbbbbccd..\n..da1abbbbbccd..\n..daabbbbbbccd..\n..dabbbbbbcccd..\n..4dddddddddd4..\n..422222222334..\n..432222223334..\n...4333333334...\n....44444444....\n................',
  'banquet': '.......dd.......\n...a..dddd..a...\n..aba..dd..aba..\n...a.4.44.4.a...\n....4144144.....\n...411111124....\n.c..4a2b2c4..c..\nccc.41222234.ccc\n.c.41111112234c.\n..41a2b2c2a234..\n.411111111222 4.\n.42222222223334.\n4111111111111224\n4222222222333334\n.44444444444444.\n................',
 }
+
+SPR |= cartes.SPR
 
 
 def sprite(shape, a, b, wip=False):

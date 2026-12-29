@@ -25,7 +25,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** Livre de recettes : au clic droit, le serveur envoie les ventes et le client ouvre la double page (LivreEcran). Fiches dans livre.txt. */
 public class Livre {
-    record Fiche(String id, int prix, int seuil, int donne, String methode, String[] machines, String[] etapes) {}
+    record Fiche(String id, int prix, int seuil, int donne, String methode, String[] machines, String[] etapes, int ville) {}
 
     /** Ventes et goûts de chaque fiche, dans l'ordre de livre.txt. */
     record Ventes(List<Integer> n, List<Integer> g) implements CustomPacketPayload {
@@ -42,7 +42,7 @@ public class Livre {
         try (BufferedReader in = new BufferedReader(new InputStreamReader(Livre.class.getResourceAsStream("/livre.txt"), StandardCharsets.UTF_8))) {
             for (String l; (l = in.readLine()) != null; ) {
                 String[] f = l.split(";");
-                out.add(new Fiche(f[0], Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3]), f[4], f[5].split(","), f[6].split(",")));
+                out.add(new Fiche(f[0], Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3]), f[4], f[5].split(","), f[6].split(","), Integer.parseInt(f[7])));
             }
         } catch (IOException e) { throw new RuntimeException(e); }
         return fiches = out;

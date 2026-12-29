@@ -171,8 +171,8 @@ public class Marche extends ChestMenu {
             vitrine.setItem(BONUS + i, carte(b.icone, Math.max(1, n), texte(b.nom, ChatFormatting.WHITE), texte(b.effet, ChatFormatting.GRAY), texte("Niveau " + n + "/" + b.prix.length, ChatFormatting.GRAY),
                     max ? texte("Niveau maximum", ChatFormatting.GRAY) : texte("Clic : " + b.prix[n] + " étoiles", e >= b.prix[n] ? ChatFormatting.GREEN : ChatFormatting.RED)));
         }
-        List<Component> t = new ArrayList<>(List.of(texte("La mer reprend la ville, une autre naît.", ChatFormatting.GRAY), texte("Tu gardes : constructions, îlots, pouvoirs, livre,", ChatFormatting.GREEN), texte("levain, musée et ateliers de la ville.", ChatFormatting.GREEN), texte("Tu perds : couronnes, boosts, paliers.", ChatFormatting.RED),
-                texte("Commandes et primes : +50 %", ChatFormatting.GRAY), texte("Un vestige rejoint le musée : ventes +5 %", ChatFormatting.LIGHT_PURPLE)));
+        List<Component> t = new ArrayList<>(List.of(texte("La mer reprend la ville, une autre naît.", ChatFormatting.GRAY), texte("Tu gardes : machines, îlots, mine, pouvoirs, livre,", ChatFormatting.GREEN), texte("levain, musée et ateliers de la ville.", ChatFormatting.GREEN), texte("Tu perds : couronnes, boosts, paliers.", ChatFormatting.RED),
+                texte("Commandes et primes : +30 %", ChatFormatting.GRAY), texte("Boutique : prix ×" + (4 + 3 * Math.min(15, ren)), ChatFormatting.GRAY), texte("Un vestige rejoint le musée : ventes +5 %", ChatFormatting.LIGHT_PURPLE)));
         if (val("#stage") < 40) t.add(texte("Termine d’abord les 8 âges.", ChatFormatting.RED));
         else if (!pret()) t.add(texte("La ville finit ses travaux…", ChatFormatting.RED));
         else {
