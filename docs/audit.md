@@ -140,7 +140,27 @@ Avant, 11 cultures ou élevages arrivaient aux âges 2 et 3, puis presque plus r
 ## 1.9 : la mine
 
 - **Simulation** (`generator/mine.py`) : 20 % des gains de chaque âge vont à la mine. Production totale : 19 minerais par minute à l'âge 1, 176 à l'âge 3, 1 253 à l'âge 5, 12 255 à l'âge 8. La foreuse la plus avancée finit au niveau 31 sur 40.
-- **Étages et fonderie** : de 20 à 67 minutes de production chacun. La construction échoue hors de 3 à 90 minutes.
+- **Étages et fonderie** : de 20 à 67 minutes de production chacun. La construction échoue hors de 3 à 90 minutes. Calcul fait avec les seules foreuses du début d'âge : la partie simulée ci-dessous donne des attentes bien plus courtes.
 - **Marché** : aucun minerai de la mine ne se revend, et la mine n'ouvre un minerai qu'à un âge près de sa mise en vente.
 - **Essayé en jeu** : achats, refus, paliers, quatre étages, fonderie, silo vidé par entonnoir, Renaissance, partie 1.8.1 reprise avec des blocs du joueur sur l'emplacement.
 - **Pas essayé** : le rythme réel sur une longue partie. Les durées sont calculées.
+
+## Audit d'équilibrage (après la 1.9)
+
+`python3 -m generator.equilibre` joue une partie entière, minute par minute : ventes, paliers, combo, levain, impôts, ateliers, boutique et mine. Hypothèses : un joueur seul, qui ne vend que les commandes de la ville, met 20 % de ses gains dans la mine et achète toujours le boost le moins cher. Le temps de construction n'est pas compté : les durées sont des planchers. Rien n'a été chronométré en jeu.
+
+| Rythme de vente (part du seuil de combo) | Durée | Combo actif aux âges 4 à 8 | Couronnes sans emploi à la fin |
+|---|---|---|---|
+| Plein | 5,5 h | 97 à 100 % du temps | 17,7 M |
+| Moitié | 10,6 h | 95 à 100 % | 19,5 M |
+| Quart | 20,8 h | 97 à 100 % | 22,5 M |
+
+1. **Mine trop généreuse.** Au rythme plein, elle sort 282 fois le fer utile (recettes et machines), 69 fois l'or, 23 fois la glowstone, 48 fois le diamant. Le dosage est bon jusqu'à l'âge 3 (1,6 fois tout le fer de la partie), puis s'emballe. Dès l'âge 4, étages et fonderie s'ouvrent une minute après le début de l'âge. Les minerais du marché ne servent plus à rien.
+2. **Combo acquis d'office.** Le seuil est comparé aux ventes après bonus. Avec ×12 de bonus à l'âge 4, un quart du rythme prévu suffit.
+3. **Fin sans dépense.** La boutique est achetée en entier à l'âge 7 ou 8 ; il reste 17 à 22 M de couronnes.
+4. **Impôts trop forts aux âges 2 à 4** pour un joueur lent : au quart du rythme, ils dépassent les ventes (2,5 fois à l'âge 2).
+5. **Renaissance** : la mine conservée produit tout dès la première minute ; étages et fonderie sont déjà ouverts. À la première, la boutique est finie à l'âge 6 et il reste 80 M.
+
+Tient bien : la durée des âges monte sans mur (32 à 44 min, puis 87 à l'âge 8), chaque âge rapporte plus que le précédent, le marché ne permet aucune revente.
+
+Réglages essayés dans le simulateur, pas dans le jeu : combo mesuré avant bonus et impôts à 2 au lieu de 5 ramènent les impôts de 2,5 à 0,85 fois les ventes au quart du rythme, presque sans changer la durée (21,1 h au lieu de 20,8). Mine à +60 % par niveau, production divisée par 2, étages et fonderie 3 fois plus chers : fer à 29 fois le besoin au lieu de 282, et de 26 à 43 minutes d'attente par étage ou fonderie à partir de l'âge 2. C'est encore large : il faut aussi un débouché pour le minerai.
