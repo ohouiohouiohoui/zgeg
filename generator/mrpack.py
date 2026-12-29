@@ -60,6 +60,7 @@ def main():
              'dependencies': {'minecraft': json.loads((ROOT / 'modpack.json').read_text())['minecraft'], 'neoforge': lk['neoforge']}}
     jar = f'archipel-{build.VERSION}.jar'
     build.zip_to(ROOT / f'dist/Archipel-{build.VERSION}.mrpack', {'modrinth.index.json': json.dumps(index, indent=1, ensure_ascii=False).encode(), f'overrides/mods/{jar}': (ROOT / 'dist' / jar).read_bytes()})
+    (ROOT / 'dist/Archipel.mrpack').write_bytes((ROOT / f'dist/Archipel-{build.VERSION}.mrpack').read_bytes())   # nom fixe : le lien de partage suit la dernière version
     if '--complet' in sys.argv: complet(index, jar)
     print('dist/Archipel-%s.mrpack' % build.VERSION, len(lk['mods']), 'mods')
 
