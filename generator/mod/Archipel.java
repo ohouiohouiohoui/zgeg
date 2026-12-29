@@ -53,6 +53,7 @@ public class Archipel {
         NeoForge.EVENT_BUS.addListener(Fete::commandes);
         NeoForge.EVENT_BUS.addListener(Fete::tick);
         NeoForge.EVENT_BUS.addListener(Fete::arrivee);
+        NeoForge.EVENT_BUS.addListener(Mine::tick);
         NeoForge.EVENT_BUS.addListener(Renaissance::tick);
         NeoForge.EVENT_BUS.addListener(Renaissance::demarre);
         NeoForge.EVENT_BUS.addListener(Renaissance::arret);

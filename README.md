@@ -20,7 +20,7 @@ elle gagne du terrain sur la mer jusqu'à former un cercle complet autour de ton
 2. Ouvre-le avec **Modrinth App** ou **Prism Launcher** (Ajouter une instance → Importer).
 3. Crée un nouveau monde en laissant le type de monde **Par défaut** : c'est l'archipel. Attends quelques secondes que les îles se construisent.
 
-Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée depuis la 1.4 continue en 1.8, sans toucher à tes constructions.
+Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée depuis la 1.4 continue en 1.9, sans toucher à tes constructions.
 
 ### Manette et écran partagé
 
@@ -37,7 +37,8 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée depuis l
 - **Nouveaux plats** : une fois Farmer's Delight et les gourmandises de Create automatisés, ils deviennent les ingrédients de 19 plats inédits (triple burger, maki, pizza, lasagnes, macaron, opéra, repas orbital, banquet stellaire…), presque tous en assemblage séquencé. Les recettes sont dans JEI.
 - **Une fin exigeante** : à l'âge futuriste, la ville mange chaque minute 1 à 2 % de la commande en cours. Chaque quart atteint est acquis. Produis vite, ou stocke avant de livrer. Détails dans l'[audit](docs/audit.md).
 - **Une famille d'ingrédients par âge** : du blé au chorus, chaque âge demande de nouvelles fermes. Le grainetier, à l'est de la boutique, en vend toutes les graines et les bêtes contre du blé.
-- **Boutique** : clic droit sur un comptoir. Nouveaux îlots (reliés par un pont, sans jamais toucher à tes constructions), commerce, terres fertiles, mine automatique, main-d'œuvre, négociation, impôts, colis mystère.
+- **Boutique** : clic droit sur un comptoir. Nouveaux îlots (reliés par un pont, sans jamais toucher à tes constructions), commerce, terres fertiles, contremaître de la mine, main-d'œuvre, négociation, impôts, colis mystère.
+- **Mine** : une carrière au bout du pont, à l'est. Marche sur une dalle jaune pour acheter ou améliorer une foreuse : 12 minerais, 4 étages, production doublée tous les 10 niveaux. La fonderie monte le minerai jusqu'à ×4 et livre des lingots. Le minerai ne se vend pas : il sert à bâtir, et à payer la fonderie et les étages.
 - **Marché** : clic droit sur le marchand, près du quai. Minerais, alliages, rouages, machines, logistique et fluides de Create, sans rien fabriquer. Clic : un lot ; Maj + clic : une pile. Le catalogue s'étoffe à chaque âge.
 - **Récolte au clic droit** : une culture mûre se récolte et se replante d'un clic droit (mod RightClickHarvest).
 - **Départ rapide** : un kit Create (roue à eau, arbres, rouages, meule, entonnoirs) et un arbre automatique qui pousse, se coupe et range son bois toutes les 20 secondes.
@@ -49,7 +50,7 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée depuis l
 - **La ville t'imite** : à la fin de chaque âge, elle copie ton plat vedette et le cuisine seule, pour toujours. Tu touches des couronnes chaque minute, et ce plat ne lui manquera plus : passe à plus dur.
 - **Musée** : à la première Renaissance, une île surgit au nord du quai. Chaque Renaissance y dépose un vestige de la ville disparue avec tes records, et +5 % de ventes pour toujours.
 - **Combo** : tant que les ventes par minute dépassent le seuil affiché, les prix montent jusqu'à ×3. Ils retombent si l'usine ralentit.
-- **Boosts à paliers** : 2e tonneau de vente et ventes triplées (Commerce 10 et 20), minerais fondus et mine doublée (Mine 5 et 8), express plus fréquentes (Négociation 5), impôts doublés et colis gratuits (Impôts 6 et 12).
+- **Boosts à paliers** : 2e tonneau de vente et ventes triplées (Commerce 10 et 20), express plus fréquentes (Négociation 5), impôts doublés et colis gratuits (Impôts 6 et 12).
 - **Fin d'âge** : survol de la ville, feux d'artifice et bilan de l'âge. S'accroupir pour passer.
 - **Renaissance** : après l'âge 8, le marchand propose de recommencer. La mer reprend la ville, une autre naît (deux villes différentes alternent). Tu gardes constructions, îlots, pouvoirs, livre de recettes, levain et ateliers de la ville, et tu gagnes des étoiles pour 6 bonus définitifs. À plusieurs, tous les joueurs présents doivent être d'accord.
 - **À plusieurs** : commandes, primes, impôts et prix des boosts valent ×1,6 à deux, ×2,2 à trois, ×2,7 à quatre, selon les joueurs présents à l'arrivée de la commande. Un colis mystère sert tout le monde.

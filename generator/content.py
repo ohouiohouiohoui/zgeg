@@ -81,7 +81,7 @@ POP = [round(5 * (400000 ** (i / 40))) for i in range(41)]
 # Le quai n'accepte que ce qui se mange. Prix = ingrédients + travail de chaque machine traversée (cuisine.cost).
 PRICES = {i: max(1, round(cuisine.cost(i))) for i in [*cuisine.RAW, *cuisine.KNOWN, *cuisine.RECIPES]
           if i[0] != '~' and i not in {M+x for x in 'wheat_seeds bowl gold_ingot iron_ingot glowstone_dust beef chicken mutton porkchop cod egg sugar_cane cactus bamboo nether_wart melon red_mushroom brown_mushroom'.split()} | {C+'golden_sheet', C+'iron_sheet', A+'boite_vide', A+'conserve_ouverte', F+'ham', F+'pumpkin_slice'}}
-PRICES |= {i: 7 for i in MEAT} | {M+'melon_slice': 1, M+'mushroom_stew': 8, M+'golden_carrot': 24, F+'grilled_salmon': 16, F+'chicken_soup': 14, F+'noodle_soup': 20, F+'fried_rice': 14,
+PRICES |= {i: 7 for i in MEAT} | {M+'melon_slice': 1, M+'mushroom_stew': 8, M+'golden_carrot': 8, F+'grilled_salmon': 16, F+'chicken_soup': 14, F+'noodle_soup': 20, F+'fried_rice': 14,
            F+'stuffed_pumpkin_block': 24, F+'steak_and_potatoes': 18, F+'mutton_wrap': 16, F+'chicken_sandwich': 16, F+'sweet_berry_cheesecake': 30, F+'rice_roll_medley_block': 40, F+'cod_roll': 6, F+'salmon_roll': 6}
 
 def geo(base, k, n): return [round(base * k ** i / 10) * 10 for i in range(n)]
@@ -90,7 +90,7 @@ BOOSTS = [
  ('Nouvel îlot', 'Une île neuve, reliée par un pont', M+'grass_block', [500, 3000, 15000, 75000]),
  ('Commerce', '+20 % de couronnes par vente', M+'gold_ingot', geo(200, 1.6, 20)),
  ('Terres fertiles', 'Tout pousse plus vite', M+'bone_meal', geo(400, 2.6, 5)),
- ('Mine automatique', 'Minerais gratuits chaque minute', M+'iron_pickaxe', geo(600, 2.2, 8)),
+ ('Contremaître', 'Mine : +25 % de production', M+'iron_pickaxe', geo(600, 2.2, 8)),
  ('Main-d’œuvre', 'Célérité et vitesse sur ton île', M+'feather', geo(800, 4, 3)),
  ('Négociation', 'Commandes de la ville −5 %', M+'writable_book', geo(500, 3.2, 5)),
  ('Impôts', 'La ville te verse un revenu', M+'emerald', geo(300, 1.9, 12)),
@@ -98,10 +98,15 @@ BOOSTS = [
 ]
 
 # Butins : (objet, min, max, poids)
-MINE = [[('raw_iron', 4, 8, 4), ('raw_copper', 8, 16, 4), ('coal', 6, 12, 3), ('andesite', 16, 32, 3)],
-        [('raw_iron', 8, 16, 4), ('raw_copper', 12, 24, 3), ('raw_gold', 3, 6, 2), ('redstone', 8, 16, 2)],
-        [('raw_iron', 16, 32, 4), ('raw_gold', 8, 16, 3), ('glowstone_dust', 8, 16, 2), ('redstone', 16, 32, 2), ('quartz', 8, 24, 3), ('lapis_lazuli', 8, 16, 1)],
-        [('raw_iron', 32, 64, 4), ('raw_gold', 32, 64, 4), ('glowstone_dust', 32, 64, 4), ('quartz', 24, 48, 2), ('diamond', 1, 3, 1), ('obsidian', 4, 8, 1)]]
+# Foreuses de la mine, trois par étage : (nom, minerai, une fois fondu, bloc, production par minute et par niveau, prix du niveau 1). Chaque niveau coûte 25 % de plus ; tous les 10 niveaux, ×2.
+FOREUSES = [('Charbon', M+'coal', M+'coal', 'coal_ore', 2, 40), ('Cuivre', M+'raw_copper', M+'copper_ingot', 'copper_ore', 2, 60), ('Fer', M+'raw_iron', M+'iron_ingot', 'iron_ore', 1.5, 90),
+            ('Zinc', C+'raw_zinc', C+'zinc_ingot', 'create:deepslate_zinc_ore', 1.5, 250), ('Redstone', M+'redstone', M+'redstone', 'deepslate_redstone_ore', 2, 400), ('Or', M+'raw_gold', M+'gold_ingot', 'deepslate_gold_ore', 0.5, 800),
+            ('Quartz', M+'quartz', M+'quartz', 'nether_quartz_ore', 1.5, 2500), ('Glowstone', M+'glowstone_dust', M+'glowstone_dust', 'glowstone', 1.5, 3500), ('Lapis', M+'lapis_lazuli', M+'lapis_lazuli', 'lapis_ore', 1, 3000),
+            ('Obsidienne', M+'obsidian', M+'obsidian', 'crying_obsidian', 0.5, 10000), ('Émeraude', M+'emerald', M+'emerald', 'emerald_ore', 0.15, 15000), ('Diamant', M+'diamond', M+'diamond', 'diamond_ore', 0.15, 20000)]
+MINE_HAUSSE, MINE_MAX = 1.25, 40
+# Se paient en minerai : (nom, âge requis, {n° de foreuse: quantité})
+ETAGES = [('Ardoise', 2, {0: 100, 1: 100, 2: 80}), ('Nether', 4, {3: 400, 4: 500, 5: 64}), ('End', 6, {6: 600, 7: 600, 8: 300})]
+FONDERIE = [('Broyeur', 1, {0: 40, 1: 40}), ('Laverie', 3, {2: 300, 3: 200}), ('Haut fourneau', 5, {4: 1200, 6: 250})]
 CRATE = [('bone_meal', 8, 16, 5), ('leather', 4, 8, 4), ('slime_ball', 4, 8, 4), ('ender_pearl', 1, 4, 3), ('blaze_powder', 2, 6, 3), ('experience_bottle', 4, 12, 4), ('bee_nest', 1, 1, 1), ('lava_bucket', 1, 1, 2),
          ('emerald', 2, 6, 2), ('diamond', 1, 2, 1), ('golden_apple', 1, 2, 1), ('saddle', 1, 1, 1)]
 # Chaque âge ouvre une famille d'ingrédients : de nouvelles fermes à bâtir, jamais toutes d'avance.
@@ -205,7 +210,7 @@ LEVAIN = (2, 50)
 VESTIGE = 5
 
 # Boosts à paliers : {n° du boost: {niveau: effet ajouté}}
-JALONS = {2: {10: '2e tonneau de vente', 20: '1 vente sur 10 paie triple'}, 4: {5: 'minerais déjà fondus', 8: 'deux livraisons par minute'},
+JALONS = {2: {10: '2e tonneau de vente', 20: '1 vente sur 10 paie triple'}, 
           6: {5: 'commandes express 2 fois plus souvent'}, 7: {6: 'impôts doublés', 12: 'un colis gratuit toutes les 10 min'}}
 
 # Renaissance : étoiles gagnées = 10 + 2 par contrat infini rempli (20 au plus) ; chaque renaissance ajoute 50 % aux commandes et aux primes.
@@ -268,12 +273,14 @@ GUIDE = [
  '§lLe levain§r\n\nCette pâte vivante, près de la place, mange de la §6farine§r. Plus elle est vieille, plus toutes tes ventes rapportent.\n\nSans farine elle s’endort et son bonus s’arrête. Elle ne meurt jamais, même à la Renaissance.\n\nUn entonnoir peut la nourrir !',
  '§lLa ville t’imite§r\n\nÀ la fin de chaque âge, elle copie ton plat vedette et le cuisine §6seule, pour toujours§r : des couronnes chaque minute.\n\nCe plat ne lui manquera plus : passe à plus dur.\n\nAprès une Renaissance, chaque atelier rouvre à son âge.',
  '§lLe musée§r\n\nÀ chaque Renaissance, une île accueille un §6vestige§r de l’ancienne ville, avec tes records.\n\nChaque vestige : §6+5 %§r sur toutes tes ventes, pour toujours.',
+ '§lLa mine§r\n\nAu bout du pont, à l’est : marche sur une §6dalle jaune§r pour acheter ou améliorer une foreuse.\n\nTous les 10 niveaux : §6×2§r.\n\nChaque silo se vide à la main ou par entonnoir. Le minerai ne se vend pas : il sert à bâtir.',
+ '§lDescendre§r\n\nLa §6fonderie§r multiplie le minerai jusqu’à ×4.\n\nCreuser un §6étage§r ouvre trois nouveaux minerais et augmente toute la mine de 25 %.\n\nLes deux se paient en minerai. Le §6contremaître§r de la boutique ajoute 25 % par niveau.',
  '§lTes pouvoirs§r\n\n' + '\n'.join(f'§6{a}.§r {n}' for a, (n, _, _) in enumerate(POUVOIRS, 1)) + '\n\nUn par âge atteint, à vie. L’île du port change aussi de style.',
  '§lÀ cultiver (1)§r\n\n'+'\n'.join(f'§6Âge {i+1}§r : {x[0]}' for i, x in enumerate(SAISONS[:4])),
  '§lÀ cultiver (2)§r\n\n'+'\n'.join(f'§6Âge {i+5}§r : {x[0]}' for i, x in enumerate(SAISONS[4:])),
  '§lBien cultiver§r\n\n• §6Cacao§r : sur un tronc d’arbre de la jungle.\n• §6Riz§r : dans l’eau, sur de la terre.\n• §6Chou§r : coupe-le au couteau.\n• §6Verrue§r : sur du sable des âmes.\n• §6Chorus§r : sur de la pierre de l’End.',
  '§lLes îlots§r\n\nLa boutique fait surgir quatre îlots, là où flottent les bouées.\n\nRien de ce que tu as construit n’est remplacé.',
- '§lLa boutique§r\n\nAu nord de l’île, fais un clic droit sur un comptoir pour acheter un boost.\n\nIls profitent à tous les joueurs.\n\nÀ certains niveaux, un §6vrai effet§r s’ajoute : second tonneau, minerais fondus…',
+ '§lLa boutique§r\n\nAu nord de l’île, fais un clic droit sur un comptoir pour acheter un boost.\n\nIls profitent à tous les joueurs.\n\nÀ certains niveaux, un §6vrai effet§r s’ajoute : second tonneau, ventes triplées…',
  '§lLe combo§r\n\nVends assez chaque minute et tes prix montent peu à peu, jusqu’à §6×3§r.\n\nLe seuil est à droite de l’écran. Si tes ventes ralentissent, le combo retombe.\n\nUne usine qui tourne sans arrêt gagne toujours.',
  '§lÀ plusieurs§r\n\nLes commandes suivent le nombre de joueurs : §6×1,6§r à deux, §6×2,2§r à trois. Primes et boosts aussi.\n\nÀ trois, partagez-vous le travail : §6fermes§r, §6cuisine§r, §6livraison§r.\n\nUn colis mystère sert tout le monde.',
  '§lRenaissance§r\n\nUne fois la ville achevée, le §6marchand§r propose de tout recommencer.\n\nTu gardes tes constructions, tes îlots et tes pouvoirs. La mer reprend la ville, une §6autre§r naît.\n\nTes §6étoiles§r achètent des bonus définitifs.',

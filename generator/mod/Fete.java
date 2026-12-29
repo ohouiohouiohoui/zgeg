@@ -49,6 +49,7 @@ public class Fete {
         e.getDispatcher().register(Commands.literal("archipel").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("fete").then(Commands.argument("age", IntegerArgumentType.integer(1, 8)).executes(c -> { bilan(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "age")); return 1; })))
                 .then(Commands.literal("gouts").executes(c -> { Ville.minute(c.getSource().getServer()); return 1; }))
+                .then(Commands.literal("mine").executes(c -> { Mine.ouvrir(c.getSource().getServer()); return 1; }))
                 .then(Commands.literal("envie").executes(c -> { Ville.envie(c.getSource().getServer()); return 1; }))
                 .then(Commands.literal("vestige").executes(c -> { Ville.vestige(c.getSource().getServer()); return 1; }))
                 .then(Commands.literal("effacer").executes(c -> { Renaissance.effacer(c.getSource().getServer()); return 1; })));

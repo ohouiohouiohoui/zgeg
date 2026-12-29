@@ -1,5 +1,5 @@
 """python3 -m generator.audit : la progression est-elle faisable, ni trop facile ni impossible ? (utilisé aussi à la construction)"""
-from . import cuisine as Q, content as K
+from . import cuisine as Q, content as K, mine
 M, C, F, A = 'minecraft:', 'create:', 'farmersdelight:', 'archipel:'
 
 # secondes par opération d'UNE machine à 128 tr/min (formules de Create 6 ; four : 1 ventilateur traite par lots)
@@ -113,7 +113,7 @@ def rythme():
 
 def check():
     """Refuse un pack bloquant, trop facile ou infaisable."""
-    acces(); marche(); elan(); rythme(); Q.curve(K.QUESTS); R = report(); mean = lambda k: [sum(r[k] for r in R[5*a:5*a+5]) / 5 for a in range(8)]; m = mean('machine')
+    acces(); marche(); elan(); rythme(); mine.verifier(); Q.curve(K.QUESTS); R = report(); mean = lambda k: [sum(r[k] for r in R[5*a:5*a+5]) / 5 for a in range(8)]; m = mean('machine')
     assert not any(r['late'] for r in R), ('ingrédient introuvable', [(r['name'], r['late']) for r in R if r['late']])
     assert all(x < y for x, y in zip(m, m[1:])), ('travail non croissant', m)
     last = [r['machine'] for r in R[35:]]; assert last == sorted(last) and last[-1] >= 3 * max(r['machine'] for r in R[:35]), ('fin trop facile', last)

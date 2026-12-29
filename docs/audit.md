@@ -136,3 +136,11 @@ Avant, 11 cultures ou élevages arrivaient aux âges 2 et 3, puis presque plus r
 - **Musée** : +5 % par Renaissance, 16 fois au plus. Les huit premières posent un vestige, les huit suivantes dorent son socle.
 - **Limite technique** : une vente est plafonnée à deux milliards. Vérifié en jeu avec tous les bonus empilés.
 - **Essayé en jeu** : 40 quêtes de suite, une Renaissance complète, une partie 1.7.1 reprise avec des constructions à la place du levain et du musée (rien n'est remplacé), chaque système mesuré vente par vente. Le rythme réel, sur plusieurs heures de jeu, reste à juger en jouant.
+
+## 1.9 : la mine
+
+- **Simulation** (`generator/mine.py`) : 20 % des gains de chaque âge vont à la mine. Production totale : 19 minerais par minute à l'âge 1, 176 à l'âge 3, 1 253 à l'âge 5, 12 255 à l'âge 8. La foreuse la plus avancée finit au niveau 31 sur 40.
+- **Étages et fonderie** : de 20 à 67 minutes de production chacun. La construction échoue hors de 3 à 90 minutes.
+- **Marché** : aucun minerai de la mine ne se revend, et la mine n'ouvre un minerai qu'à un âge près de sa mise en vente.
+- **Essayé en jeu** : achats, refus, paliers, quatre étages, fonderie, silo vidé par entonnoir, Renaissance, partie 1.8.1 reprise avec des blocs du joueur sur l'emplacement.
+- **Pas essayé** : le rythme réel sur une longue partie. Les durées sont calculées.
