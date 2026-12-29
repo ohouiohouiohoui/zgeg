@@ -198,3 +198,32 @@ Réglages : quantités et primes +30 % par Renaissance (50), prix de la boutique
 - **Difficulté** : à chaque étape concernée, la commande demande plus de gestes que dans la première ville. Plat le plus long de chaque ville : 84, 100, 103, 169, 200, 395 gestes (banquet stellaire : 159). Vérifié à la construction (`audit.cartes_`).
 - **Limites** : le fer s'accumule loin au-delà du besoin après plusieurs Renaissances, ce qui est voulu puisque la mine reste. L'âge 8 prend près d'un tiers de la durée d'une partie. Le temps de construction des nouvelles chaînes n'est pas simulé : les durées sont des planchers.
 - **Essayé en jeu** : 36 recettes chargées, 138 étapes de commande contrôlées dans les six villes, 40 quêtes de suite, six villes comparées bloc à bloc sans écart, île et mine comparées avant et après une Renaissance (3 blocs sur 104 519), partie 1.9.1 reprise dans sa deuxième ville, fermes récoltées par des machines. Seule la meule a été essayée parmi les nouvelles recettes ; les chaînes complètes n'ont pas été fabriquées de bout en bout, ni la foreuse mobile sur l'améthyste. Les champignons poussent lentement : prévoir plusieurs plateaux de nylium.
+
+## Doublons entre systèmes (1.10.0)
+
+Chaque système est lu dans le code, puis retiré seul du simulateur : 48 profils, 5 parties de suite. « Perte » : part des revenus de toute la partie qui disparaît sans lui (valeur médiane). Les pertes ne s'additionnent pas, car les bonus se multiplient.
+
+| Système | Effet | Ce qui le fait monter | Perte, partie 1 / 3 / 5 |
+|---|---|---|---|
+| Commerce | ventes +20 % par niveau | couronnes | 77 / 78 / 77 % |
+| Combo | ventes jusqu'à ×3 | cadence de l'usine | 56 / 61 / 60 % |
+| Phare | ventes +5 % par étage | couronnes et minerai | 37 / 51 / 53 % |
+| Renommée | ventes +25 % par niveau | étoiles | 0 / 45 / 52 % |
+| Levain | ventes +2 % par niveau | farine et temps | 19 / 33 / 41 % |
+| Livre de recettes | ventes +1 % par plat | variété | 9 / 10 / 11 % |
+| Paliers | un plat ×2, ×4, ×8 | quantité d'un plat | 8 / 15 / 14 % |
+| Musée | ventes +5 % par vestige | Renaissance | 0 / 9 / 17 % |
+| Ateliers de la ville | couronnes par minute | fin d'âge | 3 / 14 / 22 % |
+| Impôts | couronnes par minute | couronnes | 1 / 0 / 0 % |
+
+**Doublons**
+
+1. **Main-d'œuvre** (vitesse et célérité) et **pouvoirs des âges 1 et 5** (course +20 %, minage ×2) : même effet, l'un payant, l'autre offert.
+2. **Vieux routier** et **Trésor enterré** : deux aides au redémarrage. À la première Renaissance, le Trésor niveau 4 (20 étoiles, 250 000 couronnes) paie les 10 niveaux de Commerce de Vieux routier (40 étoiles, 145 280 couronnes).
+3. **Musée** et **phare** : +5 % de ventes chacun, définitifs, sur une île à part.
+4. **Impôts** et **ateliers** : deux revenus par minute. Les impôts sont presque invisibles sur une partie entière ; un joueur lent en tire tout de même jusqu'à un quart de ses revenus à l'âge 5.
+5. **Négociation** et **Réputation** : toutes deux baissent les commandes. Au maximum, −55 % ensemble.
+
+**Se ressemblent sans se gêner** : paliers (spécialiser) contre goûts et livre (varier) ; quêtes, express et contrats (trois durées) ; contremaître, étages, fonderie et filon (tous montent la mine, mais se paient autrement) ; Grand combo (relève le plafond du combo). Habitants et record sont de simples affichages.
+
+**Constat de fond** : retirer un bonus de ventes ne change la durée d'une partie que de 0 à 2 %. Seule Négociation la raccourcit nettement (sans elle : +12 à +21 %). Les couronnes servent surtout à gagner plus de couronnes ; le phare en absorbe à lui seul 44 à 53 %. Limite : le simulateur fixe la cadence de cuisine, il ne compte donc pas le temps gagné en achetant des machines au marché.
