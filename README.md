@@ -14,7 +14,7 @@ elle gagne du terrain sur la mer jusqu'à former un cercle complet autour de ton
 
 ## Installer
 
-1. Télécharge [`dist/Archipel-1.7.1.mrpack`](dist/Archipel-1.7.0.mrpack).
+1. Télécharge la [**dernière version**](https://github.com/ohouiohouiohoui/zgeg/raw/claude/clever-pasteur-ii1xex/dist/Archipel.mrpack) (ce lien ne change jamais).
 2. Ouvre-le avec **Modrinth App** ou **Prism Launcher** (Ajouter une instance → Importer).
 3. Crée un nouveau monde en laissant le type de monde **Par défaut** : c'est l'archipel. Attends quelques secondes que les îles se construisent.
 
