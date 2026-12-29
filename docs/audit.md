@@ -247,3 +247,18 @@ Chaque système est lu dans le code, puis retiré seul du simulateur : 48 profil
 - **Limites** : à la septième partie, les ateliers dépassent les ventes à un âge chez 7 % des joueurs. Miser d'abord sur les ateliers est le choix le plus lent. Le phare demande 30 % de minerai en moins : sans cela, les joueurs qui accélèrent leurs machines manquaient de minerai et leurs couronnes dormaient.
 
 **Fermeture.** Quitter pendant que la ville se construit pouvait bloquer Minecraft sur la sauvegarde : il redemande sans fin un tronçon encore en génération. `generator/mod/Fermeture.java` les laisse finir d'abord. Mondes neufs fermés après 8, 9, 10 et 11 secondes, puis en plein chantier : 5 fermetures sur 5 en 4 secondes.
+
+## Bugs (1.11.0)
+
+Lecture du code Java et des fonctions, puis essais sur un vrai serveur. Rien n'est encore corrigé.
+
+| Gravité | Bug | Preuve | Correction prévue |
+|---|---|---|---|
+| Grave | Un joueur qui quitte pendant la création de l'île, ou qui arrive puis repart pendant une Renaissance, revient bloqué en spectateur : `joueur/debarquer` n'est appelé que pour les présents, à la fin | Reproduit : retour en mode 3, étiquette `arc.attente` gardée | L'appeler chaque seconde pour tout joueur `arc.attente` |
+| Moyen | Couper le jeu pendant que la mer reprend la ville laisse des tronçons chargés pour toujours : `Renaissance.arret` oublie la liste sans les libérer | Un essai : 285 tronçons forcés après reprise, 51 sans coupure | Libérer avant l'arrêt, puis nettoyer à la fin de l'effacement |
+| Moyen | La prime annoncée en fin de quête est celle du solo sans Renaissance | Quête 1 à trois joueurs : 100 affichées, 220 reçues. Quête 11 après trois Renaissances : 730 affichées, 1 387 reçues | Afficher `#gain` |
+| Faible | La prime des contrats dépasse la limite des scores et devient négative | Calcul : après 1 428 contrats en solo, 458 à cinq joueurs, sans Renaissance | Plafonner le multiplicateur |
+
+**Vérifié sans défaut** : ventes au maximum de tous les bonus (1,87 milliard pour une pile du plat le plus cher, sous la limite) ; 58 fonctions à variables, toutes valides ; aucune fonction appelée n'est absente ; prix de la boutique ; chantier coupé puis repris ; mélangeur et presse sur bassin avec Main-d'œuvre 8, sans perte ni copie ; meule accélérée. Les lignes « Display entityNot a string » du journal viennent de Minecraft, pour tout texte affiché sans alignement.
+
+**Pas vérifié** : Windows, manettes réelles, plusieurs vrais joueurs en même temps, scie, établi mécanique et roues de broyage accélérés.
