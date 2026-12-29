@@ -36,29 +36,32 @@ public class LivreEcran extends Screen {
     static Livre.Fiche choix;                                                // le livre se rouvre où on l'a laissé
     static int feuille;
     final Map<String, Integer> ventes = new HashMap<>();
+    final Map<String, Integer> gouts = new HashMap<>();                       // millièmes, + Ville.COPIE si la ville le cuisine
     final Map<String, Livre.Fiche> index = new HashMap<>();
     final List<Feuille> feuilles = new ArrayList<>();
     final Deque<Livre.Fiche> retour = new ArrayDeque<>();
     final List<Zone> zones = new ArrayList<>();
+    final List<Livre.Fiche> envies;                                          // les cinq envies les plus rentables parmi les plats déjà vendus
     final int plats, vendus;
     int gx, dx, y0;
     PageButton avant, apres;
     Button precedent;
 
-    static void ouvrir(List<Integer> n) {
+    static void ouvrir(Livre.Ventes n) {
         Minecraft.getInstance().setScreen(Ecran.CONTROLIFY ? Manette.livre(n) : new LivreEcran(n));
         son();
     }
 
     static void son() { Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1)); }
 
-    LivreEcran(List<Integer> n) {
+    LivreEcran(Livre.Ventes v) {
         super(Component.literal("Livre de recettes"));
         List<Livre.Fiche> l = Livre.fiches();
-        for (int i = 0; i < l.size(); i++) { index.put(l.get(i).id(), l.get(i)); ventes.put(l.get(i).id(), i < n.size() ? n.get(i) : 0); }
+        for (int i = 0; i < l.size(); i++) { index.put(l.get(i).id(), l.get(i)); ventes.put(l.get(i).id(), i < v.n().size() ? v.n().get(i) : 0); gouts.put(l.get(i).id(), i < v.g().size() ? v.g().get(i) : 1000); }
         List<Livre.Fiche> p = l.stream().filter(f -> f.seuil() > 0).toList(), q = l.stream().filter(f -> f.seuil() == 0).toList();
         plats = p.size();
         vendus = (int) p.stream().filter(f -> ventes.get(f.id()) > 0).count();
+        envies = p.stream().filter(f -> ventes.get(f.id()) > 0 && gout(f) >= 1100).sorted(java.util.Comparator.comparingLong(f -> -(long) f.prix() * palier(f) * gout(f))).limit(5).toList();
         ranger("Les plats", p);
         ranger("Préparations", q);
         feuille = Math.min(feuille, feuilles.size() - 1);
@@ -139,6 +142,7 @@ public class LivreEcran extends Screen {
             if (r == choix) cadre(g, ix, iy);
             icone(g, r.id(), ix, iy, "", r, bulle(r), mx, my);
             if (r.seuil() > 0 && ventes.get(r.id()) > 0) devant(g, "✔", ix + 10, iy + 9, 0xFF55FF55);
+            if (envies.contains(r)) devant(g, "↑", ix - 1, iy - 1, 0xFFFFFF55); else if (r.seuil() > 0 && gout(r) <= 750) devant(g, "↓", ix - 1, iy - 1, 0xFFFF5555);
         }
         if (choix == null) accueil(g); else fiche(g, choix, mx, my);
         for (Zone z : zones) if (dans(z, mx, my)) { g.renderComponentTooltip(font, z.bulle, mx, my); break; }
@@ -159,12 +163,21 @@ public class LivreEcran extends Screen {
 
     static MutableComponent gris(String s) { return Component.literal(s).withStyle(ChatFormatting.GRAY); }
 
+    int gout(Livre.Fiche f) { return gouts.get(f.id()) % Ville.COPIE; }
+
+    boolean copie(Livre.Fiche f) { return gouts.get(f.id()) >= Ville.COPIE; }
+
+    /** « Envie ×1,6 » ou « Lassée ×0,7 » ; rien autour de ×1. */
+    String envie(Livre.Fiche f) { int d = gout(f) / 100; return d == 10 || d == 9 ? null : (d < 10 ? "Lassée ×" : "Envie ×") + d / 10 + "," + d % 10; }
+
     int palier(Livre.Fiche f) { int v = ventes.get(f.id()), s = f.seuil(); return v >= 64 * s ? 8 : v >= 8 * s ? 4 : v >= s ? 2 : 1; }
 
     List<Component> bulle(Livre.Fiche f) {
         List<Component> l = new ArrayList<>(List.of(new ItemStack(Marche.item(f.id())).getHoverName()));
         if (f.seuil() > 0) {
             l.add(Component.literal(prix(f)).withStyle(ChatFormatting.GOLD));
+            if (envie(f) != null) l.add(Component.literal(envie(f)).withStyle(gout(f) < 1000 ? ChatFormatting.RED : ChatFormatting.YELLOW));
+            if (copie(f)) l.add(Component.literal("La ville en cuisine seule").withStyle(ChatFormatting.LIGHT_PURPLE));
             if (ventes.get(f.id()) == 0) l.add(gris("Jamais vendu : +1 % à la première vente"));
         }
         if (f.seuil() > 0) for (String q : palierSuivant(f)) l.add(Component.literal(q).withStyle(ChatFormatting.GREEN));
@@ -190,7 +203,8 @@ public class LivreEcran extends Screen {
         y = texte(g, "Ventes : +" + vendus + "\u00a0%", x, y, 114, VERT);
         y = texte(g, "Clique sur un plat pour voir sa recette.", x, y + 8, 114, NOIR);
         y = texte(g, "Clique sur un ingrédient pour remonter la chaîne.", x, y + 8, 114, NOIR);
-        texte(g, "Chaque nouveau plat vendu : +1\u00a0% sur tout.", x, y + 8, 114, GRIS);
+        y = texte(g, "↑ Ses 5 plus grosses envies", x, y + 8, 114, VERT);
+        texte(g, "↓ Elle s’en lasse", x, y, 114, 0xFFB02020);
     }
 
     int texte(GuiGraphics g, String s, int x, int y, int l, int c) { return texte(g, Component.literal(s.replaceAll("(?<=\\d) (?=\\d)", "\u00a0")), x, y, l, c); }
@@ -212,6 +226,8 @@ public class LivreEcran extends Screen {
         if (f.seuil() > 0) {
             h = texte(g, prix(f), x + 34, h, 84, OR);
             h = texte(g, ventes.get(f.id()) == 0 ? "Jamais vendu" : Marche.nombre(ventes.get(f.id())) + (ventes.get(f.id()) > 1 ? " vendus" : " vendu"), x + 34, h, 84, GRIS);
+            if (envie(f) != null) h = texte(g, envie(f), x + 34, h, 84, gout(f) < 1000 ? 0xFFB02020 : VERT);
+            if (copie(f)) h = texte(g, "La ville aussi", x + 34, h, 84, 0xFF7A3FA0);
         } else h = texte(g, "Préparation", x + 34, h, 84, GRIS);
         y = Math.max(h, y + 32) + 3;
         if (f.seuil() > 0) for (String l : palierSuivant(f)) y = texte(g, l, x, y, 116, VERT);

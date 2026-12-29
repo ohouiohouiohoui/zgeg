@@ -127,3 +127,12 @@ Avant, 11 cultures ou élevages arrivaient aux âges 2 et 3, puis presque plus r
 
 - **Essayé en jeu** : deux clients sur le même écran avec deux manettes simulées par SDL. Chacune ne commande que son joueur, même quand sa fenêtre n'a pas le clavier. Un seul écran partagé, puis un écran par joueur. Livre, marché, `F7`, `F8`, une seule manette, monde fermé puis rouvert.
 - **Pas essayé** : de vraies manettes, Windows, et la vérification des deux comptes Minecraft.
+
+## La ville vivante (1.8)
+
+- **Goûts** : vendre pour un seuil de combo, au prix de base, retire 0,1 à l'envie d'un plat. Elle remonte de 0,02 par minute, entre ×0,5 et ×2. Un plat vendu à ce rythme tombe à ×0,5 en 6 minutes ; réparti sur cinq plats, rien ne baisse. Un plat commandé ne descend jamais sous ×1 : la lassitude ne ralentit aucune quête.
+- **Levain** : le niveau n arrive à 5 × n² minutes nourries. +6 % après 1 h, +20 % après 10 h, +42 % après 40 h, +100 % au plus. Il mange 1 farine par minute, 1 de plus tous les 5 niveaux.
+- **La ville t'imite** : un atelier rapporte la moitié de la cadence du plat vedette, au prix de base, multipliée par le commerce, le combo, le levain et le musée, sans le palier. Après une Renaissance, l'atelier d'un âge rouvre quand la ville revient à cet âge : le début ne devient pas gratuit.
+- **Musée** : +5 % par Renaissance, 16 fois au plus. Les huit premières posent un vestige, les huit suivantes dorent son socle.
+- **Limite technique** : une vente est plafonnée à deux milliards. Vérifié en jeu avec tous les bonus empilés.
+- **Essayé en jeu** : 40 quêtes de suite, une Renaissance complète, une partie 1.7.1 reprise avec des constructions à la place du levain et du musée (rien n'est remplacé), chaque système mesuré vente par vente. Le rythme réel, sur plusieurs heures de jeu, reste à juger en jouant.

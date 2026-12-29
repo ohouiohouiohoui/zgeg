@@ -18,7 +18,7 @@ elle gagne du terrain sur la mer jusqu'à former un cercle complet autour de ton
 2. Ouvre-le avec **Modrinth App** ou **Prism Launcher** (Ajouter une instance → Importer).
 3. Crée un nouveau monde en laissant le type de monde **Par défaut** : c'est l'archipel. Attends quelques secondes que les îles se construisent.
 
-Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée en 1.4, 1.5 ou 1.6 continue en 1.7, sans toucher à tes constructions.
+Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée depuis la 1.4 continue en 1.8, sans toucher à tes constructions.
 
 ### Manette et écran partagé
 
@@ -41,10 +41,14 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée en 1.4, 
 - **Paliers** : un plat vendu en grand nombre se vend ×2, ×4 puis ×8.
 - **Livre de recettes** : chaque plat vendu pour la première fois rapporte +1 % sur toutes les ventes, pour toujours. Chaque joueur reçoit au départ un livre à double page : tous les plats en icônes à gauche, la recette du plat cliqué à droite, avec les ventes à jour. `/trigger livre` en redonne un.
 - **Ventes par minute** : un compteur à droite de l'écran, avec ton record. La caisse, commune à tous les joueurs, est en bas à gauche.
+- **Goûts de la ville** : elle se lasse de ce que tu vends trop (jusqu'à ×0,5) et paie cher ce qui lui manque (jusqu'à ×2). Son envie du moment est à droite de l'écran, les autres dans le livre de recettes. Elle ne se lasse jamais de ce qu'elle commande.
+- **Levain** : une pâte vivante près de la place. Mets de la farine dans son tonneau, à la main ou par entonnoir : plus elle vieillit, plus toutes tes ventes rapportent (+2 % par niveau, 50 niveaux). Sans farine elle s'endort ; elle ne meurt jamais, même à la Renaissance.
+- **La ville t'imite** : à la fin de chaque âge, elle copie ton plat vedette et le cuisine seule, pour toujours. Tu touches des couronnes chaque minute, et ce plat ne lui manquera plus : passe à plus dur.
+- **Musée** : à la première Renaissance, une île surgit au nord du quai. Chaque Renaissance y dépose un vestige de la ville disparue avec tes records, et +5 % de ventes pour toujours.
 - **Combo** : tant que les ventes par minute dépassent le seuil affiché, les prix montent jusqu'à ×3. Ils retombent si l'usine ralentit.
 - **Boosts à paliers** : 2e tonneau de vente et ventes triplées (Commerce 10 et 20), minerais fondus et mine doublée (Mine 5 et 8), express plus fréquentes (Négociation 5), impôts doublés et colis gratuits (Impôts 6 et 12).
 - **Fin d'âge** : survol de la ville, feux d'artifice et bilan de l'âge. S'accroupir pour passer.
-- **Renaissance** : après l'âge 8, le marchand propose de recommencer. La mer reprend la ville, une autre naît (deux villes différentes alternent). Tu gardes constructions, îlots, pouvoirs et livre de recettes, et tu gagnes des étoiles pour 6 bonus définitifs. À plusieurs, tous les joueurs présents doivent être d'accord.
+- **Renaissance** : après l'âge 8, le marchand propose de recommencer. La mer reprend la ville, une autre naît (deux villes différentes alternent). Tu gardes constructions, îlots, pouvoirs, livre de recettes, levain et ateliers de la ville, et tu gagnes des étoiles pour 6 bonus définitifs. À plusieurs, tous les joueurs présents doivent être d'accord.
 - **À plusieurs** : commandes, primes, impôts et prix des boosts valent ×1,6 à deux, ×2,2 à trois, ×2,7 à quatre, selon les joueurs présents à l'arrivée de la commande. Un colis mystère sert tout le monde.
 - **Commandes express** : toutes les 10 minutes, 8 minutes pour livrer un petit lot contre une prime.
 - **Pouvoirs** : un par âge, permanent, de la course rapide jusqu'au vol. L'île du port change aussi de style à chaque âge.

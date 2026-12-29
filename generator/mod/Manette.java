@@ -19,7 +19,7 @@ class Manette {
     /** Numéro donné par SDL dans l'ordre de branchement, le même dans tous les jeux ouverts. */
     static int numero(ControllerEntity c) { String s = c.info().ucid().toString().replaceAll("\\D", ""); return s.isEmpty() ? 0 : Integer.parseInt(s); }
 
-    static LivreEcran livre(List<Integer> n) { return new LivreManette(n); }
+    static LivreEcran livre(Livre.Ventes v) { return new LivreManette(v); }
 
     static void regler(boolean partage) {
         var g = Controlify.instance().config().getSettings().globalSettings();

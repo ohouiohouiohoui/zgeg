@@ -9,7 +9,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 
 /** Le livre à la manette : la croix saute d'une icône à l'autre, comme dans un coffre. */
 class LivreManette extends LivreEcran implements ISnapBehaviour {
-    LivreManette(List<Integer> n) { super(n); }
+    LivreManette(Livre.Ventes v) { super(v); }
 
     @Override
     public void controlify$collectSnapPoints(Consumer<SnapPoint> sortie) {

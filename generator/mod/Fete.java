@@ -48,6 +48,9 @@ public class Fete {
     static void commandes(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("archipel").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("fete").then(Commands.argument("age", IntegerArgumentType.integer(1, 8)).executes(c -> { bilan(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "age")); return 1; })))
+                .then(Commands.literal("gouts").executes(c -> { Ville.minute(c.getSource().getServer()); return 1; }))
+                .then(Commands.literal("envie").executes(c -> { Ville.envie(c.getSource().getServer()); return 1; }))
+                .then(Commands.literal("vestige").executes(c -> { Ville.vestige(c.getSource().getServer()); return 1; }))
                 .then(Commands.literal("effacer").executes(c -> { Renaissance.effacer(c.getSource().getServer()); return 1; })));
     }
 
@@ -87,6 +90,7 @@ public class Fete {
         MutableComponent t = Component.literal("Bilan de l’âge : ").withStyle(ChatFormatting.GOLD).append(Component.literal(duree(r.temps) + ", " + Marche.nombre(r.plats) + " plats vendus, " + Marche.nombre(r.gains) + " couronnes gagnées").withStyle(ChatFormatting.GRAY));
         if (n > 0) t.append(Component.literal(". Plat vedette : ").withStyle(ChatFormatting.GRAY)).append(new ItemStack(Marche.item(vedette)).getHoverName().copy().withStyle(ChatFormatting.YELLOW)).append(Component.literal(" ×" + Marche.nombre(n)).withStyle(ChatFormatting.GRAY));
         server.getPlayerList().broadcastSystemMessage(t, false);
+        Ville.imiter(server, age, r.temps);
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "function archipel:elan/bilan");
     }
 }

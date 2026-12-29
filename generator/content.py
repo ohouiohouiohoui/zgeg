@@ -197,6 +197,13 @@ JOUEURS = [100, 160, 220, 270, 310]
 # Combo : tant que les ventes de la dernière minute atteignent ce seuil (âges 1 à 8), +1 % toutes les 3 s jusqu'à ×3. En dessous, −2 % par seconde.
 COMBO = [40, 100, 200, 400, 800, 2000, 4000, 10000]
 
+# Goûts de la ville, en millièmes : plancher, plafond, envie qui revient chaque minute. Vendre pour un seuil de combo (prix de base) en retire 100.
+GOUT = (500, 2000, 20)
+# Levain : +2 % de ventes par niveau, 50 niveaux ; le niveau n demande 5 × n² minutes de jeu nourri.
+LEVAIN = (2, 50)
+# Musée : +5 % de ventes par vestige, 16 au plus.
+VESTIGE = 5
+
 # Boosts à paliers : {n° du boost: {niveau: effet ajouté}}
 JALONS = {2: {10: '2e tonneau de vente', 20: '1 vente sur 10 paie triple'}, 4: {5: 'minerais déjà fondus', 8: 'deux livraisons par minute'},
           6: {5: 'commandes express 2 fois plus souvent'}, 7: {6: 'impôts doublés', 12: 'un colis gratuit toutes les 10 min'}}
@@ -257,6 +264,10 @@ GUIDE = [
  '§lLe marché§r\n\nLe §6marchand§r, près du quai, vend minerais, pièces et machines Create, sans les fabriquer.\n\nClic : un lot. Maj + clic : une pile.\n\nDe nouveaux objets à chaque âge. Les prix aussi suivent l’âge.',
  '§lExpress et paliers§r\n\n§6Commande express§r : une barre rouge en haut. Livre à temps, la prime tombe.\n\n§6Paliers§r : vends beaucoup d’un même plat, son prix passe ×2, ×4 puis ×8.',
  '§lLivre de recettes§r\n\nChaque plat vendu pour la première fois : §6+1 %§r sur toutes tes ventes, pour toujours.\n\nTon §6livre de recettes§r dit comment faire chaque plat. Perdu ? Tape §9/trigger livre§r.',
+ '§lLes goûts de la ville§r\n\nElle se lasse de ce que tu vends trop : jusqu’à §6×0,5§r. Ce qui lui manque monte jusqu’à §6×2§r.\n\nSon envie du moment est à droite de l’écran, les autres dans ton livre de recettes.\n\nElle ne se lasse jamais de ce qu’elle commande.',
+ '§lLe levain§r\n\nCette pâte vivante, près de la place, mange de la §6farine§r. Plus elle est vieille, plus toutes tes ventes rapportent.\n\nSans farine elle s’endort et son bonus s’arrête. Elle ne meurt jamais, même à la Renaissance.\n\nUn entonnoir peut la nourrir !',
+ '§lLa ville t’imite§r\n\nÀ la fin de chaque âge, elle copie ton plat vedette et le cuisine §6seule, pour toujours§r : des couronnes chaque minute.\n\nCe plat ne lui manquera plus : passe à plus dur.\n\nAprès une Renaissance, chaque atelier rouvre à son âge.',
+ '§lLe musée§r\n\nÀ chaque Renaissance, une île accueille un §6vestige§r de l’ancienne ville, avec tes records.\n\nChaque vestige : §6+5 %§r sur toutes tes ventes, pour toujours.',
  '§lTes pouvoirs§r\n\n' + '\n'.join(f'§6{a}.§r {n}' for a, (n, _, _) in enumerate(POUVOIRS, 1)) + '\n\nUn par âge atteint, à vie. L’île du port change aussi de style.',
  '§lÀ cultiver (1)§r\n\n'+'\n'.join(f'§6Âge {i+1}§r : {x[0]}' for i, x in enumerate(SAISONS[:4])),
  '§lÀ cultiver (2)§r\n\n'+'\n'.join(f'§6Âge {i+5}§r : {x[0]}' for i, x in enumerate(SAISONS[4:])),

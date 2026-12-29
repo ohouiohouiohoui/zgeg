@@ -27,10 +27,10 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public class Livre {
     record Fiche(String id, int prix, int seuil, int donne, String methode, String[] machines, String[] etapes) {}
 
-    /** Ventes de chaque fiche, dans l'ordre de livre.txt. */
-    record Ventes(List<Integer> n) implements CustomPacketPayload {
+    /** Ventes et goûts de chaque fiche, dans l'ordre de livre.txt. */
+    record Ventes(List<Integer> n, List<Integer> g) implements CustomPacketPayload {
         static final Type<Ventes> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("archipel", "livre"));
-        static final StreamCodec<ByteBuf, Ventes> CODEC = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()).map(Ventes::new, Ventes::n);
+        static final StreamCodec<ByteBuf, Ventes> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Ventes::n, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Ventes::g, Ventes::new);
         @Override public Type<Ventes> type() { return TYPE; }
     }
 
@@ -49,7 +49,7 @@ public class Livre {
     }
 
     static void reseau(RegisterPayloadHandlersEvent e) {
-        e.registrar("1").playToClient(Ventes.TYPE, Ventes.CODEC, (v, c) -> c.enqueueWork(() -> LivreEcran.ouvrir(v.n)));
+        e.registrar("1").playToClient(Ventes.TYPE, Ventes.CODEC, (v, c) -> c.enqueueWork(() -> LivreEcran.ouvrir(v)));
     }
 
     static void ouvrir(PlayerInteractEvent.RightClickItem e) {
@@ -62,6 +62,6 @@ public class Livre {
         PacketDistributor.sendToPlayer(p, new Ventes(fiches().stream().map(f -> {
             ReadOnlyScoreInfo i = o == null ? null : b.getPlayerScoreInfo(ScoreHolder.forNameOnly("#" + f.id), o);
             return i == null ? 0 : Math.max(0, i.value());
-        }).toList()));
+        }).toList(), Ville.gouts(b)));
     }
 }
