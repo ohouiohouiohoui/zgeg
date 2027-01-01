@@ -1,6 +1,6 @@
 """python3 -m generator.mrpack [--lock | --ajout]  ->  dist/Archipel-<v>.mrpack
 --ajout : ne fige que les mods de modpack.json encore absents, sans toucher aux versions déjà testées.
---complet : ajoute dist/complet/, deux packs qui contiennent déjà tous les mods (non publiés : Essential interdit la redistribution).
+--complet : ajoute dist/complet/, trois packs (solo, joueur 1, joueur 2) qui contiennent déjà tous les mods (non publiés : Essential interdit la redistribution).
 --lock : interroge Modrinth et fige versions + empreintes dans mods.lock.json."""
 import hashlib, json, sys, urllib.parse, urllib.request
 from . import build
@@ -47,7 +47,7 @@ def complet(index, jar):
         if not c.exists(): c.write_bytes(get(f['downloads'][0]))
         if hashlib.sha512(c.read_bytes()).hexdigest() != f['hashes']['sha512']: raise SystemExit(f'empreinte fausse : {c}')
         files['overrides/' + f['path']] = c.read_bytes()
-    for nom, titre, plus in ((f'joueur-{i}', f'Archipel (joueur {i})', {'overrides/config/archipel-ecran.txt': place}) for i, place in ((1, b'ECRAN_1'), (2, b'ECRAN_2'))):
+    for nom, titre, plus in [('solo', 'Archipel', {}), *((f'joueur-{i}', f'Archipel (joueur {i})', {'overrides/config/archipel-ecran.txt': place}) for i, place in ((1, b'ECRAN_1'), (2, b'ECRAN_2')))]:
         build.zip_to(ROOT / f'dist/complet/Archipel-{build.VERSION}-{nom}.mrpack', {**files, **plus, 'modrinth.index.json': json.dumps({**index, 'name': titre, 'files': []}, indent=1, ensure_ascii=False).encode()})
 
 

@@ -27,7 +27,7 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée depuis l
 - **Manette** : Xbox, PlayStation ou Switch, grâce à Controlify. Branche, joue. Dans le livre et le marché, la croix saute d'une case à l'autre.
 - **Écran partagé** : ouvre le jeu deux fois sur le même PC, avec deux instances et deux comptes Minecraft. `F7` range chaque fenêtre (moitiés, quarts, ou un écran entier par joueur si deux écrans sont branchés), `Maj + F7` revient à l'écran entier. Le monde du joueur 1 s'ouvre tout seul en réseau local et le joueur 2 le rejoint tout seul.
 - **Une manette chacun** : la première branchée va au joueur 1, la deuxième au joueur 2. S'il n'y en a qu'une, elle va au joueur 2. `F8` en change. Compte 8 Go de RAM libres pour deux jeux.
-- `python3 -m generator.mrpack --complet` fabrique deux packs déjà réglés qui contiennent tous les mods. Ils ne sont pas publiés ici : la licence d'Essential l'interdit.
+- `python3 -m generator.mrpack --complet` fabrique trois packs qui contiennent tous les mods : un pour jouer seul, deux déjà réglés pour l’écran partagé. Ils ne sont pas publiés ici : la licence d'Essential l'interdit.
 
 ## Jouer
 
