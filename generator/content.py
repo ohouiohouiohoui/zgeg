@@ -196,7 +196,7 @@ def livre():
 
 
 # Kit offert une fois à chaque joueur, pour lancer une première machine sans rien fabriquer.
-KIT = [(C+'water_wheel', 1), (C+'shaft', 8), (C+'cogwheel', 4), (C+'millstone', 1), (C+'andesite_funnel', 2), (M+'water_bucket', 1)]
+KIT = [(M+'stone_pickaxe', 1), (M+'torch', 16), (C+'water_wheel', 1), (C+'shaft', 8), (C+'cogwheel', 4), (C+'millstone', 1), (C+'andesite_funnel', 2), (M+'water_bucket', 1)]
 
 # Un pouvoir permanent par âge : (nom, effet affiché, icône)
 POUVOIRS = [('Pied léger', 'Tu cours 20 % plus vite.', M+'leather_boots'), ('Pas de géant', 'Tu montes un bloc sans sauter.', M+'copper_block'), ('Table ouverte', 'Tu n’as plus jamais faim sur ton île.', M+'golden_apple'), ('Bras longs', 'Tu poses et casses 3 blocs plus loin.', M+'stick'),
@@ -214,6 +214,9 @@ STYLES = [('spruce_planks', 'stripped_spruce_wood', 'dark_oak_slab', 'stripped_d
 
 # À plusieurs : taille des commandes, primes, impôts et prix des boosts (%) selon le nombre de joueurs présents quand la commande arrive.
 JOUEURS = [100, 160, 220, 270, 310]
+# Seul, personne ne partage le travail : SOLO % des plats demandés, chaque plat payé 100/SOLO fois plus, même prime. C'est l'effort de chacun à trois (220 / 3 = 73 %).
+SOLO = 75
+SOLO_MINE = 115                                                   # seul, la partie est plus courte : les foreuses tournent un peu plus vite (%)
 
 # Combo : plafond = 1 + 2 × ventes de la dernière minute (au prix de base) / ce seuil (âges 1 à 8), ×3 au plus. +1 % toutes les 3 s jusqu'au plafond, −2 % par seconde au-dessus.
 COMBO = [40, 100, 200, 400, 800, 2000, 4000, 10000]
@@ -283,6 +286,8 @@ GUIDE = [
  '§lL’appétit§r\n\nÀ l’§6âge futuriste§r, la ville mange pendant que tu cuisines : 1 à 2 % de la commande disparaissent chaque minute.\n\nChaque §6quart§r atteint est acquis.\n\nProduis vite, ou stocke avant de livrer.',
  '§lLe grainetier§r\n\nÀ l’est de la boutique, il échange ton blé contre des graines, des pousses et des bêtes.\n\nÀ chaque âge, il propose une §6nouvelle famille§r d’ingrédients : à toi de bâtir la ferme !',
  '§lBien démarrer§r\n\nTu as déjà une roue à eau, des arbres, des rouages, une meule et des entonnoirs : de quoi moudre ton blé.\n\nL’§6arbre automatique§r, au sud de la place, pousse et se coupe tout seul. Prends le bois dans son tonneau.',
+ '§lLa grotte§r\n\nAu sud, au bout du pont. Charbon, cuivre, fer et zinc à la pioche, puis plus rare tout en bas.\n\nLes filons §6repoussent§r toutes les 10 minutes, quand tu t’en éloignes.\n\nTrois coffres t’y attendent.',
+ '§lSeul ou à plusieurs§r\n\nLa ville s’adapte à chaque nouvelle commande.\n\n§6Seul§r : un quart de plats en moins, un tiers de couronnes en plus par vente.\n\n§6À plusieurs§r : commandes et primes plus grosses.',
  '§lLe marché§r\n\nLe §6marchand§r, près du quai, vend minerais, pièces et machines Create, sans les fabriquer.\n\nClic : un lot. Maj + clic : une pile.\n\nDe nouveaux objets à chaque âge. Les prix aussi suivent l’âge.',
  '§lExpress et paliers§r\n\n§6Commande express§r : une barre rouge en haut. Livre à temps, la prime tombe.\n\n§6Paliers§r : vends beaucoup d’un même plat, son prix passe ×2, ×4 puis ×8.',
  '§lLivre de recettes§r\n\nChaque plat vendu pour la première fois : §6+1 %§r sur toutes tes ventes, pour toujours.\n\nTon §6livre de recettes§r dit comment faire chaque plat. Perdu ? Tape §9/trigger livre§r.',

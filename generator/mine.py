@@ -19,7 +19,7 @@ PHARE = (-46, 0, 10); H_ETAGE = 4                                # centre et ray
 
 def config():
     """mine.txt : ce que lit Mine.java."""
-    cx, cz = centre(); out = [f'C {cx} {cz}', 'P ' + ';'.join(map(str, (K.MINE_HAUSSE, K.MINE_PALIER, K.MINE_MAX, *K.RESERVE, K.FILON, *K.PHARE_SUITE, K.PHARE_BONUS, K.PHARE_MAX))), f'Q {PHARE[0]} {PHARE[1]}'] + [f'H {a};{o};' + ','.join(f'{i}:{n}' for i, n in c.items()) for a, o, c in K.PHARE]
+    cx, cz = centre(); out = [f'C {cx} {cz}', 'P ' + ';'.join(map(str, (K.MINE_HAUSSE, K.MINE_PALIER, K.MINE_MAX, *K.RESERVE, K.FILON, *K.PHARE_SUITE, K.PHARE_BONUS, K.PHARE_MAX, K.SOLO_MINE))), f'Q {PHARE[0]} {PHARE[1]}'] + [f'H {a};{o};' + ','.join(f'{i}:{n}' for i, n in c.items()) for a, o, c in K.PHARE]
     for i, (nom, brut, fin, minerai, base, prix) in enumerate(K.FOREUSES):
         e, k = divmod(i, 3); dx, dz = DIRS[k]; m = RAYONS[e] - 1
         out.append('F ' + ';'.join(map(str, (nom, brut, fin, minerai, int(base * 1000), prix, e + 1, *station(i, 12), *station(i, 14.4), cx + dx * m, SOLS[e], cz + dz * m, dx, dz))))
@@ -39,7 +39,7 @@ def mine(p):
     cx, cz = centre(); rnd = random.Random(19); ux, uz = math.cos(math.radians(ANGLE)), math.sin(math.radians(ANGLE)); free = 'replace #archipel:remplacable'
     dist = lambda x, z: R + .9 * math.sin(3 * math.atan2(z, x)) + .7 * math.sin(5 * math.atan2(z, x) + 1) - math.hypot(x, z)
     ores = sorted({f[3] for f in K.FOREUSES}); m = lambda i: i if ':' in i else 'minecraft:' + i
-    p.js('archipel/tags/block/roche', {'values': sorted({m(b) for b in [*sum(PAROI, []), *SOL, *LUMIERE, *ores, 'dirt', 'sand', 'gravel', 'granite', 'diorite', 'clay', 'sandstone', 'calcite', 'coarse_dirt', 'grass_block', 'polished_andesite', 'smooth_stone']} | {'#archipel:remplacable'})})
+    p.js('archipel/tags/block/roche', {'values': sorted({m(b) for b in [*sum(PAROI, []), *SOL, *LUMIERE, *ores, 'dirt', 'sand', 'gravel', 'granite', 'diorite', 'clay', 'sandstone', 'calcite', 'coarse_dirt', 'grass_block', 'moss_block', 'mossy_cobblestone', 'dripstone_block', 'smooth_basalt', 'polished_andesite', 'smooth_stone']} | {'#archipel:remplacable'})})
     area = [(x, z) for x in range((cx - R - 6) >> 4, ((cx + R + 6) >> 4) + 1) for z in range((cz - R - 6) >> 4, ((cz + R + 6) >> 4) + 1)]
     out = [f'forceload add {x*16} {z*16}' for x, z in area] + [f'execute unless loaded {x*16+8} {G} {z*16+8} run return 0' for x, z in area] + ['gamerule commandModificationBlockLimit 4000000'] + terrain(dist, R + 5, cx, cz)
     for e, (lo, hi) in enumerate(((59, 62), (55, 58), (51, 54), (43, 50))): out += rows(cx, cz, 11, lo, hi, PAROI[e][0], '#archipel:roche')

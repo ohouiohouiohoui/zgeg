@@ -58,6 +58,8 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée depuis l
 - **Commandes express** : toutes les 10 minutes, 8 minutes pour livrer un petit lot contre une prime.
 - **Pouvoirs** : un par âge, permanent, de la course rapide jusqu'au vol. L'île du port change aussi de style à chaque âge.
 - **Quai de la ville** : livrer là-bas (tapis, train, bateau…) paie +50 %.
+- **Grotte** : au sud de l'île, des filons à miner à la main dès le début. Ils repoussent toutes les 10 minutes.
+- **Seul** : un quart de plats en moins par commande, chaque vente payée un tiers de plus, des foreuses 15 % plus rapides.
 - **Sous-sol** : l'île de départ contient au moins trois fois les minerais nécessaires à toutes les quêtes et aux machines d'un joueur seul, blocs du Nether compris.
 - **Limite** : un courant te ramène si tu dépasses le quai de la ville (84 blocs). La ville se regarde grandir depuis l'eau.
 - **Fluidité** : Sodium, Lithium, FerriteCore, ModernFix, EntityCulling, ImmediatelyFast, BadOptimizations, Clumps et Dynamic FPS sont inclus.

@@ -264,3 +264,18 @@ Lecture du code Java et des fonctions, puis essais sur un vrai serveur. Les quat
 **Pas vérifié** : Windows, manettes réelles, plusieurs vrais joueurs en même temps, scie, établi mécanique et roues de broyage accélérés.
 
 **Après correction (1.11.1)**, sur un vrai serveur : le joueur parti pendant la création revient en survie sur l'île ; 48 tronçons forcés après une Renaissance coupée (40 pour l'île et le quai, 8 pour l'îlot acheté), et 25 tronçons ajoutés à la main sont rendus au rechargement ; quête 1 à trois joueurs : 220 affichées et reçues ; prime positive jusqu'à un million de contrats. Le multiplicateur des contrats est plafonné à ×900.
+
+## Équilibrage solo (1.12.0)
+
+Seul, un joueur portait 100 % de la commande de base ; à trois, chacun en porte 220 / 3 = 73 %. Dans le simulateur, à rythme égal par joueur, la partie seul durait 37 % de plus (19,6 h contre 14,0 h au quart du seuil).
+
+Correction : seul, la ville demande 75 % des plats (`content.SOLO`), chaque vente est payée 100 / 75, le seuil du combo baisse d'autant et les foreuses produisent 15 % de plus (`content.SOLO_MINE`) : sans cela 10 % des parties solo finissaient avec trop de couronnes sans emploi ; à un tiers de plus, l'or débordait. Revenus et primes par quête restent donc ceux déjà audités, et les prix fixes (marché, mine, phare) gardent leur poids.
+
+| Rythme par joueur | Seul avant | Seul après | À trois |
+|---|---|---|---|
+| Quart du seuil | 19,6 h | 14,7 h | 14,0 h |
+| Moitié du seuil | 9,6 h | 7,2 h | 7,0 h |
+| Seuil | 4,8 h | 3,7 h | 3,6 h |
+| Seuil, 10 min de chantier par quête | 11,7 h | 10,5 h | 10,4 h |
+
+Ces durées viennent du simulateur, pas de parties jouées. Limite connue : une seule personne bâtit toutes les machines, ce que le simulateur ne compte que par un temps fixe par quête.

@@ -11,9 +11,9 @@ BATIR = (.02, .06, .13, .23, .36, .52, .73, 1)                      # part du mi
 
 
 def partie(rythme=1., part_mine=.2, ren=0, etoiles=(0,) * 6, memoire=None, min_quete=0, joueurs=1, bruit=0, achats='moins cher', graine=0, surplus=0., contrats=0):
-    """joueurs : à n, on produit n fois plus pour des commandes, prix et seuils × K.JOUEURS[n] ; tout est ramené à un joueur. bruit : écart du rythme d'une quête à l'autre. achats : ordre de la boutique. surplus : part de l'usine qui vend hors commande, au goût du jour. contrats : commandes infinies jouées après l'âge 8. etoiles : niveaux de Renommée, Trésor, Grand combo, Remise, Réputation, Chef étoilé. min_quete : minutes de chantier entre deux quêtes."""
+    """seul : K.SOLO % des plats pour les mêmes couronnes. joueurs : à n, on produit n fois plus pour des commandes, prix et seuils × K.JOUEURS[n] ; tout est ramené à un joueur. bruit : écart du rythme d'une quête à l'autre. achats : ordre de la boutique. surplus : part de l'usine qui vend hors commande, au goût du jour. contrats : commandes infinies jouées après l'âge 8. etoiles : niveaux de Renommée, Trésor, Grand combo, Remise, Réputation, Chef étoilé. min_quete : minutes de chantier entre deux quêtes."""
     e1, e2, e3, e4, e5, e6 = etoiles; L = K.livre(); mem = memoire or {'niv': [0] * 12, 'et': 1, 'fo': 0, 'livre': set(), 'lev': 0, 'stock': [0.] * 12, 'im': [0] * 8, 'phare': 0}
-    hasard = random.Random(graine); taille_j = K.JOUEURS[joueurs - 1] / 100; fort = rythme * joueurs / taille_j
+    hasard = random.Random(graine); taille_j = (K.SOLO if joueurs == 1 else K.JOUEURS[joueurs - 1]) / 100; fort = rythme * joueurs / taille_j
     PRIO = {'moins cher': (), 'commerce': (1,), 'ateliers': (6,), 'machines': (4,), 'mine': (3,), 'îlots': (0, 2)}[achats]
     caisse = K.TRESOR[e2 - 1] if e2 else 0.; bourse = 0.; b = [0] * 7; vendu = {i: L[i] / taille_j for i in list(L)[:-(-len(L) * e6 // 5)] if i in mem['livre']}; faim_e = 1 - e5 / 3; combo = 100.; t = 0; pop = mem['niv']; out = []; fini = None; depense = mem.setdefault('depense', [0.] * 12); BES = besoins(); bati = [0.] * 12; gout = {}; manque = 0
     def lev():
@@ -64,7 +64,7 @@ def partie(rythme=1., part_mine=.2, ren=0, etoiles=(0,) * 6, memoire=None, min_q
                     bourse -= min(c)[0]; r['mine'] += min(c)[0]; niv[min(c)[1]] += 1
                 for i in range(12):
                     if not niv[i]: continue
-                    c = m.cadence(i, niv[i], mem['fo'], mem['et']) * (1 + .25 * b[3]) * (1 + K.FILON / 100 * min(16, ren)); x = mem['stock'][i] - depense[i]
+                    c = m.cadence(i, niv[i], mem['fo'], mem['et']) * (K.SOLO_MINE / 100 if joueurs == 1 else 1) * (1 + .25 * b[3]) * (1 + K.FILON / 100 * min(16, ren)); x = mem['stock'][i] - depense[i]
                     mem['stock'][i] += max(0, min(c, max(K.RESERVE[0], K.RESERVE[1] * c) - x))          # réserve pleine : la foreuse attend
                 for L2, k in ((K.ETAGES, 'et'), (K.FONDERIE, 'fo')):
                     n = mem[k] - (k == 'et')

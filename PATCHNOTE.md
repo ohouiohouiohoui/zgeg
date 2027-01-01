@@ -1,5 +1,15 @@
 # Patchnote d'Archipel
 
+## 1.12.0 : la grotte, et l’équilibrage solo
+
+- **Une grotte à miner dès les premières minutes**, au sud de l'île, au bout d'un pont. Une entrée boisée, une rampe en spirale, une grande salle avec son lac et sa cascade, puis un puits vers une chambre cachée.
+- **Des filons à la pioche** : charbon, cuivre, fer et zinc en haut ; redstone, lapis, or et trois diamants tout en bas.
+- **Les filons repoussent** toutes les 10 minutes, quand tu t'en éloignes. Les diamants, non.
+- **Trois coffres** : une pioche en fer, des pièces Create, et un trésor au fond.
+- **Équilibrage solo** : quand tu joues seul, la ville demande un quart de plats en moins, chaque vente rapporte un tiers de plus et les foreuses tournent 15 % plus vite. Les primes ne changent pas. Une partie seul dure maintenant presque autant (5 % d’écart au plus) qu'à trois dans le simulateur, au lieu de 37 % de plus. Le jeu s'ajuste tout seul à chaque nouvelle commande si un ami arrive ou repart.
+- **Kit de départ** : une pioche en pierre et 16 torches en plus.
+- **Parties en cours** : la grotte surgit toute seule au premier lancement. Rien n'est retiré.
+
 ## 1.11.1 : quatre bugs corrigés
 
 - **Joueur bloqué en spectateur** : quitter pendant la création de l'île ou pendant une Renaissance ne bloque plus. Un joueur déjà bloqué débarque tout seul à sa prochaine connexion.

@@ -28,7 +28,7 @@ public class Mine {
 
     static final int SOL = 63, NF = 12, FOND = 12, ETAGE = 13, PHARE = 14, NB = 15, VERSION = 2;
     static double hausse, suiteOr, suiteMinerai;
-    static int pas, max, resMin, resMinutes, filon, bonus, phareMax, px, pz;
+    static int pas, max, resMin, resMinutes, filon, bonus, phareMax, solo, px, pz;
     static final List<Palier> phare = new ArrayList<>();
     static final String[] TIER = {"stripped_oak_log", "waxed_copper_block", "iron_block", "create:brass_block", "diamond_block"}, NOMS = {"bois", "cuivre", "fer", "laiton", "diamant"};
     static final String[] FORGE = {"create:millstone", "create:encased_fan", "blast_furnace"};
@@ -47,7 +47,7 @@ public class Mine {
                 String[] f = s.substring(2).split(s.charAt(0) == 'C' || s.charAt(0) == 'Q' ? " " : ";");
                 if (s.charAt(0) == 'C') { cx = n(f[0]); cz = n(f[1]); }
                 else if (s.charAt(0) == 'Q') { px = n(f[0]); pz = n(f[1]); }
-                else if (s.charAt(0) == 'P') { hausse = Double.parseDouble(f[0]); pas = n(f[1]); max = n(f[2]); resMin = n(f[3]); resMinutes = n(f[4]); filon = n(f[5]); suiteOr = Double.parseDouble(f[6]); suiteMinerai = Double.parseDouble(f[7]); bonus = n(f[8]); phareMax = n(f[9]); }
+                else if (s.charAt(0) == 'P') { hausse = Double.parseDouble(f[0]); pas = n(f[1]); max = n(f[2]); resMin = n(f[3]); resMinutes = n(f[4]); filon = n(f[5]); suiteOr = Double.parseDouble(f[6]); suiteMinerai = Double.parseDouble(f[7]); bonus = n(f[8]); phareMax = n(f[9]); solo = n(f[10]); }
                 else if (s.charAt(0) == 'H') phare.add(new Palier("", n(f[0]), n(f[1]), prix(f[2]), null, null));
                 else if (s.charAt(0) == 'F') l.add(new Foreuse(f[0], Marche.item(f[1]), Marche.item(f[2]), f[3], n(f[4]), n(f[5]), n(f[6]), new BlockPos(n(f[7]), SOL + 1, n(f[8])), new BlockPos(n(f[9]), SOL + 1, n(f[10])), new BlockPos(n(f[11]), n(f[12]), n(f[13])), n(f[14]), n(f[15])));
                 else (s.charAt(0) == 'E' ? etages : fonderie).add(new Palier(f[0], n(f[1]), 0, prix(f[2]), new BlockPos(n(f[3]), SOL + 1, n(f[4])), new BlockPos(n(f[5]), SOL + 1, n(f[6]))));
@@ -149,11 +149,11 @@ public class Mine {
 
     static String pos(BlockPos p) { return p.getX() + " " + p.getY() + " " + p.getZ(); }
 
-    /** Production par minute, en millièmes : base × niveau × 2 par palier × 1,25 par étage ouvert plus bas × fonderie × contremaître × joueurs × filon des Renaissances. */
+    /** Production par minute, en millièmes : base × niveau × 2 par palier × 1,25 par étage ouvert plus bas × fonderie × contremaître × joueurs (seul : mine.txt) × filon des Renaissances. */
     static long cadence(Scoreboard b, int i) {
         int n = val(b, "n" + i);
         if (n == 0) return 0;
-        double k = foreuses.get(i).base * (double) n * (1 << n / pas) * Math.pow(1.25, val(b, "etage") - 1) * (1 + val(b, "fond")) * (100 + 25 * arc(b, "b4")) / 100 * Math.max(100, arc(b, "taille")) / 100 * (100 + filon * Math.min(16, arc(b, "ren"))) / 100;
+        double k = foreuses.get(i).base * (double) n * (1 << n / pas) * Math.pow(1.25, val(b, "etage") - 1) * (1 + val(b, "fond")) * (100 + 25 * arc(b, "b4")) / 100 * Math.max(100, arc(b, "taille")) / 100 * (arc(b, "part") > 0 && arc(b, "part") < 100 ? solo : 100) / 100 * (100 + filon * Math.min(16, arc(b, "ren"))) / 100;
         return (long) k;
     }
 
