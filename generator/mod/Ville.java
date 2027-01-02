@@ -79,7 +79,9 @@ public class Ville {
             if (n > mieux) { mieux = n; plat = f.id(); }
         }
         if (plat == null) return;
-        int gain = (int) Math.clamp(mieux / Math.max(10, secondes / 60) / reglage()[2], 1L, 20000L);
+        // ramené à un joueur : #jage additionne la taille du groupe à chaque seconde de l'âge
+        int taille = secondes > 0 ? Math.max(100, Fete.score(b, "#jage", "arc") / secondes) : Math.max(100, Fete.score(b, "#taille", "arc"));
+        int gain = (int) Math.clamp(mieux * 100 / taille / Math.max(10, secondes / 60) / reglage()[2], 1L, 20000L);
         poser(b, "#" + plat, "arc.c", age);
         poser(b, "#" + plat, "arc.g", Math.min(1000, gout(b, plat)));
         poser(b, "#im" + age, "arc", Math.min(100000, Fete.score(b, "#im" + age, "arc") + gain));

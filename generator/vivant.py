@@ -27,7 +27,7 @@ def ventes(p):
         s + 'operation #prix arc *= #k arc', s + 'operation #r arc *= #k arc', s + 'operation #r arc /= #1000 arc', s + 'operation #prix arc += #r arc'])
     p.fn('gout/minute', ['archipel gouts']); p.raw('gouts.txt', '%d %d %d' % (*K.GOUT[1:], K.ATELIER[0]))
     # ateliers : ce que la ville a copié à l'âge a rouvre dès qu'elle revient à cet âge
-    p.fn('atelier/calcul', [s + 'set #prix arc 0', *[f'execute if score #age arc matches {a}.. run scoreboard players operation #prix arc += #im{a} arc' for a in range(1, 9)], 'execute if score #prix arc matches 0 run return run scoreboard players set #at arc 0',
+    p.fn('atelier/calcul', [s + 'set #prix arc 0', *[f'execute if score #age arc matches {a}.. run scoreboard players operation #prix arc += #im{a} arc' for a in range(1, 9)], 'execute if score #prix arc matches 0 run return run scoreboard players set #at arc 0', '# copié pour un joueur, payé selon le nombre de joueurs présents', s + 'operation #prix arc *= #taille arc', s + 'operation #prix arc /= #100 arc',
         s + 'set #bonus arc 100', 'function archipel:quai/mult', s + 'operation #k arc = #mult arc', s + 'operation #k arc *= #10 arc', 'function archipel:quai/bonus', 'function archipel:quai/facteur', f'# boost Ateliers : +{K.ATELIER[1]} % par niveau, +{K.ATELIER[2]} % au niveau 6', s + 'operation #k arc = #b7 arc', s + f'operation #k arc *= #{K.ATELIER[1]} arc', s + 'add #k arc 100', s + 'operation #k arc *= #10 arc', f'execute if score #b7 arc matches 6.. run ' + s + 'operation #k arc *= #3 arc', f'execute if score #b7 arc matches 6.. run ' + s + 'operation #k arc /= #2 arc', 'function archipel:quai/facteur', s + 'operation #at arc = #prix arc'])
 
 

@@ -3,7 +3,7 @@ Entrée boisée, rampe en spirale, grande salle avec son lac, puis un puits vers
 import math, random
 
 ANGLE, DIST, R = 112, 47, 13                                     # entre les îlots 1 et 3
-REPOUSSE = 10                                                    # minutes de jeu entre deux repousses
+REPOUSSE = (10, 8, 7, 6, 5)                                      # minutes de jeu entre deux repousses, selon le nombre de joueurs
 T0, T1, HAUT, BAS = -62, -292, 63, 46                            # rampe : angles et altitudes du sol, de l'entrée au fond
 SALLE, CHAMBRE = (0, 50, 1, 10, 7.5, 9.5), (1, 38.5, 1, 8, 3.6, 6.5)
 PUITS = (8, 1)                                                   # échelle vers la chambre basse
@@ -232,7 +232,7 @@ def grotte(p):
     # repousse : un filon attend que le mineur s'éloigne, et ne remplace que du vide
     V = [(o, b) for o, _, b in F if o != 'diamond']
     for n, (o, b) in enumerate(V): p.fn(f'grotte/filon{n}', [f'execute store success score #v arc run fill {cx+x} {y} {cz+z} {cx+x} {y} {cz+z} {minerai(o, y)} replace air\nscoreboard players operation #gr arc += #v arc' for x, y, z in b])
-    p.fn('grotte/minute', ['execute unless entity @a run return 0', 'execute unless score #grotte arc matches 1 run return 0', 'scoreboard players add #grm arc 1', f'execute if score #grm arc matches ..{REPOUSSE-1} run return 0', f'execute unless loaded {cx} {G} {cz} run return 0', 'scoreboard players set #grm arc 0', 'scoreboard players set #gr arc 0',
+    p.fn('grotte/minute', ['execute unless entity @a run return 0', 'execute unless score #grotte arc matches 1 run return 0', 'scoreboard players add #grm arc 1', *[f'execute if score #nj arc matches {n}{".." if n == len(REPOUSSE) else ""} if score #grm arc matches ..{m-1} run return 0' for n, m in enumerate(REPOUSSE, 1)], 'execute if score #nj arc matches ..0 run return 0', f'execute unless loaded {cx} {G} {cz} run return 0', 'scoreboard players set #grm arc 0', 'scoreboard players set #gr arc 0',
         *[f'execute positioned {cx+b[0][0]} {b[0][1]} {cz+b[0][2]} unless entity @a[distance=..6] run function archipel:grotte/filon{n}' for n, (_, b) in enumerate(V)], 'execute if score #gr arc matches 12.. run title @a actionbar {"text":"Les filons de la grotte ont repoussé","color":"gold"}'])
     for n, c in COFFRES.items():
         p.js(f'archipel/loot_table/grotte/{n}', {'type': 'minecraft:chest', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': i if ':' in i else 'minecraft:' + i, 'functions': [{'function': 'minecraft:set_count', 'count': k}]}]} for i, k in c.items()]})

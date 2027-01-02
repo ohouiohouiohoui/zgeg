@@ -3,7 +3,7 @@
 --complet : ajoute dist/complet/, trois packs (solo, joueur 1, joueur 2) qui contiennent déjà tous les mods (non publiés : Essential interdit la redistribution).
 --lock : interroge Modrinth et fige versions + empreintes dans mods.lock.json."""
 import hashlib, json, sys, urllib.parse, urllib.request
-from . import build
+from . import arbre, build
 
 ROOT = build.ROOT
 API = 'https://api.modrinth.com/v2/'
@@ -39,9 +39,23 @@ def lock(ajout=False):
     (ROOT / 'mods.lock.json').write_text(json.dumps({'neoforge': nf, 'mods': mods}, indent=1, ensure_ascii=False))
 
 
+def quetes(): return {'overrides/' + k: v for k, v in arbre.fichiers()[0].items()}
+
+
+def ftb():
+    """FTB Quests n'est pas sur Modrinth et sa licence interdit la redistribution : seulement dans les packs complets, jamais publié."""
+    d = ROOT / 'dist/complet/ftb'; d.mkdir(parents=True, exist_ok=True); out = {}
+    for nom, (v, sha) in json.loads((ROOT / 'ftb.lock.json').read_text()).items():
+        f = d / f'{nom}-{v}.jar'
+        if not f.exists(): f.write_bytes(get(f'https://maven.ftb.dev/releases/dev/ftb/mods/{nom}/{v}/{f.name}'))
+        if hashlib.sha512(f.read_bytes()).hexdigest() != sha: raise SystemExit(f'empreinte fausse : {f}')
+        out['overrides/mods/' + f.name] = f.read_bytes()
+    return out
+
+
 def complet(index, jar):
     """Tous les mods sont dedans. Un écran par joueur, ou la moitié gauche et la moitié droite s'il n'y en a qu'un."""
-    cache = ROOT / 'dist/complet/mods'; cache.mkdir(parents=True, exist_ok=True); files = {f'overrides/mods/{jar}': (ROOT / 'dist' / jar).read_bytes()}
+    cache = ROOT / 'dist/complet/mods'; cache.mkdir(parents=True, exist_ok=True); files = {f'overrides/mods/{jar}': (ROOT / 'dist' / jar).read_bytes(), **quetes(), **ftb()}
     for f in index['files']:
         c = cache / f['path'].split('/')[-1]
         if not c.exists(): c.write_bytes(get(f['downloads'][0]))
@@ -60,7 +74,7 @@ def main():
              'files': [{'path': 'mods/' + m['file'], 'hashes': m['hashes'], 'env': {'client': 'required', 'server': env(m['env']['server'])}, 'downloads': [m['url']], 'fileSize': m['size']} for m in lk['mods']],
              'dependencies': {'minecraft': json.loads((ROOT / 'modpack.json').read_text())['minecraft'], 'neoforge': lk['neoforge']}}
     jar = f'archipel-{build.VERSION}.jar'
-    build.zip_to(ROOT / f'dist/Archipel-{build.VERSION}.mrpack', {'modrinth.index.json': json.dumps(index, indent=1, ensure_ascii=False).encode(), f'overrides/mods/{jar}': (ROOT / 'dist' / jar).read_bytes()})
+    build.zip_to(ROOT / f'dist/Archipel-{build.VERSION}.mrpack', {'modrinth.index.json': json.dumps(index, indent=1, ensure_ascii=False).encode(), f'overrides/mods/{jar}': (ROOT / 'dist' / jar).read_bytes(), **quetes()})
     (ROOT / 'dist/Archipel.mrpack').write_bytes((ROOT / f'dist/Archipel-{build.VERSION}.mrpack').read_bytes())   # nom fixe : le lien de partage suit la dernière version
     if '--complet' in sys.argv: complet(index, jar)
     print('dist/Archipel-%s.mrpack' % build.VERSION, len(lk['mods']), 'mods')

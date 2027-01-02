@@ -147,6 +147,9 @@ def verifier():
         assert R[-1]['caisse'] < chantier(mem['phare'])[1], ('couronnes sans emploi', r, R[-1]['caisse'])
         assert max(mem['niv']) < K.MINE_MAX, 'mine finie avant la ville'
         assert all(x['atelier'] < x['ventes'] for x in R), ('ateliers plus forts que les ventes', r)
+    # un groupe qui change en pleine partie finit entre le joueur seul et le groupe fixe
+    for g in ((1, 3), (1, 2, 3, 2), (1, 5)):
+        seul, groupe, mixte = (E.partie(rythme=.5, min_quete=5, **k)[0][-1]['t1'] for k in ({}, {'joueurs': max(g)}, {'presence': (45, g)})); assert .95 * groupe < mixte < 1.05 * seul, ('le nombre de joueurs déséquilibre la partie', g, seul, groupe, mixte)
     # des centaines de joueurs différents, pas seulement le joueur moyen
     S = E.serie(300, 11); med = lambda v: sorted(v)[len(v) // 2]; part = lambda f: sum(map(f, S)) / len(S)
     assert part(lambda x: x['atelier'] > .5) <= .06, 'ateliers trop forts'

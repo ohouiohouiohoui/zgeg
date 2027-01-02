@@ -10,10 +10,10 @@ MACHINE = .5                                                        # part de la
 BATIR = (.02, .06, .13, .23, .36, .52, .73, 1)                      # part du minerai utile déjà posée à la fin de chaque âge
 
 
-def partie(rythme=1., part_mine=.2, ren=0, etoiles=(0,) * 6, memoire=None, min_quete=0, joueurs=1, bruit=0, achats='moins cher', graine=0, surplus=0., contrats=0):
-    """seul : K.SOLO % des plats pour les mêmes couronnes. joueurs : à n, on produit n fois plus pour des commandes, prix et seuils × K.JOUEURS[n] ; tout est ramené à un joueur. bruit : écart du rythme d'une quête à l'autre. achats : ordre de la boutique. surplus : part de l'usine qui vend hors commande, au goût du jour. contrats : commandes infinies jouées après l'âge 8. etoiles : niveaux de Renommée, Trésor, Grand combo, Remise, Réputation, Chef étoilé. min_quete : minutes de chantier entre deux quêtes."""
+def partie(rythme=1., part_mine=.2, ren=0, etoiles=(0,) * 6, memoire=None, min_quete=0, joueurs=1, bruit=0, achats='moins cher', graine=0, surplus=0., contrats=0, presence=()):
+    """presence : (minutes, nombres de joueurs) — le groupe change en pleine partie, comme joueurs/changer. seul : K.SOLO % des plats pour les mêmes couronnes. joueurs : à n, on produit n fois plus pour des commandes, prix et seuils × K.JOUEURS[n] ; tout est ramené à un joueur. bruit : écart du rythme d'une quête à l'autre. achats : ordre de la boutique. surplus : part de l'usine qui vend hors commande, au goût du jour. contrats : commandes infinies jouées après l'âge 8. etoiles : niveaux de Renommée, Trésor, Grand combo, Remise, Réputation, Chef étoilé. min_quete : minutes de chantier entre deux quêtes."""
     e1, e2, e3, e4, e5, e6 = etoiles; L = K.livre(); mem = memoire or {'niv': [0] * 12, 'et': 1, 'fo': 0, 'livre': set(), 'lev': 0, 'stock': [0.] * 12, 'im': [0] * 8, 'phare': 0}
-    hasard = random.Random(graine); taille_j = (K.SOLO if joueurs == 1 else K.JOUEURS[joueurs - 1]) / 100; fort = rythme * joueurs / taille_j
+    hasard = random.Random(graine); taille_j = (K.SOLO if joueurs == 1 else K.JOUEURS[joueurs - 1]) / 100; pas = rythme; fort = pas * joueurs / taille_j
     PRIO = {'moins cher': (), 'commerce': (1,), 'ateliers': (6,), 'machines': (4,), 'mine': (3,), 'îlots': (0, 2)}[achats]
     caisse = K.TRESOR[e2 - 1] if e2 else 0.; bourse = 0.; b = [0] * 7; vendu = {i: L[i] / taille_j for i in list(L)[:-(-len(L) * e6 // 5)] if i in mem['livre']}; faim_e = 1 - e5 / 3; combo = 100.; t = 0; pop = mem['niv']; out = []; fini = None; depense = mem.setdefault('depense', [0.] * 12); BES = besoins(); bati = [0.] * 12; gout = {}; manque = 0
     def lev():
@@ -23,9 +23,15 @@ def partie(rythme=1., part_mine=.2, ren=0, etoiles=(0,) * 6, memoire=None, min_q
     for a in range(8):
         r = dict(age=a + 1, t0=t, base=0., ventes=0., primes=0., atelier=0., mine=0., boosts=0., comb=0, mult=[]); vus = {}; s0 = list(mem['stock'])
         for q in [*range(5 * a, 5 * a + 5), *(range(40, 40 + contrats) if a == 7 else ())]:
-            rythme = fort * (1 + hasard.uniform(-bruit, bruit)); sup = (1 - .05 * b[5]) * (1 + K.REN_COMMANDE / 100 * ren + (.25 * (q - 40) if q > 40 else 0)); e = q if q < 40 else 40 + hasard.randrange(len(K.CONTRACTS)); com, prime = K.COMMANDES[(ren - 1) % 6 + 1].get(e, (0, 0)) if ren else (0, 0); com = com or (K.QUESTS + K.CONTRACTS)[e][3]; prime = prime or K.REWARDS[e]
+            ecart = 1 + hasard.uniform(-bruit, bruit); rythme = fort * ecart; sup = (1 - .05 * b[5]) * (1 + K.REN_COMMANDE / 100 * ren + (.25 * (q - 40) if q > 40 else 0)); e = q if q < 40 else 40 + hasard.randrange(len(K.CONTRACTS)); com, prime = K.COMMANDES[(ren - 1) % 6 + 1].get(e, (0, 0)) if ren else (0, 0); com = com or (K.QUESTS + K.CONTRACTS)[e][3]; prime = prime or K.REWARDS[e]
             reste = [[x[1][0], max(1, x[2] * sup), K.PRICES[x[1][0]]] for x in com]; total = [x[1] for x in reste]; faim = K.APPETIT.get(min(q, max(K.APPETIT)), 0) / 100 * faim_e; pause = min_quete
             while pause > 0 or any(n > 1e-6 for _, n, _ in reste):
+                if presence and t % presence[0] == 0 and (nj := presence[1][t // presence[0] % len(presence[1])]) != joueurs:
+                    # tout est compté par joueur : à l'arrivée d'un ami, la caisse, les ventes et les minerais gardés pèsent moins
+                    k = K.JOUEURS[joueurs - 1] / K.JOUEURS[nj - 1]; caisse *= k; bourse *= k; v = taille_j; taille_j = (K.SOLO if nj == 1 else K.JOUEURS[nj - 1]) / 100; joueurs = nj
+                    for i in vendu: vendu[i] *= v / taille_j
+                    for i in range(12): mem['stock'][i] = depense[i] + (mem['stock'][i] - depense[i]) * k
+                    fort = pas * joueurs / taille_j; rythme = fort * ecart
                 t += 1; mem['lev'] += 1; gain = 0.; cad = rythme * K.COMBO[a] * (1 + K.OUVRIERS / 100 * MACHINE * b[4]); cad0 = cad; mult = (1 + .2 * b[1] + .01 * len(mem['livre'])) * (1 + .25 * e1) * combo / 100 * lev() * (1 + K.PHARE_BONUS / 100 * mem['phare']) * (1.2 if b[1] >= 20 else 1)
                 if pause > 0: pause -= 1; cad = 0
                 for x in reste:

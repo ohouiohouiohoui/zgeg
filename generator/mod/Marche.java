@@ -236,6 +236,7 @@ public class Marche extends ChestMenu {
         k = Math.min(k, or.get() / p);                                       // autant de lots que la bourse le permet
         if (k <= 0) { son(player, false); return; }
         or.set(or.get() - p * k);
+        score("#achats").set(score("#achats").get() + k);                     // suivi par l'arbre de quêtes
         for (int n = o.lot * k, max = new ItemStack(o.item).getMaxStackSize(); n > 0; n -= max) player.getInventory().placeItemBackInInventory(new ItemStack(o.item, Math.min(n, max)));
         ((ServerPlayer) player).playNotifySound(SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.MASTER, 1, 1.4f);
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "function archipel:hud/maj");

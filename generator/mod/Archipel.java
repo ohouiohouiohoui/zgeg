@@ -54,6 +54,7 @@ public class Archipel {
         NeoForge.EVENT_BUS.addListener(Fete::tick);
         NeoForge.EVENT_BUS.addListener(Fete::arrivee);
         NeoForge.EVENT_BUS.addListener(Mine::tick);
+        if (net.neoforged.fml.ModList.get().isLoaded("ftbquests")) NeoForge.EVENT_BUS.addListener(Arbre::tick);
         NeoForge.EVENT_BUS.addListener(Cadence::tick);
         NeoForge.EVENT_BUS.addListener(Renaissance::tick);
         NeoForge.EVENT_BUS.addListener(Renaissance::demarre);

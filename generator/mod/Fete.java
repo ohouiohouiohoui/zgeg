@@ -52,6 +52,7 @@ public class Fete {
                 .then(Commands.literal("gouts").executes(c -> { Ville.minute(c.getSource().getServer()); return 1; }))
                 .then(Commands.literal("mine").executes(c -> { Mine.ouvrir(c.getSource().getServer()); return 1; })
                     .then(Commands.literal("phare").executes(c -> { Mine.reveler(c.getSource().getServer(), Mine.PHARE); return 1; })))
+                .then(Commands.literal("joueurs").executes(c -> { Joueurs.ajuster(c.getSource().getServer()); return 1; }))
                 .then(Commands.literal("envie").executes(c -> { Ville.envie(c.getSource().getServer()); return 1; }))
                 .then(Commands.literal("vestige").executes(c -> { Ville.vestige(c.getSource().getServer()); return 1; }))
                 .then(Commands.literal("batir").then(Commands.argument("etape", StringArgumentType.word()).then(Commands.argument("tranche", IntegerArgumentType.integer(0)).executes(c -> Cite.batir(c.getSource().getServer().overworld(), StringArgumentType.getString(c, "etape"), IntegerArgumentType.getInteger(c, "tranche"))))))
