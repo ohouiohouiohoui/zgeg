@@ -642,7 +642,7 @@ def elan(p):
         'scoreboard players add #xw arc 1', f'execute if score #xw arc matches {K.XP_ATTENTE}.. run return run function archipel:express/lancer', f'execute if score #b6 arc matches 5.. if score #xw arc matches {K.XP_ATTENTE // 2}.. run function archipel:express/lancer'])
     p.fn('express/lancer', ['scoreboard players set #xw arc 0', 'execute store result score #r arc run random value 1..8', 'scoreboard players operation #xi arc = #stage arc', 'scoreboard players operation #xi arc -= #r arc', 'execute if score #xi arc matches ..-1 run scoreboard players set #xi arc 0',
         'execute store result storage archipel:express i int 1 run scoreboard players get #xi arc', 'function archipel:express/charger with storage archipel:express',
-        *[l for k in 'qg' for l in (f'scoreboard players operation #x{k} arc *= #taille arc', f'scoreboard players operation #x{k} arc /= #100 arc')], 'scoreboard players operation #xq arc *= #part arc', 'scoreboard players add #xq arc 99', 'scoreboard players operation #xq arc /= #100 arc', '# pouvoir de l’âge 7 : prime doublée', 'execute if score #agemax arc matches 7.. run scoreboard players operation #xg arc *= #2 arc', f'scoreboard players set #xt arc {K.XP_DUREE}', f'bossbar set archipel:express value {K.XP_DUREE}', 'bossbar set archipel:express players @a', 'function archipel:express/titre',
+        *[l for k in 'qg' for l in (f'scoreboard players operation #x{k} arc *= #taille arc', f'scoreboard players operation #x{k} arc /= #100 arc')], 'scoreboard players operation #xq arc *= #part arc', 'scoreboard players add #xq arc 99', 'scoreboard players operation #xq arc /= #100 arc', '# pouvoir de l’âge 7 : prime doublée', 'execute if score #agemax arc matches 7.. run scoreboard players operation #xg arc *= #2 arc', f'scoreboard players set #xt arc {K.XP_DUREE}', '# plats et prime au plein tarif, rien d’acquis : voir Joueurs.java', 'scoreboard players operation #xo arc = #xq arc', 'scoreboard players operation #xp arc = #xg arc', 'scoreboard players set #xv arc 0', 'scoreboard players set #xf arc 0', f'bossbar set archipel:express value {K.XP_DUREE}', 'bossbar set archipel:express players @a', 'function archipel:express/titre',
         'execute as @a at @s run playsound minecraft:block.bell.use master @s ~ ~ ~ 1 1', 'title @a actionbar {"text":"Commande express !","color":"red"}'])
     p.fn('express/charger', '$function archipel:express/c$(i)')
     for i in range(40):
@@ -815,7 +815,7 @@ def build(version):
     with mp.get_context('fork').Pool(3) as pool:         # les six villes d'après pendant que la première se calcule ici
         autres = pool.map_async(ville_seule, range(len(VILLES) - 1, 0, -1), 1); world(p); states, stats = the_city(p)
         for fichiers, masque, pres, firsts, etats in autres.get(): p.files.update(fichiers); p.mask |= masque; p.pres |= pres; p.firsts.update(firsts); p.etats.update(etats)
-    player_island(p); subsoil(p); engine(p); data(p); cuisine.files(p); mod_class(p); p.raw('arbre.txt', quetes_ftb.fichiers()[1])
+    player_island(p); subsoil(p); engine(p); data(p); cuisine.files(p); mod_class(p); p.raw('arbre.txt', quetes_ftb.fichiers()[1]); p.raw('assets/ftbquests/lang/fr_fr.json', json.dumps(quetes_ftb.FRANCAIS, ensure_ascii=False))
     p.raw('pack.mcmeta', json.dumps({'pack': {'pack_format': 48, 'description': 'Archipel'}}))
     p.raw('META-INF/MANIFEST.MF', 'Manifest-Version: 1.0\n')
     p.raw('META-INF/neoforge.mods.toml', f'''modLoader="javafml"

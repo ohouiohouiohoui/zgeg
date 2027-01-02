@@ -54,11 +54,11 @@ Minecraft 1.21.1, NeoForge. Prévois 6 Go de RAM. Une partie commencée depuis l
 - **Boosts à paliers** : 2e tonneau de vente et ventes triplées (Commerce 10 et 20), combo qui retombe moins vite (Main-d'œuvre 4), express plus fréquentes (Négociation 5), ateliers +50 % et colis gratuits (Ateliers 6 et 12).
 - **Fin d'âge** : survol de la ville, feux d'artifice et bilan de l'âge. S'accroupir pour passer.
 - **Renaissance** : après l'âge 8, le marchand propose de recommencer. La mer reprend la ville, une autre naît : Ville Néon, Canopée, Cristal, Orbitale, Solaire, puis Singularité, de plus en plus denses et futuristes de plus en plus tôt. Chacune commande 4 plats nouveaux, bâtis sur ceux d'avant, et réclame une ferme nouvelle. [Tous les crafts](docs/recettes-renaissance.md), [en images JEI](docs/crafts). Commandes et primes : +30 % à chaque fois ; la boutique coûte plus cher. Tu gardes machines, constructions, îlots, mine, pouvoirs, livre de recettes, levain et ateliers de la ville, et tu gagnes des étoiles pour 6 bonus définitifs. À plusieurs, tous les joueurs présents doivent être d'accord.
-- **À plusieurs** : commandes, primes et prix des boosts valent ×1,6 à deux, ×2,2 à trois, ×2,7 à quatre, selon les joueurs présents à l'arrivée de la commande. Un colis mystère sert tout le monde.
+- **À plusieurs** : commandes, primes et prix des boosts valent ×1,6 à deux, ×2,2 à trois, ×2,7 à quatre, et s'ajustent tout seuls, même en pleine commande, quand un joueur arrive ou part. Un colis mystère sert tout le monde.
 - **Commandes express** : toutes les 10 minutes, 8 minutes pour livrer un petit lot contre une prime.
 - **Pouvoirs** : un par âge, permanent, de la course rapide jusqu'au vol. L'île du port change aussi de style à chaque âge.
 - **Quai de la ville** : livrer là-bas (tapis, train, bateau…) paie +50 %.
-- **Grotte** : au sud de l'île, des filons à miner à la main dès le début. Ils repoussent toutes les 10 minutes.
+- **Grotte** : au sud de l'île, des filons à miner à la main dès le début. Ils repoussent toutes les 5 à 10 minutes selon le nombre de joueurs. Au fond, un fossile repousse aussi : ses os donnent la poudre d'os qui fait pousser les cultures d'un clic.
 - **Seul** : un quart de plats en moins par commande, chaque vente payée un tiers de plus, des foreuses 15 % plus rapides.
 - **Sous-sol** : l'île de départ contient au moins trois fois les minerais nécessaires à toutes les quêtes et aux machines d'un joueur seul, blocs du Nether compris.
 - **Limite** : un courant te ramène si tu dépasses le quai de la ville (84 blocs). La ville se regarde grandir depuis l'eau.

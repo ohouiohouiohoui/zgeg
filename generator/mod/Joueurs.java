@@ -33,8 +33,16 @@ final class Joueurs {
         Ville.poser(b, "#gpart", "arc", prime);
         Ville.poser(b, "#gain", "arc", prime);
         if (arc(b, "xt") < 1) return;
-        long avant = Math.max(1, arc(b, "ot")), apres = arc(b, "taille");
-        Ville.poser(b, "#xg", "arc", (int) Math.min(2e9, (double) arc(b, "xg") * apres / avant));
-        Ville.poser(b, "#xq", "arc", (int) Math.max(1, Math.round((double) arc(b, "xq") * apres * arc(b, "part") / avant / Math.max(1, arc(b, "op")))));
+        // commande express, même règle : #xo plats et #xp prime au plein tarif, #xv prime acquise, #xf part faite (millionièmes) au dernier changement
+        if (arc(b, "xp") < 1) { Ville.poser(b, "#xp", "arc", arc(b, "xg")); Ville.poser(b, "#xo", "arc", arc(b, "xq")); Ville.poser(b, "#xv", "arc", 0); Ville.poser(b, "#xf", "arc", 0); }
+        double k = (double) arc(b, "taille") / Math.max(1, arc(b, "ot")), avance = Math.clamp(1 - (double) arc(b, "xq") / Math.max(1, arc(b, "xo")), 0, 1);
+        double gagne = arc(b, "xv") + Math.max(0, avance - arc(b, "xf") / 1e6) * arc(b, "xp"), pleine = Math.min(2e9, arc(b, "xp") * k);
+        long plats = Math.max(1, Math.round(arc(b, "xo") * k * arc(b, "part") / Math.max(1, arc(b, "op")))), reste = Math.max(1, Math.round(plats * (1 - avance)));
+        Ville.poser(b, "#xg", "arc", (int) Math.min(2e9, Math.round(gagne + pleine * (1 - avance))));
+        Ville.poser(b, "#xv", "arc", (int) Math.min(2e9, Math.round(gagne)));
+        Ville.poser(b, "#xf", "arc", (int) Math.round((1 - (double) reste / plats) * 1e6));
+        Ville.poser(b, "#xp", "arc", (int) Math.round(pleine));
+        Ville.poser(b, "#xo", "arc", (int) plats);
+        Ville.poser(b, "#xq", "arc", (int) reste);
     }
 }

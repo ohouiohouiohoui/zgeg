@@ -1,5 +1,6 @@
 package archipel;
 
+import com.mojang.logging.LogUtils;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.quest.ServerQuestFile;
 import dev.ftb.mods.ftbquests.quest.TeamData;
@@ -12,11 +13,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.scores.Scoreboard;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** L'arbre FTB Quests suit la partie : une fois par seconde, chaque tâche reçoit la valeur du jeu. Chargé seulement si FTB Quests est là ; table écrite par generator/arbre.py. */
 final class Arbre {
@@ -26,6 +29,7 @@ final class Arbre {
     }
 
     static List<Suivi> table;
+    static boolean casse;                                                     // jamais de plantage du jeu pour un arbre de quêtes
 
     static List<Suivi> table() {
         if (table != null) return table;
@@ -40,7 +44,11 @@ final class Arbre {
     }
 
     static void tick(ServerTickEvent.Post e) {
-        if (e.getServer().getTickCount() % 20 != 7) return;
+        if (casse || e.getServer().getTickCount() % 20 != 7) return;
+        try { suivre(e); } catch (RuntimeException | LinkageError x) { casse = true; LogUtils.getLogger().error("Archipel : l'arbre de quêtes ne suit plus la partie", x); }
+    }
+
+    private static void suivre(ServerTickEvent.Post e) {
         ServerQuestFile f = ServerQuestFile.INSTANCE;
         Scoreboard b = e.getServer().getScoreboard();
         if (f == null || f.isLoading() || Fete.score(b, "#pret", "arc") == 0) return;
@@ -48,6 +56,7 @@ final class Arbre {
         for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) equipes.computeIfAbsent(f.getOrCreateTeamData(p), k -> new ArrayList<>()).add(p);
         if (equipes.isEmpty()) return;
         int etape = Fete.score(b, "#stage", "arc");
+        List<Long> ids = new ArrayList<>(), maxima = new ArrayList<>();
         for (Suivi s : table()) {
             if (!(f.get(s.id) instanceof CustomTask t)) continue;
             long max = s.max, v = 0;
@@ -64,15 +73,16 @@ final class Arbre {
                 }
                 default -> { }
             }
-            t.setMaxProgress(max);
+            if (t.getMaxProgress() != max) { t.setMaxProgress(max); ids.add(s.id); maxima.add(max); }
             for (var x : equipes.entrySet()) {
                 TeamData d = x.getKey();
                 long ici = v;
                 if (s.s[0].equals("V")) ici = x.getValue().stream().anyMatch(p -> p.level() == e.getServer().overworld() && p.distanceToSqr(s.n(1) + .5, s.n(2), s.n(3) + .5) < s.n(4) * s.n(4)) ? 1 : 0;
-                if (s.s[0].equals("T")) ici = x.getValue().stream().mapToInt(p -> p.getStats().getValue(Stats.CUSTOM.get(ResourceLocation.withDefaultNamespace(s.s[1])))).max().orElse(0);
+                if (s.s[0].equals("T")) ici = x.getValue().stream().mapToInt(p -> p.getStats().getValue(Stats.CUSTOM.get(BuiltInRegistries.CUSTOM_STAT.get(ResourceLocation.withDefaultNamespace(s.s[1]))))).max().orElse(0);
                 suivre(d, t, Math.clamp(ici, 0, max), max, acquis, x.getValue().getFirst());
             }
         }
+        if (!ids.isEmpty()) PacketDistributor.sendToAllPlayers(new Maxima(ids, maxima));
     }
 
     static void suivre(TeamData d, CustomTask t, long v, long max, boolean acquis, ServerPlayer p) {

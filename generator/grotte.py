@@ -166,6 +166,11 @@ def construire():
     return vide, lac, P, D, F, coffre, source, lum
 
 
+def fossile(D):
+    """Les os de la chambre basse (sans le crâne) : ils repoussent comme un filon. Du centre vers les bords."""
+    return sorted((math.dist(c, (-2, 38, 1)), c, b) for c, b in D.items() if b.startswith('bone_block'))
+
+
 def verifier():
     vide, lac, P, D, F, coffre, source, lum = construire()
     for n, c in coffre.items(): assert c in vide and (c[0], c[1] - 1, c[2]) not in vide, ('coffre mal posé', n)
@@ -185,6 +190,7 @@ def verifier():
                 vus.add(c); file.append(c)
     assert any(math.dist(c, (px := PUITS[0], 47, PUITS[1])) <= 1.5 for c in vus), 'puits hors d’atteinte'
     for n in ('mineur', 'galerie'): assert any(math.dist(c, coffre[n]) <= 2 for c in vus), ('coffre hors d’atteinte', n)
+    assert 15 <= len(fossile(D)) <= 30, len(fossile(D))
     return vide, P, F
 
 
@@ -232,8 +238,9 @@ def grotte(p):
     # repousse : un filon attend que le mineur s'éloigne, et ne remplace que du vide
     V = [(o, b) for o, _, b in F if o != 'diamond']
     for n, (o, b) in enumerate(V): p.fn(f'grotte/filon{n}', [f'execute store success score #v arc run fill {cx+x} {y} {cz+z} {cx+x} {y} {cz+z} {minerai(o, y)} replace air\nscoreboard players operation #gr arc += #v arc' for x, y, z in b])
+    os = fossile(D); p.fn('grotte/fossile', [f'execute store success score #v arc run fill {cx+x} {y} {cz+z} {cx+x} {y} {cz+z} {b} replace air\nscoreboard players operation #gr arc += #v arc' for _, (x, y, z), b in os]); fx, fy, fz = os[0][1]
     p.fn('grotte/minute', ['execute unless entity @a run return 0', 'execute unless score #grotte arc matches 1 run return 0', 'scoreboard players add #grm arc 1', *[f'execute if score #nj arc matches {n}{".." if n == len(REPOUSSE) else ""} if score #grm arc matches ..{m-1} run return 0' for n, m in enumerate(REPOUSSE, 1)], 'execute if score #nj arc matches ..0 run return 0', f'execute unless loaded {cx} {G} {cz} run return 0', 'scoreboard players set #grm arc 0', 'scoreboard players set #gr arc 0',
-        *[f'execute positioned {cx+b[0][0]} {b[0][1]} {cz+b[0][2]} unless entity @a[distance=..6] run function archipel:grotte/filon{n}' for n, (_, b) in enumerate(V)], 'execute if score #gr arc matches 12.. run title @a actionbar {"text":"Les filons de la grotte ont repoussé","color":"gold"}'])
+        *[f'execute positioned {cx+b[0][0]} {b[0][1]} {cz+b[0][2]} unless entity @a[distance=..6] run function archipel:grotte/filon{n}' for n, (_, b) in enumerate(V)], f'execute positioned {cx+fx} {fy} {cz+fz} unless entity @a[distance=..8] run function archipel:grotte/fossile', 'execute if score #gr arc matches 12.. run title @a actionbar {"text":"Les filons et le fossile de la grotte ont repoussé","color":"gold"}'])
     for n, c in COFFRES.items():
         p.js(f'archipel/loot_table/grotte/{n}', {'type': 'minecraft:chest', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': i if ':' in i else 'minecraft:' + i, 'functions': [{'function': 'minecraft:set_count', 'count': k}]}]} for i, k in c.items()]})
     return area

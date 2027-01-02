@@ -19,6 +19,19 @@ def snbt(o):
     return json.dumps(o, ensure_ascii=False)
 
 
+# FTB Quests n'a pas de traduction française : ce que voit le joueur
+FRANCAIS = {**{'ftbquests.' + k: v for k, v in {
+    'keys': 'FTB Quests', 'file.completed': 'Tous les chapitres sont finis !', 'chapter.completed': 'Chapitre fini !', 'quest.completed': 'Quête finie !', 'task.completed': 'Étape finie !', 'task': 'Étape', 'tasks': 'Étapes', 'reward': 'Récompense', 'rewards': 'Récompenses',
+    'quest.locked': 'Verrouillée : finis d’abord les quêtes précédentes', 'quest.misc.optional': 'Quête facultative', 'quest.misc.optional_task': 'Étape facultative', 'quest.misc.completion_count': 'Finie %s fois', 'quest.misc.completion_count.plural': 'Finie %s fois', 'quest.hidden_quests_footer': '%d cachées', 'quest.min_required_header': '%d requises',
+    'dependencies.show.completed': 'Finies (%s)', 'dependencies.show.uncompleted': 'À finir (%s)', 'gui.preferences': 'Préférences', 'gui.no_tasks': 'Aucune étape', 'gui.no_rewards': 'Aucune récompense', 'gui.requires': 'Demande', 'gui.required_by': 'Ouvre', 'gui.collect_rewards': 'Clique pour tout récupérer !',
+    'gui.pin': 'Épingler', 'gui.unpin': 'Détacher', 'gui.autopin.on': 'Épinglage auto : oui', 'gui.autopin.off': 'Épinglage auto : non', 'gui.view_dependencies': 'Voir les quêtes précédentes', 'gui.view_dependants': 'Voir les quêtes suivantes', 'gui.no_dependencies': 'Aucune quête avant', 'gui.no_dependants': 'Aucune quête après',
+    'gui.goto_linked_quest': 'Aller à la quête (chapitre : %s)', 'gui.view_quest_links': 'Voir les liens de la quête', 'gui.xp_rewards_claimed': 'Expérience récupérée', 'gui.all_rewards_claimed': 'Tout est récupéré', 'gui.submit': 'Donner', 'gui.wiki': 'Ouvrir le wiki', 'gui.change_progress': 'Changer la progression', 'gui.reward_selector': 'Choisis ta récompense',
+    'task.ftbquests.item': 'Objet', 'task.ftbquests.item.consume_true': 'L’objet est pris', 'task.ftbquests.item.consume_false': 'Tu gardes l’objet', 'task.ftbquests.item.valid_items': 'Objets acceptés :', 'task.ftbquests.item.view_items': 'Clique pour voir les objets acceptés', 'task.ftbquests.item.click_recipe': 'Clique pour voir la recette',
+    'task.click_to_submit': 'Clique pour donner', 'task.auto_detected': 'Détecté tout seul dans ton inventaire', 'task.task_screen_only': 'À donner sur l’écran dédié', 'task.click_to_submit_all': 'Clique pour tout donner',
+    'task.ftbquests.custom': 'Suivi en direct', 'task.ftbquests.checkmark': 'À cocher', 'reward.ftbquests.item': 'Objet', 'reward.ftbquests.xp': 'Expérience', 'reward.team_reward': 'Récompense d’équipe', 'reward.claim_all': 'Tout récupérer', 'reward.claim_xp': 'Récupérer l’expérience', 'reward.collected': 'Récompense reçue !'}.items()},
+    'key.ftbquests.quests': 'Ouvrir l’arbre de quêtes', 'key.ftbquests.cycle_pinned_tracker': 'Afficher les quêtes épinglées', 'item.ftbquests.book.tooltip': 'Clic droit pour ouvrir l’arbre de quêtes', 'sidebar_button.ftbquests.quests': 'Quêtes', 'sidebar_button.ftbquests.quests.no_team': 'Rejoins une équipe pour faire les quêtes'}
+
+
 class Arbre:
     def __init__(s): s.lang, s.table, s.chapitres, s.groupes, s.quetes = {}, [], [], [], {}
 
@@ -36,6 +49,7 @@ class Arbre:
             if t[0] == 'score': T.append({'id': i, 'type': 'custom', 'icon': {'id': t[2], 'count': 1}, 'recipe_focus': {'id': t[2], 'count': 1}}); s.lang[f'task.{i}.title'] = t[1]; s.table.append(f'{i} {t[4]} {t[3]}')
             elif t[0] == 'objet': T.append({'id': i, 'type': 'item', 'item': {'id': t[1], 'count': 1}, **({'count': t[2]} if t[2] > 1 else {})})
             else: T.append({'id': i, 'type': 'checkmark'}); s.lang[f'task.{i}.title'] = 'J’ai compris'
+        for t in T: t['disable_toast'] = True                                  # une notification par quête suffit
         R = [{'id': ident('don', cle, n), 'type': 'item', 'item': {'id': i, 'count': 1}, 'count': k} for n, (i, k) in enumerate(dons)] + ([{'id': ident('xp', cle), 'type': 'xp', 'xp': xp}] if xp else [])
         s.c['quests'].append({'id': q, 'x': float(x), 'y': float(y), 'icon': {'id': icone, 'count': 1}, **({'shape': forme} if forme else {}), **({'size': float(taille)} if taille else {}), **({'optional': True} if option else {}), **({'dependencies': [s.quetes[a] for a in avant]} if avant else {}), 'tasks': T, 'rewards': R})
         s.lang[f'quest.{q}.title'] = nom; s.lang[f'quest.{q}.quest_desc'] = texte.split('\n')
@@ -45,7 +59,7 @@ class Arbre:
 
     def fichiers(s):
         for c in s.chapitres:
-            for l in c['quest_links']: l['linked_quest'] = s.quetes[l['linked_quest']]
+            for l in c['quest_links']: l['linked_quest'] = s.quetes.get(l['linked_quest'], l['linked_quest'])
         d = {'version': 13, 'default_reward_team': False, 'default_consume_items': False, 'default_autoclaim_rewards': 'disabled', 'default_quest_shape': 'circle', 'default_quest_disable_jei': False, 'emergency_items_cooldown': 300, 'drop_loot_crates': False, 'disable_gui': False, 'grid_scale': .5,
              'pause_game': False, 'lock_message': '', 'progression_mode': 'linear', 'detection_delay': 20, 'show_lock_icons': True, 'drop_book_on_death': False, 'hide_excluded_quests': False, 'fallback_locale': 'fr_fr', 'verify_on_load': False}
         t = lambda o: '{\n' + '\n'.join(f'\t{json.dumps(k) if "." in k else k}: {snbt(v)}' for k, v in o.items()) + '\n}\n'
@@ -70,6 +84,7 @@ def construire():
     a.quete('grotte', 3, 0, 'La grotte', M+'iron_pickaxe', 'Au &6sud&r de l’île, traverse le pont et entre dans la colline.\n\nCharbon, cuivre, fer et zinc en haut ; redstone, lapis, or et diamants tout en bas.\n\nLes filons &6repoussent&r quand tu t’en éloignes. Trois coffres sont cachés.', [S('Entre dans la grotte', M+'torch', f'V {gx} 47 {gz} 17', 1)], ['bienvenue'], [(M+'bread', 4)], sous='Tes premières ressources')
     a.quete('coffre', 3, -2, 'Le coffre du mineur', M+'barrel', 'Dans la grande salle, près du feu de camp, un mineur a laissé sa pioche en &6fer&r.', [('objet', M+'iron_pickaxe', 1)], ['grotte'], [(M+'ladder', 8)], option=True)
     a.quete('fond', 3, 2, 'La chambre du fond', M+'bone_block', 'À droite de la grande salle, un puits descend vers la chambre cachée.\n\nUn vieux squelette y garde un &6trésor&r.', [S('Descends dans la chambre', M+'ladder', f'V {gx} 38 {gz} 8', 1)], ['grotte'], [(C+'andesite_alloy', 8)], option=True)
+    a.quete('engrais', 6, 2, 'Le fossile', M+'bone_meal', 'Les os de la chambre du fond &6repoussent&r avec les filons. Un bloc d’os donne 9 &6poudres d’os&r.\n\nClique sur tes cultures avec la poudre : elles poussent aussitôt. De quoi remplir tes premières commandes sans attendre.', [('objet', M+'bone_meal', 18)], ['fond'], [(M+'wheat_seeds', 8)], sous='Fais pousser d’un clic')
     a.quete('arbre_auto', 0, 2.5, 'L’arbre automatique', M+'oak_log', 'Au sud de la place, un arbre pousse et se coupe tout seul.\n\nPrends le bois dans son tonneau.', [('objet', M+'oak_log', 16)], ['bienvenue'], [(M+'bone_meal', 8)], option=True)
     a.quete('meule', 6, 0, 'La roue et la meule', C+'millstone', 'Ton kit contient une &6roue à eau&r, des &6arbres&r, des &6rouages&r et une &6meule&r.\n\nPose la roue dans un courant d’eau, relie-la à la meule avec des arbres, et jette ton blé dedans.\n\nMaintiens &9W&r sur un objet Create pour voir son tutoriel.', [('objet', C+'wheat_flour', 8)], ['grotte'], [(C+'shaft', 8), (C+'cogwheel', 4)], sous='Ta première machine')
     a.quete('premiere_vente', 9, 0, 'La première vente', M+'barrel', f'Le tonneau du &6quai&r, à l’est, avale chaque seconde tout ce qui se mange.\n\nPlus un plat est long à préparer, plus il rapporte de &6couronnes&r. La caisse est en bas à gauche, commune à tous.', [S('Remplis une commande de la ville', M+'bread', 'N #stage arc', 1)], ['meule'], [(C+'andesite_funnel', 2)], forme='hexagon', taille=1.5, sous='À l’est, au bout du chemin')
@@ -147,7 +162,7 @@ def construire():
         for j, c in enumerate(bas): w = 7; a.lien(c, 2 * (j % w), 2.5 + 1.5 * (j // w))
     # Renaissance : après les âges, elle en dépend
     a.c = next(c for c in a.chapitres if c['filename'] == 'renaissance')
-    a.quete('r_intro', 0, 0, 'Renaître', M+'nether_star', 'Une fois la ville achevée, le &6marchand&r propose de tout recommencer.\n\n&6Tu gardes&r : constructions, îlots, mine, phare, pouvoirs, livre et levain.\n&6Tu perds&r : couronnes et bonus de la boutique.\n\nUne autre ville naît, plus dense, plus tôt futuriste. Les chapitres des âges repartent à zéro avec elle.', [S('Renaissances', M+'nether_star', 'N #ren arc', 1)], ['q39'], xp=500, forme='hexagon', taille=2)
+    a.quete('r_intro', 0, 0, 'Renaître', M+'nether_star', 'Une fois la ville achevée, le &6marchand&r propose de tout recommencer.\n\n&6Tu gardes&r : constructions, îlots, mine, phare, pouvoirs, livre et levain.\n&6Tu perds&r : couronnes et bonus de la boutique.\n\nUne autre ville naît, plus dense, plus tôt futuriste. Les chapitres des âges repartent à zéro avec elle.', [S('Renaissances', M+'nether_star', 'N #ren arc', 1)], xp=500, forme='hexagon', taille=2)
     for n, (nom, effet, ic, prix) in enumerate(K.ETOILES, 1): a.quete(f'e{n}', 3 + 2 * ((n - 1) % 3), -3 + 1.5 * ((n - 1) // 3), nom, ic, f'{effet}.\n\nS’achète en &6étoiles&r chez le marchand, pour toujours.', [S(f'Niveau de {nom}', ic, f'N #e{n} arc', 1)], ['r_intro'], xp=100, option=True)
     a.quete('r_musee', 3, 1.5, 'Le musée', M+'chiseled_quartz_block', f'Une île accueille un &6vestige&r de chaque ville passée, avec tes records.\n\nChaque vestige : &6+{K.VESTIGE} étoile&r à toutes les Renaissances suivantes.', [S('Va voir le musée', M+'chiseled_quartz_block', f'V {vx} {G+1} {vz} 11', 1)], ['r_intro'], xp=100); av = 'r_intro'
     from .cartes import VILLES

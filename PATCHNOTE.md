@@ -1,5 +1,13 @@
 # Patchnote d'Archipel
 
+## 1.13.0 : à un, deux ou trois, et l’arbre de quêtes
+
+- **Équilibrage en direct** : un ami arrive ou part, et le jeu s'ajuste tout seul, même au milieu d'une commande. Plats demandés, prime, prix des boosts, mine, phare, combo, ateliers et commande express. La part déjà livrée est gardée. Il faut 15 secondes après une arrivée et 2 minutes après un départ : une simple coupure ne change rien. Jusqu'à 8 joueurs.
+- **Le fossile de la grotte repousse** avec les filons : 24 blocs d'os, soit 216 poudres d'os. Clique avec sur tes cultures, elles poussent aussitôt. De quoi remplir les premières commandes sans attendre.
+- **Filons plus rapides à plusieurs** : ils repoussent toutes les 10 minutes seul, 8 à deux, 7 à trois, 5 au plus court.
+- **Arbre de quêtes FTB Quests** (touche `J`) : 14 chapitres et 195 quêtes. Les marchés, la ville, la mine, le phare et chaque machine Create y sont présentés, et un chapitre par âge suit en direct les commandes du quai. Présent seulement dans les packs complets : sa licence interdit de le publier, et le jeu marche sans lui.
+- **Parties en cours** : tout est gardé, et le fossile repousse aussi dans les grottes déjà ouvertes.
+
 ## 1.12.0 : la grotte, et l’équilibrage solo
 
 - **Une grotte à miner dès les premières minutes**, au sud de l'île, au bout d'un pont. Une entrée boisée, une rampe en spirale, une grande salle avec son lac et sa cascade, puis un puits vers une chambre cachée.

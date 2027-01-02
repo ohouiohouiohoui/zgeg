@@ -42,7 +42,7 @@ public class Ecran {
     static final KeyMapping PLACE = new KeyMapping("key.archipel.ecran", GLFW.GLFW_KEY_F7, "itemGroup.archipel"), MANETTE = new KeyMapping("key.archipel.manette", GLFW.GLFW_KEY_F8, "itemGroup.archipel");
     static final boolean CONTROLIFY = ModList.get().isLoaded("controlify"), DYNAMIC_FPS = ModList.get().isLoaded("dynamic_fps");
     static Place place = Place.ENTIER;
-    static boolean pose, rejoint;
+    static boolean pose, rejoint, touche;
     static volatile int hote;                                                // 0 fermé, 1 ouvert, 2 recherche en cours
     static int t, avant[];
 
@@ -51,7 +51,7 @@ public class Ecran {
         mod.addListener((RegisterKeyMappingsEvent e) -> { e.register(PLACE); if (CONTROLIFY) e.register(MANETTE); });
         bus.addListener(Ecran::touche);
         bus.addListener(Ecran::tick);
-        if (ModList.get().isLoaded("ftbquests")) bus.addListener((ScreenEvent.Opening e) -> { if (e.getNewScreen() instanceof net.minecraft.client.gui.screens.TitleScreen) ArbreClient.touche(); });
+        if (ModList.get().isLoaded("ftbquests")) bus.addListener((ScreenEvent.Opening e) -> { if (!touche) { touche = true; ArbreClient.touche(); } });
         bus.addListener((ScreenEvent.Render.Post e) -> {
             if (place.joueur > 1 && !rejoint && attend(e.getScreen()))
                 e.getGuiGraphics().drawCenteredString(Minecraft.getInstance().font, "Joueur " + place.joueur + " : en attente du monde du joueur 1", e.getScreen().width / 2, e.getScreen().height / 4 + 6, 0xFFFF55);

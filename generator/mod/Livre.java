@@ -49,6 +49,7 @@ public class Livre {
     }
 
     static void reseau(RegisterPayloadHandlersEvent e) {
+        e.registrar("1").playToClient(Maxima.TYPE, Maxima.CODEC, (v, c) -> c.enqueueWork(() -> { if (net.neoforged.fml.ModList.get().isLoaded("ftbquests")) ArbreClient.maxima(v); }));
         e.registrar("1").playToClient(Ventes.TYPE, Ventes.CODEC, (v, c) -> c.enqueueWork(() -> LivreEcran.ouvrir(v)));
     }
 
